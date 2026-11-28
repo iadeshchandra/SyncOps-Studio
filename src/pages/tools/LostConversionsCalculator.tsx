@@ -5,7 +5,10 @@ import Footer from '../../components/Footer';
 import ToolCta from '../../components/ToolCta';
 import { useConfigPageMeta } from '../../lib/meta';
 import { trackEvent } from '../../lib/measurement';
-import { PLATFORM_PRESETS, RECOVERY_BAND } from '../../data/tools';
+import { PLATFORM_PRESETS } from '../../data/tools';
+import { computeLostConversions } from '../../lib/lostConversions';
+import ExportButtons from '../../components/ExportButtons';
+import { copyText, downloadCsv, downloadPdf, plainSummary, reportFileStem, type ToolReport } from '../../lib/report';
 
 const money = (n: number) =>
   n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
@@ -38,24 +41,16 @@ export default function LostConversionsCalculator() {
     if (p) setMissedPct(Math.round(p.missedShare * 100));
   };
 
-  const r = useMemo(() => {
-    const o = Math.max(0, Number(orders) || 0);
-    const a = Math.max(0, Number(aov) || 0);
-    const spend = Math.max(0, Number(adSpend) || 0);
-    const share = missedPct / 100;
-    const missed = o * share;
-    const recLow = missed * RECOVERY_BAND.low;
-    const recHigh = missed * RECOVERY_BAND.high;
-    return {
-      valid: o > 0 && a > 0,
-      missed,
-      recLow,
-      recHigh,
-      revLow: recLow * a,
-      revHigh: recHigh * a,
-      blindSpend: spend > 0 ? spend * share : null,
-    };
-  }, [orders, aov, adSpend, missedPct]);
+  const r = useMemo(
+    () =>
+      computeLostConversions({
+        orders: Number(orders) || 0,
+        aov: Number(aov) || 0,
+        adSpend: Number(adSpend) || 0,
+        missedShare: missedPct / 100,
+      }),
+    [orders, aov, adSpend, missedPct],
+  );
 
   useEffect(() => {
     if (r.valid && !completed.current) {
@@ -63,6 +58,52 @@ export default function LostConversionsCalculator() {
       trackEvent('tool_completed', { tool: 'lost-conversions-calculator' });
     }
   }, [r.valid]);
+
+  const buildCalcReport = (): ToolReport => ({
+    tool: 'lost-conversions-calculator',
+    title: 'Lost-Conversions Estimate',
+    subtitle: `For a store selling mainly through ${preset.label} at a ${missedPct}% missed-conversion rate`,
+    sections: [
+      {
+        heading: 'Your inputs',
+        table: {
+          head: ['Input', 'Value'],
+          rows: [
+            ['Main ad platform', preset.label],
+            ['Orders per month', num(Number(orders) || 0)],
+            ['Average order value', money(Number(aov) || 0)],
+            ['Conversions the platform misses', `${missedPct}%`],
+            ...(r.blindSpend !== null ? [['Monthly ad spend', money(Number(adSpend) || 0)]] : []),
+          ],
+        },
+      },
+      {
+        heading: 'The estimate',
+        table: {
+          head: ['Result', 'Value'],
+          rows: [
+            ['Invisible conversions / month', num(r.missed)],
+            ['Recoverable conversions / month', `${num(r.recLow)}–${num(r.recHigh)}`],
+            ['Recoverable revenue / month', `${money(r.revLow)}–${money(r.revHigh)}`],
+            ['Recoverable revenue / year', `${money(r.yearlyLow)}–${money(r.yearlyHigh)}`],
+            ...(r.blindSpend !== null
+              ? [['Ad spend optimised blind / month', `About ${money(r.blindSpend)}`]]
+              : []),
+          ],
+        },
+      },
+      {
+        heading: 'How this was calculated',
+        lines: [
+          'Invisible conversions = orders × missed share. Recoverable = invisible × 30–50% — server-side tracking recovers a share of missed events, never all of them; any tool promising 100% recovery is inventing numbers. Recoverable revenue = recoverable conversions × average order value.',
+        ],
+      },
+    ],
+    scopeNote:
+      'This is an estimate from the numbers entered, using the stated missed-share preset — not a measurement of your store. Your real figures depend on consent rates, browser mix and checkout setup; a full audit measures them on your store instead of estimating.',
+    ctaLine:
+      'Want the real numbers measured on your store? SyncOps Studio builds the server-side tracking that recovers these conversions — syncopsstudio.web.app/services/capi',
+  });
 
   return (
     <div className="min-h-screen bg-slate-950">
@@ -156,7 +197,7 @@ export default function LostConversionsCalculator() {
                     </p>
                   )}
                   <p className="mt-4 text-sm leading-relaxed text-slate-400">
-                    Per year, the recoverable range is <strong className="text-slate-200">{money(r.revLow * 12)}–{money(r.revHigh * 12)}</strong> —
+                    Per year, the recoverable range is <strong className="text-slate-200">{money(r.yearlyLow)}–{money(r.yearlyHigh)}</strong> —
                     against a one-time server-side build, not a subscription.
                   </p>
                 </>
@@ -164,6 +205,43 @@ export default function LostConversionsCalculator() {
                 <p className="mt-4 text-sm text-slate-400">Enter your monthly orders and average order value to see the estimate.</p>
               )}
             </div>
+
+            {r.valid && (
+              <ExportButtons
+                tool="lost-conversions-calculator"
+                onPdf={async () => {
+                  await downloadPdf(buildCalcReport());
+                }}
+                onCsv={() => {
+                  downloadCsv(
+                    `${reportFileStem('lost-conversions-calculator')}.csv`,
+                    ['metric', 'value'],
+                    [
+                      ['Platform', preset.label],
+                      ['Orders per month', orders],
+                      ['Average order value (USD)', aov],
+                      ['Missed share', `${missedPct}%`],
+                      ['Invisible conversions / month', String(Math.round(r.missed))],
+                      ['Recoverable conversions / month', `${Math.round(r.recLow)}-${Math.round(r.recHigh)}`],
+                      ['Recoverable revenue / month (USD)', `${Math.round(r.revLow)}-${Math.round(r.revHigh)}`],
+                      ['Recoverable revenue / year (USD)', `${Math.round(r.yearlyLow)}-${Math.round(r.yearlyHigh)}`],
+                      ...(r.blindSpend !== null ? [['Ad spend optimised blind / month (USD)', String(Math.round(r.blindSpend))]] : []),
+                    ],
+                  );
+                }}
+                onCopy={async () => {
+                  await copyText(
+                    plainSummary(buildCalcReport(), [
+                      `${num(r.missed)} conversions a month never reach ${preset.label} at a ${missedPct}% miss rate.`,
+                      `Recoverable with server-side tracking: ${num(r.recLow)}–${num(r.recHigh)} conversions, worth ${money(r.revLow)}–${money(r.revHigh)} a month (${money(r.yearlyLow)}–${money(r.yearlyHigh)} a year).`,
+                      ...(r.blindSpend !== null
+                        ? [`About ${money(r.blindSpend)} of monthly ad spend is optimised against conversions the platform cannot see.`]
+                        : []),
+                    ]),
+                  );
+                }}
+              />
+            )}
 
             <div className="glass mt-6 rounded-xl p-6">
               <h2 className="h-display text-lg">The formula — nothing hidden</h2>

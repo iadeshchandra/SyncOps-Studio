@@ -7,30 +7,11 @@ import ToolCta from '../../components/ToolCta';
 import { useConfigPageMeta } from '../../lib/meta';
 import { trackEvent } from '../../lib/measurement';
 import { UTM_PRESETS } from '../../data/tools';
+import { buildUtmUrl, cleanUtmValue } from '../../lib/utm';
+import ExportButtons from '../../components/ExportButtons';
+import { copyText, downloadCsv as downloadCsvFile, downloadPdf, plainSummary, reportFileStem, type ToolReport } from '../../lib/report';
 
 const TOOL = 'utm-builder';
-
-function clean(value: string, lower: boolean): string {
-  const v = value.trim().replace(/\s+/g, '_');
-  return lower ? v.toLowerCase() : v;
-}
-
-function buildUrl(base: string, source: string, medium: string, campaign: string, term: string, content: string): string {
-  const b = base.trim();
-  if (!b) return '';
-  const pairs: Array<[string, string]> = [];
-  if (source) pairs.push(['utm_source', source]);
-  if (medium) pairs.push(['utm_medium', medium]);
-  if (campaign) pairs.push(['utm_campaign', campaign]);
-  if (term) pairs.push(['utm_term', term]);
-  if (content) pairs.push(['utm_content', content]);
-  if (pairs.length === 0) return b;
-  const qs = pairs.map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
-  const sep = b.includes('?') ? (b.endsWith('?') || b.endsWith('&') ? '' : '&') : '?';
-  const hashIdx = b.indexOf('#');
-  if (hashIdx >= 0) return `${b.slice(0, hashIdx)}${sep}${qs}${b.slice(hashIdx)}`;
-  return `${b}${sep}${qs}`;
-}
 
 export default function UtmBuilder() {
   useConfigPageMeta('toolUtmBuilder');
@@ -68,14 +49,14 @@ export default function UtmBuilder() {
     }
   };
 
-  const cSource = clean(source, lower);
-  const cMedium = clean(medium, lower);
-  const cCampaign = clean(campaign, lower);
-  const cTerm = clean(term, lower);
-  const cContent = clean(content, lower);
+  const cSource = cleanUtmValue(source, lower);
+  const cMedium = cleanUtmValue(medium, lower);
+  const cCampaign = cleanUtmValue(campaign, lower);
+  const cTerm = cleanUtmValue(term, lower);
+  const cContent = cleanUtmValue(content, lower);
 
   const singleUrl = useMemo(
-    () => buildUrl(base, cSource, cMedium, cCampaign, cTerm, cContent),
+    () => buildUtmUrl(base, { source: cSource, medium: cMedium, campaign: cCampaign, term: cTerm, content: cContent }),
     [base, cSource, cMedium, cCampaign, cTerm, cContent],
   );
 
@@ -85,7 +66,7 @@ export default function UtmBuilder() {
       .split('\n')
       .map((b) => b.trim())
       .filter(Boolean)
-      .map((b) => ({ base: b, url: buildUrl(b, cSource, cMedium, cCampaign, '', '') }));
+      .map((b) => ({ base: b, url: buildUtmUrl(b, { source: cSource, medium: cMedium, campaign: cCampaign }) }));
   }, [mode, bulkBases, cSource, cMedium, cCampaign]);
 
   const copy = async (text: string, key: string) => {
@@ -124,6 +105,42 @@ export default function UtmBuilder() {
       trackEvent('tool_completed', { tool: TOOL });
     }
   };
+
+  const buildUtmReport = (rows: Array<{ base: string; url: string }>): ToolReport => ({
+    tool: TOOL,
+    title: 'UTM Campaign Links',
+    subtitle: `${rows.length} link${rows.length === 1 ? '' : 's'} built with the ${preset.label} preset${lower ? ', lowercase enforced' : ''}`,
+    sections: [
+      {
+        heading: 'Parameters',
+        table: {
+          head: ['Parameter', 'Value'],
+          rows: [
+            ['utm_source', cSource || '—'],
+            ['utm_medium', cMedium || '—'],
+            ['utm_campaign', cCampaign || '—'],
+          ],
+        },
+      },
+      {
+        heading: 'Your links',
+        table: {
+          head: ['Landing page', 'Full URL'],
+          rows: rows.map((r) => [r.base, r.url]),
+        },
+      },
+      {
+        heading: 'The rules these follow',
+        lines: [
+          'Always lowercase (GA4 is case-sensitive), underscores instead of spaces, and the mediums GA4 groups by — cpc for paid search, paid_social for paid social, email, social for organic. Name a campaign once and never rename it mid-flight.',
+        ],
+      },
+    ],
+    scopeNote:
+      'These links are built exactly from the parameters shown. Whether they are used consistently across every ad, email and post — the part that decides if GA4 reports stay clean — is a discipline this sheet can start but not enforce.',
+    ctaLine:
+      'Want your whole measurement setup this tidy? SyncOps Studio’s Analytics & Pixel Setup covers UTM governance, GA4 and server-side events — syncopsstudio.web.app/services/analytics',
+  });
 
   return (
     <div className="min-h-screen bg-slate-950">
@@ -221,6 +238,28 @@ export default function UtmBuilder() {
                   {copied === 'single' ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                   {copied === 'single' ? 'Copied' : 'Copy link'}
                 </button>
+                {singleUrl && (
+                  <ExportButtons
+                    tool={TOOL}
+                    onPdf={async () => {
+                      await downloadPdf(buildUtmReport([{ base, url: singleUrl }]));
+                    }}
+                    onCsv={() => {
+                      downloadCsvFile(
+                        `${reportFileStem(TOOL)}.csv`,
+                        ['landing_url', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'full_url'],
+                        [[base, cSource, cMedium, cCampaign, cTerm, cContent, singleUrl]],
+                      );
+                      if (!completed.current) {
+                        completed.current = true;
+                        trackEvent('tool_completed', { tool: TOOL });
+                      }
+                    }}
+                    onCopy={async () => {
+                      await copyText(plainSummary(buildUtmReport([{ base, url: singleUrl }]), [singleUrl]));
+                    }}
+                  />
+                )}
               </div>
             ) : (
               <div className="glass rounded-xl p-6">
@@ -246,6 +285,19 @@ export default function UtmBuilder() {
                   ))}
                   {bulkRows.length === 0 && <p className="text-sm text-slate-400">Add at least one landing page URL.</p>}
                 </div>
+                {bulkRows.length > 0 && (
+                  <ExportButtons
+                    tool={TOOL}
+                    onPdf={async () => {
+                      await downloadPdf(buildUtmReport(bulkRows));
+                    }}
+                    onCopy={async () => {
+                      await copyText(
+                        plainSummary(buildUtmReport(bulkRows), bulkRows.slice(0, 10).map((r) => r.url)),
+                      );
+                    }}
+                  />
+                )}
               </div>
             )}
 

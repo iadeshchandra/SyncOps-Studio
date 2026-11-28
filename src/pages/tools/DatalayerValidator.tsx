@@ -2,6 +2,8 @@ import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, ArrowLeft, CheckCircle2, Info, XCircle } from 'lucide-react';
 import ToolCta from '../../components/ToolCta';
+import ExportButtons from '../../components/ExportButtons';
+import { copyText, downloadCsv, downloadPdf, plainSummary, reportFileStem, type ToolReport } from '../../lib/report';
 import { useConfigPageMeta } from '../../lib/meta';
 import { trackEvent } from '../../lib/measurement';
 import { GA4_SPEC_SOURCE } from '../../data/tools';
@@ -37,6 +39,25 @@ const SEVERITY_STYLE: Record<Severity, { icon: typeof XCircle; classes: string; 
   warning: { icon: AlertTriangle, classes: 'border-amber-400/30 bg-amber-400/10 text-amber-200', label: 'Warning' },
   note: { icon: Info, classes: 'border-sky-400/30 bg-sky-400/10 text-sky-200', label: 'Note' },
 };
+
+function buildValidatorReport(result: NonNullable<ReturnType<typeof validateDataLayer>>, verdictText: string): ToolReport {
+  return {
+    tool: 'datalayer-validator',
+    title: 'GA4 dataLayer Validation Report',
+    subtitle: `Verdict: ${verdictText} — ${result.events.length} event(s) checked · ${result.errors} errors · ${result.warnings} warnings · ${result.notes} notes`,
+    sections: result.events.map((ev) => ({
+      heading: `Event: ${ev.name}`,
+      table: {
+        head: ['Severity', 'Finding', 'What it means'],
+        rows: ev.findings.map((f) => [f.severity.toUpperCase(), f.title, f.detail]),
+      },
+    })),
+    scopeNote:
+      'This report checks the event exactly as pasted against Google’s GA4 ecommerce specification. It cannot prove the event fires on your live checkout, fires only once, or reaches GA4 and the ad platforms — that requires a live test order watched in GA4 DebugView and each platform’s test tools.',
+    ctaLine:
+      'Want this verified on your live checkout? SyncOps Studio’s Analytics & Pixel Setup includes a full dataLayer and GA4 ecommerce audit on real test orders — syncopsstudio.web.app/services/analytics',
+  };
+}
 
 export default function DatalayerValidator() {
   useConfigPageMeta('toolDatalayerValidator');
@@ -171,6 +192,31 @@ export default function DatalayerValidator() {
                 event actually fires on your live checkout, fires only once, or reaches GA4 and the ad platforms — that
                 takes a live test order, which is exactly what our audits do.
               </p>
+
+              <ExportButtons
+                tool="datalayer-validator"
+                onPdf={async () => {
+                  const rep = buildValidatorReport(result, verdict?.text ?? '');
+                  await downloadPdf(rep);
+                }}
+                onCsv={() => {
+                  const rows: string[][] = [];
+                  result.events.forEach((ev) =>
+                    ev.findings.forEach((f) => rows.push([ev.name, f.severity, f.title, f.detail])),
+                  );
+                  downloadCsv(`${reportFileStem('datalayer-validator')}.csv`, ['event', 'severity', 'finding', 'detail'], rows);
+                }}
+                onCopy={async () => {
+                  const rep = buildValidatorReport(result, verdict?.text ?? '');
+                  const bullets = [
+                    `Verdict: ${verdict?.text} — ${result.events.length} event(s) checked, ${result.errors} errors, ${result.warnings} warnings.`,
+                    ...result.events.flatMap((ev) =>
+                      ev.findings.filter((f) => f.severity !== 'note').map((f) => `${ev.name}: ${f.title}`),
+                    ).slice(0, 8),
+                  ];
+                  await copyText(plainSummary(rep, bullets));
+                }}
+              />
             </>
           )}
         </div>
