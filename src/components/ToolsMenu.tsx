@@ -94,19 +94,30 @@ function HeroCard({ tool, onNavigate }: { tool: ToolMeta; onNavigate?: () => voi
 }
 
 export function ToolsMenuDesktop() {
-  const [open, setOpen] = useState(false);
+  // Open = hover OR pinned. A plain toggle fights the hover: the mouse
+  // enters (panel opens), the click then toggles it shut. Pinning on
+  // click keeps it open until Esc / outside click / navigation, and
+  // still toggles correctly for touch and keyboard users (no hover).
+  const [hover, setHover] = useState(false);
+  const [pinned, setPinned] = useState(false);
+  const open = hover || pinned;
   const wrapRef = useRef<HTMLDivElement>(null);
   const { pathname } = useLocation();
 
-  useEffect(() => setOpen(false), [pathname]);
+  const closeAll = () => {
+    setPinned(false);
+    setHover(false);
+  };
+
+  useEffect(() => closeAll(), [pathname]);
 
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key === 'Escape') closeAll();
     };
     const onDown = (e: MouseEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) closeAll();
     };
     document.addEventListener('keydown', onKey);
     document.addEventListener('mousedown', onDown);
@@ -124,14 +135,14 @@ export function ToolsMenuDesktop() {
     <div
       ref={wrapRef}
       className="relative"
-      onMouseEnter={() => setOpen(true)}
-      onMouseLeave={() => setOpen(false)}
+      onMouseEnter={() => setHover(true)}
+      onMouseLeave={() => setHover(false)}
     >
       <button
         type="button"
         aria-haspopup="true"
         aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => setPinned((v) => !v)}
         className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md px-1 text-[13px] font-semibold text-slate-100 transition-colors hover:text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70"
       >
         <Wrench className="h-3.5 w-3.5 text-emerald-400" />
@@ -148,18 +159,18 @@ export function ToolsMenuDesktop() {
           >
             <div className="grid grid-cols-2 gap-3 p-4">
               {heroes.map((t) => (
-                <HeroCard key={t.slug} tool={t} onNavigate={() => setOpen(false)} />
+                <HeroCard key={t.slug} tool={t} onNavigate={closeAll} />
               ))}
             </div>
             <div className="grid grid-cols-1 gap-1 px-2 pb-2 sm:grid-cols-2">
               {rest.map((t) => (
-                <ToolRow key={t.slug} tool={t} onNavigate={() => setOpen(false)} />
+                <ToolRow key={t.slug} tool={t} onNavigate={closeAll} />
               ))}
             </div>
             <div className="flex items-center justify-between border-t border-slate-800/80 px-5 py-3">
               <Link
                 to="/tools"
-                onClick={() => setOpen(false)}
+                onClick={closeAll}
                 className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-emerald-300 transition-colors hover:text-emerald-200"
               >
                 See all free tools <ArrowRight className="h-3.5 w-3.5" />
