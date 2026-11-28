@@ -53,8 +53,8 @@ export const TOOLS: ToolMeta[] = [
     blurb:
       'A scan of your homepage’s publicly visible code and published GTM container for tracking signatures — with the evidence shown.',
     benefit: 'One URL, one honest verdict on your whole tracking setup.',
-    status: 'soon',
-    phase: 'In build',
+    status: 'live',
+    phase: 'Free · no sign-up',
   },
   {
     slug: 'consent-mode-checker',
@@ -192,3 +192,145 @@ export const GA4_ECOMMERCE_EVENTS: Ga4EventSpec[] = [
 
 export const GA4_SPEC_SOURCE =
   'Checked against Google’s GA4 ecommerce recommended-events specification (developers.google.com/analytics/devguides/collection/ga4/ecommerce).';
+
+/* ------------------------------------------------------------------ */
+/* Lite Tracking Checker — signature table                             */
+/* ------------------------------------------------------------------ */
+
+/**
+ * What the checker looks for in a homepage's public code and in the
+ * published GTM container file. Patterns are regex sources applied to
+ * the raw text of both. Keep this table current — signatures rot as
+ * platforms change their loaders (see the research report, §5).
+ *
+ * `core` signatures count toward the public-signals score. A signature
+ * is only ever reported Found / Not found in public code / Couldn't
+ * check — never as proof a tag fired or a server event arrived.
+ */
+export interface TrackingSignature {
+  id: string;
+  label: string;
+  kind: 'platform' | 'infrastructure' | 'consent' | 'server-signal';
+  core: boolean;
+  patterns: string[];
+  /** Regex source with one capture group: the public ID, shown as evidence. */
+  idPattern?: string;
+  foundNote: string;
+  missingNote: string;
+  fixNote: string;
+}
+
+export const TRACKING_SIGNATURES: TrackingSignature[] = [
+  {
+    id: 'gtm',
+    label: 'Google Tag Manager',
+    kind: 'infrastructure',
+    core: false,
+    patterns: ['googletagmanager\\.com/gtm\\.js', 'GTM-[A-Z0-9]{4,}'],
+    idPattern: '(GTM-[A-Z0-9]{4,})',
+    foundNote: 'A GTM container is installed — the container’s published contents can be checked below.',
+    missingNote: 'No GTM container reference in the public code read. Tracking may be hard-coded, app-injected, or on another page.',
+    fixNote: 'Install one GTM container and route tags through it, so tracking can be audited and changed without code releases.',
+  },
+  {
+    id: 'ga4',
+    label: 'Google Analytics 4',
+    kind: 'platform',
+    core: true,
+    patterns: ['G-[A-Z0-9]{6,}', 'gtag\\(/config', 'googletagmanager\\.com/gtag/js'],
+    idPattern: '(G-[A-Z0-9]{6,})',
+    foundNote: 'A GA4 measurement ID is present in public code or the published container.',
+    missingNote: 'No GA4 measurement ID found in the public code read. It may load later, via an app, or after consent.',
+    fixNote: 'Install GA4 (directly or via GTM) and verify pageviews and ecommerce events in DebugView.',
+  },
+  {
+    id: 'meta',
+    label: 'Meta (Facebook) Pixel',
+    kind: 'platform',
+    core: true,
+    patterns: ['connect\\.facebook\\.net', 'fbq\\('],
+    idPattern: "fbq\\(\\s*['\"]init['\"]\\s*,\\s*['\"](\\d{6,20})['\"]",
+    foundNote: 'The Meta Pixel base code is present, with the pixel ID shown as evidence.',
+    missingNote: 'No Meta Pixel found in the public code read. On Shopify it may live in the Facebook app’s pixel sandbox, which public code cannot see.',
+    fixNote: 'Install the pixel via GTM or the platform app, then verify PageView and ecommerce events in Events Manager’s Test Events.',
+  },
+  {
+    id: 'google-ads',
+    label: 'Google Ads tag',
+    kind: 'platform',
+    core: true,
+    patterns: ['AW-\\d{6,}', 'googleadservices\\.com'],
+    idPattern: '(AW-\\d{6,})',
+    foundNote: 'A Google Ads account ID is present in public code or the published container.',
+    missingNote: 'No Google Ads tag found in the public code read. Conversions may be imported from GA4 instead — a legitimate setup this check cannot see.',
+    fixNote: 'Either tag conversions directly or import GA4 conversions deliberately — and confirm which one is primary, to avoid double counting.',
+  },
+  {
+    id: 'tiktok',
+    label: 'TikTok Pixel',
+    kind: 'platform',
+    core: true,
+    patterns: ['analytics\\.tiktok\\.com', 'ttq\\.load'],
+    idPattern: "ttq\\.load\\(\\s*['\"]([A-Z0-9]{10,})['\"]",
+    foundNote: 'The TikTok pixel base code is present, with the pixel ID shown as evidence.',
+    missingNote: 'No TikTok pixel found in the public code read.',
+    fixNote: 'Install the TikTok pixel via GTM or the Shopify app and verify events in TikTok’s Test Events.',
+  },
+  {
+    id: 'pinterest',
+    label: 'Pinterest Tag',
+    kind: 'platform',
+    core: true,
+    patterns: ['s\\.pinimg\\.com/ct/core\\.js', 'pintrk\\('],
+    idPattern: "pintrk\\(\\s*['\"]load['\"]\\s*,\\s*['\"](\\d{6,20})['\"]",
+    foundNote: 'The Pinterest tag base code is present.',
+    missingNote: 'No Pinterest tag found in the public code read.',
+    fixNote: 'Install the Pinterest tag and verify PageVisit and Checkout in Pinterest’s Tag Helper / event history.',
+  },
+  {
+    id: 'linkedin',
+    label: 'LinkedIn Insight Tag',
+    kind: 'platform',
+    core: false,
+    patterns: ['px\\.ads\\.linkedin\\.com', '_linkedin_partner_id'],
+    foundNote: 'The LinkedIn Insight Tag is present in public code.',
+    missingNote: 'No LinkedIn Insight Tag found in the public code read.',
+    fixNote: 'Only needed if you advertise on LinkedIn; install via GTM and verify in Campaign Manager.',
+  },
+  {
+    id: 'uet',
+    label: 'Microsoft Ads (UET)',
+    kind: 'platform',
+    core: false,
+    patterns: ['bat\\.bing\\.com'],
+    foundNote: 'The Microsoft UET tag is present in public code.',
+    missingNote: 'No UET tag found in the public code read.',
+    fixNote: 'Only needed if you advertise on Microsoft Ads; the tag is also the base for UET consent mode and Clarity.',
+  },
+  {
+    id: 'x',
+    label: 'X (Twitter) Pixel',
+    kind: 'platform',
+    core: false,
+    patterns: ['static\\.ads-twitter\\.com'],
+    foundNote: 'The X pixel base code is present in public code.',
+    missingNote: 'No X pixel found in the public code read.',
+    fixNote: 'Only needed if you advertise on X; install via GTM and verify in X’s Pixel Helper.',
+  },
+  {
+    id: 'consent-banner',
+    label: 'Consent banner (CMP)',
+    kind: 'consent',
+    core: false,
+    patterns: ['cookiebot\\.com', 'cdn\\.cookielaw\\.org', 'app\\.cookieyes\\.com', 'complianz', 'termly\\.io'],
+    foundNote: 'A known consent-management platform’s script is present (Cookiebot, OneTrust, CookieYes, Complianz or Termly).',
+    missingNote: 'No known CMP script found in the public code read. A custom or app-provided banner would not match these signatures.',
+    fixNote: 'A CMP that actually blocks tags before consent — and sends Consent Mode signals — is the part that matters, not the banner’s looks.',
+  },
+];
+
+/** The four Consent Mode v2 keys, checked in container + page code. */
+export const CONSENT_MODE_KEYS = ['ad_storage', 'analytics_storage', 'ad_user_data', 'ad_personalization'] as const;
+
+export const CHECKER_HONEST_COPY =
+  'This free Lite check scans your homepage’s publicly visible code and published GTM container for tracking signatures. It shows which pixels and tags are installed and configured, and whether we can see signs of server-side tracking and Consent Mode v2. It cannot see events that only fire at checkout or purchase, whether tags actually fired for a real visitor, or whether Meta or TikTok received and deduplicated your server events — that requires a full audit with account access and a test purchase. Treat “not found” as “not found in public homepage code”, not “not installed”.';

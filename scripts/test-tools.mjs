@@ -30,6 +30,7 @@ execFileSync(
     'src/lib/lostConversions.ts',
     'src/lib/utm.ts',
     'src/lib/datalayerValidator.ts',
+    'src/lib/trackingChecker.ts',
     'src/data/tools.ts',
     '--outDir', out,
     '--module', 'commonjs',
@@ -42,6 +43,7 @@ execFileSync(
 const { computeLostConversions } = require(join(out, 'lib/lostConversions.js'));
 const { buildUtmUrl, cleanUtmValue } = require(join(out, 'lib/utm.js'));
 const { validateDataLayer } = require(join(out, 'lib/datalayerValidator.js'));
+const { scanTracking, normaliseSiteUrl, extractGtmIds } = require(join(out, 'lib/trackingChecker.js'));
 
 let passed = 0;
 let failed = 0;
@@ -136,6 +138,44 @@ console.log('GA4 dataLayer validator');
   check('items outside ecommerce object → warning, not silence', topLevel.warnings >= 1);
   const mismatch = validateDataLayer(J({ event: 'purchase', ecommerce: { transaction_id: 'T_2', value: 999, currency: 'USD', items: [{ item_id: 'A', price: 10, quantity: 1 }] } }));
   check('items sum ≠ value → warning', mismatch.warnings >= 1 && mismatch.errors === 0);
+}
+
+console.log('Lite tracking checker');
+{
+  const html = '<script src="https://www.googletagmanager.com/gtm.js?id=GTM-ABC123"></script>' +
+    '<script>fbq("init", "123456789012345"); fbq("track", "PageView");</script>' +
+    '<script async src="https://www.googletagmanager.com/gtag/js?id=G-ABCD1234"></script>';
+  const r = scanTracking(html, null, ['homepage']);
+  const byId = Object.fromEntries(r.findings.map((f) => [f.id, f]));
+  check('GTM found with ID evidence', byId.gtm.state === 'found' && byId.gtm.ids.includes('GTM-ABC123'));
+  check('GA4 found with ID evidence', byId.ga4.state === 'found' && byId.ga4.ids.includes('G-ABCD1234'));
+  check('Meta found with pixel ID', byId.meta.state === 'found' && byId.meta.ids.includes('123456789012345'));
+  check('TikTok honestly not-found in present sources', byId.tiktok.state === 'not-found');
+  check('score counts only evaluable core checks', r.score && r.score.evaluable === 5 && r.score.found === 2);
+
+  const container = 'var x = "AW-123456789"; var c = {ad_storage:"denied", analytics_storage:"denied", ad_user_data:"denied", ad_personalization:"denied"}; var e = {event_id: "abc"};';
+  const r2 = scanTracking(null, container, ['container']);
+  const by2 = Object.fromEntries(r2.findings.map((f) => [f.id, f]));
+  check('container alone proves GTM', by2.gtm.state === 'found');
+  check('Google Ads found in container', by2['google-ads'].state === 'found' && by2['google-ads'].ids.includes('AW-123456789'));
+  check('Consent Mode v2 found (4 keys)', by2['consent-mode'].state === 'found' && by2['consent-mode'].ids.length === 4);
+  check('server signals found via event_id', by2['server-signals'].state === 'found');
+
+  const r3 = scanTracking(null, null);
+  check('no sources → everything unknown, no score', r3.findings.every((f) => f.state === 'unknown') && r3.score === null);
+
+  const dupHtml = '<script>fbq("init", "111111111111111");</script><script>fbq("init", "111111111111111");</script>';
+  const r4 = scanTracking(dupHtml, null);
+  check('double fbq init flagged as duplicate', r4.duplicates.some((d) => d.includes('more than once')));
+
+  const sgHtml = '<script src="https://sgtm.example.com/gtm.js?id=GTM-XYZ999"></script>';
+  const r5 = scanTracking(sgHtml, null);
+  const by5 = Object.fromEntries(r5.findings.map((f) => [f.id, f]));
+  check('first-party GTM domain = server-side signal', by5['server-signals'].state === 'found');
+
+  check('normalise adds https + strips www', normaliseSiteUrl('www.shop.com')?.host === 'shop.com');
+  check('normalise rejects nonsense', normaliseSiteUrl('not a url') === null);
+  check('extractGtmIds dedupes', JSON.stringify(extractGtmIds('GTM-AAA111 GTM-AAA111 GTM-BBB222')) === JSON.stringify(['GTM-AAA111', 'GTM-BBB222']));
 }
 
 rmSync(out, { recursive: true, force: true });

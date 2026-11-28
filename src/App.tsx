@@ -36,6 +36,7 @@ const Tools = lazy(() => import('./pages/Tools'));
 const LostConversionsCalculator = lazy(() => import('./pages/tools/LostConversionsCalculator'));
 const UtmBuilder = lazy(() => import('./pages/tools/UtmBuilder'));
 const DatalayerValidator = lazy(() => import('./pages/tools/DatalayerValidator'));
+const TrackingChecker = lazy(() => import('./pages/tools/TrackingChecker'));
 const StudioConsole = lazy(() => import('./pages/StudioConsole'));
 const About = lazy(() => import('./pages/About'));
 const Contact = lazy(() => import('./pages/Contact'));
@@ -129,6 +130,7 @@ export default function App() {
               <Route path="/tools/lost-conversions-calculator" element={<LostConversionsCalculator />} />
               <Route path="/tools/utm-builder" element={<UtmBuilder />} />
               <Route path="/tools/datalayer-validator" element={<DatalayerValidator />} />
+              <Route path="/tools/tracking-checker" element={<TrackingChecker />} />
               <Route path="/reviews" element={<Reviews />} />
               <Route path="/notes" element={<Notes />} />
               <Route path="/notes/:slug" element={<NoteDetail />} />

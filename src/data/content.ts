@@ -115,7 +115,7 @@ export type SeoKey =
   | 'home' | 'about' | 'process' | 'agencies' | 'contact' | 'faq' | 'pricing'
   | 'reviews' | 'case-studies' | 'notes' | 'work' | 'compare' | 'labs'
   | 'status' | 'terms' | 'privacy'
-  | 'tools' | 'toolLostConversions' | 'toolUtmBuilder' | 'toolDatalayerValidator';
+  | 'tools' | 'toolLostConversions' | 'toolUtmBuilder' | 'toolDatalayerValidator' | 'toolTrackingChecker';
 
 /**
  * Each public page's Google title + description — the code defaults the
@@ -202,6 +202,10 @@ export const PAGE_SEO: Record<SeoKey, { title: string; description: string }> = 
   toolDatalayerValidator: {
     title: 'GA4 dataLayer Validator — SyncOps Studio',
     description: 'Paste a dataLayer.push and check your GA4 ecommerce events against Google’s specification — missing transaction IDs, string values, item errors — free, in your browser.',
+  },
+  toolTrackingChecker: {
+    title: 'Website Tracking Checker — Lite — SyncOps Studio',
+    description: 'Free Lite check of your site’s publicly visible tracking: GTM, GA4, Meta, TikTok and more — read from your homepage code and published GTM container, with the evidence shown.',
   },
 };
 

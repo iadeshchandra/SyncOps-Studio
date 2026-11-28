@@ -1,6 +1,8 @@
 import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, ArrowLeft, CheckCircle2, Info, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Info, XCircle } from 'lucide-react';
+import Header from '../../components/Header';
+import Footer from '../../components/Footer';
 import ToolCta from '../../components/ToolCta';
 import ExportButtons from '../../components/ExportButtons';
 import { copyText, downloadCsv, downloadPdf, plainSummary, reportFileStem, type ToolReport } from '../../lib/report';
@@ -95,16 +97,18 @@ export default function DatalayerValidator() {
     : null;
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 py-14 sm:px-6">
-      <Link to="/tools" className="inline-flex items-center gap-2 text-sm text-slate-400 transition hover:text-emerald-300">
-        <ArrowLeft className="h-4 w-4" /> All tools
-      </Link>
-      <h1 className="mt-6 text-3xl font-bold tracking-tight text-white sm:text-4xl">GA4 dataLayer Validator</h1>
-      <p className="mt-4 max-w-2xl leading-relaxed text-slate-400">
-        Paste a <code className="rounded bg-white/5 px-1.5 py-0.5 text-[0.9em] text-slate-200">dataLayer.push(…)</code> from
-        your site — a purchase, an add_to_cart, any ecommerce event — and see it checked line by line against Google's GA4
-        ecommerce specification. Everything runs in your browser: nothing you paste is sent anywhere or stored.
-      </p>
+    <div className="min-h-screen bg-slate-950">
+      <Header />
+      <main className="mx-auto max-w-7xl px-4 pb-20 pt-12 sm:px-6">
+        <p className="eyebrow">
+          <Link to="/tools" className="hover:text-cyan-300">free studio tools</Link> · validator
+        </p>
+        <h1 className="h-display mt-2 text-3xl sm:text-4xl">GA4 dataLayer Validator</h1>
+        <p className="mt-4 max-w-2xl leading-relaxed text-slate-400">
+          Paste a <code className="rounded bg-white/5 px-1.5 py-0.5 text-[0.9em] text-slate-200">dataLayer.push(…)</code> from
+          your site — a purchase, an add_to_cart, any ecommerce event — and see it checked line by line against Google's GA4
+          ecommerce specification. Everything runs in your browser: nothing you paste is sent anywhere or stored.
+        </p>
 
       <div className="mt-8 flex flex-wrap gap-3">
         <button
@@ -225,6 +229,8 @@ export default function DatalayerValidator() {
       <p className="mt-10 text-xs text-slate-600">{GA4_SPEC_SOURCE}</p>
 
       <ToolCta servicePath="/services/analytics" serviceLabel="See Analytics & Pixel Setup" />
+      </main>
+      <Footer />
     </div>
   );
 }
