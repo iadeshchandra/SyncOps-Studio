@@ -309,6 +309,25 @@ service cloud.firestore {
         || (isSignedIn() && resource.data.uid == request.auth.uid);
     }
 
+    // Client error log (Batch 3, 2026-11-29 deep audit) — the app's
+    // ErrorBoundary writes one capped, shape-locked doc per page crash
+    // so visitor-facing failures become visible in the console
+    // Overview. Anyone may report a crash (a crash can happen while
+    // signed out); only the owner may read the log.
+    match /clientErrors/{errorId} {
+      allow create: if request.resource.data.keys().hasOnly(['message', 'stack', 'path', 'ua', 'createdAt'])
+        && request.resource.data.message is string
+        && request.resource.data.message.size() <= 500
+        && request.resource.data.stack is string
+        && request.resource.data.stack.size() <= 2000
+        && request.resource.data.path is string
+        && request.resource.data.path.size() <= 200
+        && request.resource.data.ua is string
+        && request.resource.data.ua.size() <= 300
+        && request.resource.data.createdAt == request.time;
+      allow read, update, delete: if isOwner();
+    }
+
     // Client roster records (private studio notes) — owner eyes only
     match /clients/{clientId} {
       allow read, write: if isOwner();

@@ -144,7 +144,13 @@ function getSnapshot(): StoreState {
 }
 
 function mergeConfig(partial: Partial<SiteConfig>): SiteConfig {
-  return { ...DEFAULT_SITE_CONFIG, ...partial };
+  const merged = { ...DEFAULT_SITE_CONFIG, ...partial };
+  // Empty-list guard (Batch 3, 2026-11-29 deep audit): an emptied
+  // console list must not silently blank the section — for these two
+  // lists an empty array means "not set", so the code defaults show.
+  if (Array.isArray(merged.proofQuotes) && merged.proofQuotes.length === 0) merged.proofQuotes = null;
+  if (Array.isArray(merged.testimonials) && merged.testimonials.length === 0) merged.testimonials = null;
+  return merged;
 }
 
 function readLocal(): Partial<SiteConfig> {

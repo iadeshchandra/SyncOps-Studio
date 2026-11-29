@@ -4,6 +4,8 @@ import { ClipboardList, Inbox, Rocket, Banknote, Loader2, TriangleAlert, BellRin
 import { listOrders, listAttention, orderRef, STAGES, type Order, type AttentionItem } from '../../lib/portal';
 import { agreedUsdIn } from '../../lib/pricing';
 import { useServiceLines } from '../../lib/siteConfig';
+import { collection, getDocs, limit, orderBy, query } from 'firebase/firestore';
+import { db } from '../../lib/firebase';
 import { fmtUSD } from '../../lib/format';
 
 const DAY_MS = 86_400_000;
@@ -33,6 +35,90 @@ function Kpi({
         <p className="eyebrow">{label}</p>
       </div>
       <p className="h-display mt-3 font-mono text-3xl">{value}</p>
+    </div>
+  );
+}
+
+interface ClientErrorRow {
+  id: string;
+  message: string;
+  path: string;
+  createdAt: number;
+}
+
+/** Batch 3 (2026-11-29 deep audit): page crashes logged by the app's
+ *  ErrorBoundary into `clientErrors` — before this, a visitor-facing
+ *  crash was invisible to the studio. Owner-only by rules. */
+function ClientErrorsCard() {
+  const [rows, setRows] = useState<ClientErrorRow[] | null>(null);
+
+  useEffect(() => {
+    const liveDb = db;
+    if (!liveDb) {
+      setRows([]);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      try {
+        const snap = await getDocs(
+          query(collection(liveDb, 'clientErrors'), orderBy('createdAt', 'desc'), limit(25)),
+        );
+        if (cancelled) return;
+        setRows(
+          snap.docs.map((d) => {
+            const data = d.data() as {
+              message?: string;
+              path?: string;
+              createdAt?: { toMillis?: () => number };
+            };
+            return {
+              id: d.id,
+              message: String(data.message ?? '(no message)'),
+              path: String(data.path ?? ''),
+              createdAt: data.createdAt?.toMillis?.() ?? 0,
+            };
+          }),
+        );
+      } catch {
+        if (!cancelled) setRows([]);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  return (
+    <div className="glass rounded-xl p-5">
+      <div className="flex items-center gap-3">
+        <span className="rounded-md border border-rose-700/60 bg-rose-950/40 p-2 text-rose-300">
+          <TriangleAlert className="h-4 w-4" />
+        </span>
+        <div>
+          <h3 className="h-display text-base">Page errors</h3>
+          <p className="telemetry">
+            {rows === null
+              ? 'checking the error log…'
+              : rows.length === 0
+                ? 'no page errors recorded — the site is running clean.'
+                : `${rows.length} recent page error${rows.length > 1 ? 's' : ''} logged by visitors' browsers.`}
+          </p>
+        </div>
+      </div>
+      {rows !== null && rows.length > 0 && (
+        <ul className="mt-4 space-y-2">
+          {rows.slice(0, 5).map((r) => (
+            <li key={r.id} className="rounded-md border border-slate-800/80 bg-slate-950/60 px-3.5 py-2.5">
+              <p className="truncate text-sm text-slate-200">{r.message}</p>
+              <p className="telemetry mt-0.5">
+                {r.path}
+                {r.createdAt > 0 ? ` · ${new Date(r.createdAt).toLocaleString()}` : ''}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
@@ -131,6 +217,8 @@ export default function OverviewTab() {
           </div>
         )}
       </div>
+
+      <ClientErrorsCard />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Kpi

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider } from './lib/auth';
 import { HireModalProvider, HireModalRoot } from './components/HireModal';
+import ErrorBoundary from './components/ErrorBoundary';
 import TawkChat from './components/TawkChat';
 import Measurement from './components/Measurement';
 import PwaNudges from './components/PwaNudges';
@@ -110,6 +111,7 @@ export default function App() {
           <Measurement />
           <SiteGate>
             <Suspense fallback={<PageFallback />}>
+            <ErrorBoundary>
             <Routes>
               <Route path="/" element={<Landing />} />
               <Route path="/status" element={<Status />} />
@@ -172,6 +174,7 @@ export default function App() {
               />
               <Route path="*" element={<NotFound />} />
             </Routes>
+            </ErrorBoundary>
             </Suspense>
           </SiteGate>
           <HireModalRoot />

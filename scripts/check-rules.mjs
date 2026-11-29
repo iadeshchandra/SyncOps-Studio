@@ -27,6 +27,7 @@ const historyBlock = slice('match /platformConfig/payment/history', '// Product 
 const configBlock = slice('match /platformConfig/{docId}', 'match /platformConfig/payment/history');
 const usersBlock = slice('match /users/{userId}', 'match /phoneRegistry');
 const registryBlock = slice('match /phoneRegistry/{phone}', '// Client roster records');
+const clientErrorsBlock = slice('match /clientErrors/{errorId}', '// Client roster records');
 
 const checks = [
   [
@@ -116,6 +117,20 @@ const checks = [
   [
     'Registry claims are bound to the claimant uid',
     () => registryBlock.includes('request.resource.data.uid == request.auth.uid'),
+  ],
+  [
+    'Client error log create is shape-locked (hasOnly allowlist)',
+    () => clientErrorsBlock.includes('hasOnly(['),
+  ],
+  [
+    'Client error log caps the message size (500)',
+    () => clientErrorsBlock.includes('request.resource.data.message.size() <= 500'),
+  ],
+  [
+    'Client error log is readable by the owner only',
+    () =>
+      clientErrorsBlock.includes('allow read, update, delete: if isOwner();') &&
+      !clientErrorsBlock.includes('allow read: if true'),
   ],
 ];
 
