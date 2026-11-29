@@ -373,7 +373,27 @@ export default function TrackingChecker() {
           )}
         </div>
 
-        {outcome && (
+        {outcome && outcome.shellOnly && (
+          <div className="mt-10 rounded-xl border border-amber-400/30 bg-amber-400/10 p-6">
+            <h2 className="h-display text-xl text-amber-100">Your site loads its tracking with JavaScript</h2>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-200">
+              We read your homepage's source, and it is an app shell — the tracking is injected by JavaScript after
+              the page loads, so static source cannot show it. That is common (our own studio site works this way)
+              and it is not a fault — but it means a source-only read would invent a verdict, so we won't score it.
+              Your published GTM container is still fully readable:
+            </p>
+            <button
+              type="button"
+              onClick={() => setMode('gtm')}
+              className="btn-primary mt-4"
+            >
+              Check my GTM container ID instead
+            </button>
+            <p className="mt-4 text-xs leading-relaxed text-slate-400">{CHECKER_HONEST_COPY}</p>
+          </div>
+        )}
+
+        {outcome && !outcome.shellOnly && (
           <div className="mt-10">
             <div className="glass flex flex-col gap-5 rounded-xl p-6 sm:flex-row sm:items-center">
               {outcome.score ? (

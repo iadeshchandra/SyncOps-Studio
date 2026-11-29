@@ -173,6 +173,11 @@ console.log('Lite tracking checker');
   const by5 = Object.fromEntries(r5.findings.map((f) => [f.id, f]));
   check('first-party GTM domain = server-side signal', by5['server-signals'].state === 'found');
 
+  const shell = '<html><head><title>App</title></head><body><div id="root"></div><script type="module" src="/assets/index-abc.js"></script></body></html>';
+  const r6 = scanTracking(shell, null);
+  check('JS app shell → shellOnly, no invented verdict', r6.shellOnly === true);
+  check('real source with one found signal → not shellOnly', scanTracking(html, null).shellOnly === false);
+
   check('normalise adds https + strips www', normaliseSiteUrl('www.shop.com')?.host === 'shop.com');
   check('normalise rejects nonsense', normaliseSiteUrl('not a url') === null);
   check('extractGtmIds dedupes', JSON.stringify(extractGtmIds('GTM-AAA111 GTM-AAA111 GTM-BBB222')) === JSON.stringify(['GTM-AAA111', 'GTM-BBB222']));

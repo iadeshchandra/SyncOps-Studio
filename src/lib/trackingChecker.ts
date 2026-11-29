@@ -25,6 +25,9 @@ export interface SignalFinding {
 }
 
 export interface ScanOutcome {
+  /** True when the only source read was a JavaScript app shell whose
+   *  static source cannot show runtime-injected tracking. */
+  shellOnly: boolean;
   findings: SignalFinding[];
   /** Duplicate / multiple-ID warnings, worded carefully. */
   duplicates: string[];
@@ -77,7 +80,11 @@ export function scanTracking(
       core: sig.core,
       state: found ? 'found' : 'not-found',
       ids,
-      evidence: found ? sig.foundNote : sig.missingNote,
+      evidence: !found
+        ? sig.missingNote
+        : ids.length === 0 && sig.idPattern
+          ? `${sig.foundNote} Matched by script signature — no public ID was visible in the code read.`
+          : sig.foundNote,
       fix: sig.fixNote,
     };
   });
@@ -176,7 +183,10 @@ export function scanTracking(
                     : 'F',
         };
 
-  return { findings, duplicates, score, sourcesRead };
+  const shellOnly =
+    Boolean(html) && !container && findings.every((f) => f.state !== 'found');
+
+  return { findings, duplicates, score, sourcesRead, shellOnly };
 }
 
 /* ---------------- fetching (browser-side, best effort) ---------------- */
