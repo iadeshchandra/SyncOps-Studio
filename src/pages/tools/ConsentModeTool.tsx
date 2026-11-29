@@ -117,21 +117,22 @@ export default function ConsentModeTool() {
     window.setTimeout(() => setCopied(''), 2000);
   };
 
+  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
   const verdictBanner = analysis && {
     problems: {
       cls: 'border-rose-800/60 bg-rose-950/30',
       title: 'Problems found',
-      line: `${analysis.errors} error${analysis.errors > 1 ? 's' : ''} · ${analysis.warnings} warnings · ${analysis.notes} notes`,
+      line: `${plural(analysis.errors, 'error')} · ${plural(analysis.warnings, 'warning')} · ${plural(analysis.notes, 'note')}`,
     },
     warnings: {
       cls: 'border-amber-800/60 bg-amber-950/30',
       title: 'Valid, with warnings',
-      line: `No errors · ${analysis.warnings} warning${analysis.warnings > 1 ? 's' : ''} · ${analysis.notes} notes`,
+      line: `No errors · ${plural(analysis.warnings, 'warning')} · ${plural(analysis.notes, 'note')}`,
     },
     clean: {
       cls: 'border-emerald-800/60 bg-emerald-950/30',
       title: 'Matches the Consent Mode v2 specification',
-      line: `No errors · no warnings · ${analysis.notes} notes`,
+      line: `No errors · no warnings · ${plural(analysis.notes, 'note')}`,
     },
     none: {
       cls: 'border-rose-800/60 bg-rose-950/30',
