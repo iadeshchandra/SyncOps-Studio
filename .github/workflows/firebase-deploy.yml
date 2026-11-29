@@ -22,6 +22,14 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      # Batch 3 gates (2026-11-29 deep audit): the two safety nets that
+      # used to run only by hand now block a bad deploy automatically.
+      - name: Rules invariant check
+        run: node scripts/check-rules.mjs
+
+      - name: Tools golden battery
+        run: node scripts/test-tools.mjs
+
       - name: Build
         run: npm run build
         env:
