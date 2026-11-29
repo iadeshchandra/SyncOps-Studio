@@ -175,7 +175,7 @@ export function ToolsMenuDesktop() {
               >
                 See all free tools <ArrowRight className="h-3.5 w-3.5" />
               </Link>
-              <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-slate-500">
+              <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-slate-400">
                 Free forever · No sign-up
               </span>
             </div>

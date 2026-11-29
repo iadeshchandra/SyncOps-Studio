@@ -64,7 +64,7 @@ function TerminalVisualizer() {
           <span className="h-2.5 w-2.5 rounded-full bg-amber-400/70" />
           <span className="h-2.5 w-2.5 rounded-full bg-emerald-500/70" />
         </span>
-        <span className="ml-2 flex items-center gap-1.5 font-mono text-[11px] text-slate-500">
+        <span className="ml-2 flex items-center gap-1.5 font-mono text-[11px] text-slate-400">
           <Terminal className="h-3.5 w-3.5" />
           capi-sim — sample event stream · Meta Graph API v21.0
         </span>

@@ -144,7 +144,7 @@ export default function ConsentModeTool() {
   return (
     <div className="min-h-screen bg-slate-950">
       <Header />
-      <main className="mx-auto max-w-7xl px-4 pb-24 pt-16 sm:px-6">
+      <main id="main" className="mx-auto max-w-7xl px-4 pb-24 pt-16 sm:px-6">
         <p className="eyebrow">Free tool · Consent Mode v2</p>
         <h1 className="h-display mt-3 max-w-3xl text-4xl sm:text-5xl">Consent Mode v2 Checker &amp; Generator</h1>
         <p className="mt-4 max-w-2xl leading-relaxed text-slate-400">

@@ -166,7 +166,7 @@ export default function ProductDetail() {
     return (
       <div className="min-h-screen bg-slate-950">
         <Header />
-        <main className="mx-auto max-w-7xl px-4 py-24 sm:px-6">
+        <main id="main" className="mx-auto max-w-7xl px-4 py-24 sm:px-6">
           <div className="h-8 w-48 animate-pulse rounded bg-slate-800" />
           <div className="mt-4 h-12 w-3/4 animate-pulse rounded bg-slate-800" />
           <div className="mt-4 h-4 w-1/2 animate-pulse rounded bg-slate-800/70" />
@@ -207,7 +207,7 @@ export default function ProductDetail() {
                 {STATUS_LABELS[product.status]}
               </span>
               {product.featured && (
-                <span className="font-mono text-[10px] tracking-[0.18em] text-slate-500">
+                <span className="font-mono text-[10px] tracking-[0.18em] text-slate-400">
                   FLAGSHIP PRODUCT
                 </span>
               )}
@@ -249,7 +249,7 @@ export default function ProductDetail() {
               {product.metrics.map((m) => (
                 <div key={m.label}>
                   <p className="font-mono text-3xl font-black text-slate-50">{m.value}</p>
-                  <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.16em] text-slate-500">
+                  <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">
                     {m.label}
                   </p>
                 </div>

@@ -74,7 +74,7 @@ export default function RoasCalculator() {
               className="slider-dark"
               aria-label="Monthly paid media spend"
             />
-            <div className="mt-1.5 flex justify-between font-mono text-[10px] text-slate-600">
+            <div className="mt-1.5 flex justify-between font-mono text-[10px] text-slate-400">
               <span>$10K</span>
               <span>$500K</span>
             </div>
@@ -98,7 +98,7 @@ export default function RoasCalculator() {
               className="slider-dark"
               aria-label="Reported blended ROAS"
             />
-            <div className="mt-1.5 flex justify-between font-mono text-[10px] text-slate-600">
+            <div className="mt-1.5 flex justify-between font-mono text-[10px] text-slate-400">
               <span>1.0x</span>
               <span>5.0x</span>
             </div>

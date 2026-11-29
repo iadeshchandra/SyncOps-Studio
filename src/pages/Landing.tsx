@@ -17,7 +17,7 @@ export default function Landing() {
   return (
     <div className="min-h-screen bg-slate-950">
       <Header />
-      <main>
+      <main id="main">
         <Hero />
 
         <section className="border-t border-slate-800/60">

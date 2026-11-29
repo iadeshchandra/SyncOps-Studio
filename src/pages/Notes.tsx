@@ -71,7 +71,7 @@ export default function Notes() {
   return (
     <div className="min-h-screen bg-slate-950">
       <Header />
-      <main>
+      <main id="main">
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:py-24">
           <p className="eyebrow mb-4">Field Notes</p>
           <div className="flex flex-wrap items-end justify-between gap-6">

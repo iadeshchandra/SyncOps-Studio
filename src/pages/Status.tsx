@@ -76,7 +76,7 @@ export default function Status() {
       <h1 className="sr-only">System Status — SyncOps Studio</h1>
       <Header />
 
-      <main className="mx-auto max-w-7xl px-4 pb-20 pt-12 sm:px-6">
+      <main id="main" className="mx-auto max-w-7xl px-4 pb-20 pt-12 sm:px-6">
         {/* SLA banner */}
         <section className="glass relative overflow-hidden rounded-lg p-6 sm:p-8">
           <div className="pointer-events-none absolute -top-24 right-0 h-64 w-64 rounded-full bg-emerald-500/10 blur-3xl" />

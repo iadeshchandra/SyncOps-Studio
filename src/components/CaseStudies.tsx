@@ -42,7 +42,7 @@ export default function CaseStudies() {
         {(config.proofStats ?? PROOF_STATS).map((s) => (
           <div key={s.label} className="glass rounded-lg p-5">
             <p className="font-mono text-2xl font-black text-slate-50">{s.value}</p>
-            <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-500">
+            <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">
               {s.label}
             </p>
           </div>

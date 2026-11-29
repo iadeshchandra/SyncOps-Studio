@@ -313,7 +313,7 @@ export default function TrackingAuditor() {
                 )}
               >
                 <span className="font-mono text-5xl font-black">{result.grade}</span>
-                <span className="mt-1 font-mono text-[10px] tracking-[0.2em] text-slate-500">
+                <span className="mt-1 font-mono text-[10px] tracking-[0.2em] text-slate-400">
                   SIGNAL HEALTH
                 </span>
               </div>

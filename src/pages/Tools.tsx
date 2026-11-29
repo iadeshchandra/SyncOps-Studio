@@ -11,7 +11,7 @@ export default function Tools() {
   return (
     <div className="min-h-screen bg-slate-950">
       <Header />
-      <main className="mx-auto max-w-7xl px-4 pb-20 pt-12 sm:px-6">
+      <main id="main" className="mx-auto max-w-7xl px-4 pb-20 pt-12 sm:px-6">
         <p className="eyebrow">free studio tools</p>
         <h1 className="h-display mt-2 text-3xl sm:text-4xl">Tools that show their working</h1>
         <p className="mt-4 max-w-2xl leading-relaxed text-slate-400">

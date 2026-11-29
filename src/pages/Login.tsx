@@ -181,7 +181,7 @@ export default function Login() {
                 <blockquote className="text-sm leading-relaxed text-slate-300">
                   “{t.quote}”
                 </blockquote>
-                <figcaption className="mt-2 font-mono text-[11px] uppercase tracking-[0.18em] text-slate-500">
+                <figcaption className="mt-2 font-mono text-[11px] uppercase tracking-[0.18em] text-slate-400">
                   {t.name} — {t.role}
                 </figcaption>
               </figure>
@@ -334,7 +334,7 @@ export default function Login() {
 
           <div className="my-5 flex items-center gap-3">
             <span className="h-px flex-1 bg-slate-800" />
-            <p className="font-mono text-[11px] uppercase tracking-[0.24em] text-slate-500">or</p>
+            <p className="font-mono text-[11px] uppercase tracking-[0.24em] text-slate-400">or</p>
             <span className="h-px flex-1 bg-slate-800" />
           </div>
 

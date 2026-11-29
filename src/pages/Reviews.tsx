@@ -34,7 +34,7 @@ export default function Reviews() {
   return (
     <div className="min-h-screen bg-slate-950">
       <Header />
-      <main className="mx-auto max-w-7xl px-4 pb-20 pt-12 sm:px-6">
+      <main id="main" className="mx-auto max-w-7xl px-4 pb-20 pt-12 sm:px-6">
         <p className="eyebrow">reviews</p>
         <h1 className="h-display mt-2 text-3xl sm:text-4xl">Rated by the people who paid</h1>
         <p className="mt-4 max-w-2xl leading-relaxed text-slate-400">
@@ -47,7 +47,7 @@ export default function Reviews() {
           {stats.map((s) => (
             <div key={s.label} className="glass rounded-lg p-5">
               <p className="font-mono text-2xl font-black text-slate-50">{s.value}</p>
-              <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-500">
+              <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">
                 {s.label}
               </p>
             </div>

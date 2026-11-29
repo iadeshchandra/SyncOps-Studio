@@ -170,7 +170,7 @@ export default function StudioConsole() {
         </nav>
 
         {/* Tab content */}
-        <main className="flex-1 p-4 md:p-6">{activeTab.node}</main>
+        <main id="main" className="flex-1 p-4 md:p-6">{activeTab.node}</main>
       </div>
     </div>
   );

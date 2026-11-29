@@ -125,7 +125,7 @@ export default function Labs() {
     <div className="min-h-screen bg-slate-950">
       <Header />
 
-      <main className="mx-auto max-w-7xl px-4 pb-20 pt-12 sm:px-6">
+      <main id="main" className="mx-auto max-w-7xl px-4 pb-20 pt-12 sm:px-6">
         {/* Hero */}
         <section className="relative overflow-hidden rounded-lg border border-slate-800/80 bg-slate-900/40 px-6 py-10 backdrop-blur-xl sm:px-10 sm:py-14">
           <div className="pointer-events-none absolute -top-32 left-1/3 h-72 w-72 rounded-full bg-indigo-500/10 blur-3xl" />

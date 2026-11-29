@@ -85,6 +85,13 @@ export default function Header() {
     'text-[13px] font-medium text-slate-400 transition-colors hover:text-slate-100';
 
   return (
+    <>
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-emerald-500 focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-slate-950"
+      >
+        Skip to content
+      </a>
     <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
         <Link to="/" className="flex items-center gap-2.5" aria-label="SyncOps Studio home">
@@ -202,5 +209,6 @@ export default function Header() {
         </div>
       )}
     </header>
+    </>
   );
 }

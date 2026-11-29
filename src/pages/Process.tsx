@@ -66,7 +66,7 @@ export default function Process() {
   return (
     <div className="min-h-screen bg-slate-950">
       <Header />
-      <main>
+      <main id="main">
         <div className="mx-auto max-w-7xl px-4 pt-12 sm:px-6">
           <p className="eyebrow">{w.eyebrow}</p>
           <h1 className="h-display mt-2 max-w-3xl text-3xl sm:text-4xl">{w.title}</h1>
@@ -80,7 +80,7 @@ export default function Process() {
                 <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-lg border border-slate-700/80 bg-slate-950">
                   <s.icon className="h-6 w-6 text-cyan-300" />
                 </div>
-                <p className="mb-2 font-mono text-[11px] tracking-[0.24em] text-slate-500">
+                <p className="mb-2 font-mono text-[11px] tracking-[0.24em] text-slate-400">
                   STEP 0{i + 1}
                 </p>
                 <h2 className="text-base font-bold text-slate-50">{s.title}</h2>

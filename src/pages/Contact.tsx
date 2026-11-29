@@ -34,7 +34,7 @@ export default function Contact() {
   return (
     <div className="min-h-screen bg-slate-950">
       <Header />
-      <main className="mx-auto max-w-4xl px-4 pb-20 pt-12 sm:px-6">
+      <main id="main" className="mx-auto max-w-4xl px-4 pb-20 pt-12 sm:px-6">
         <p className="eyebrow">{w.eyebrow}</p>
         <h1 className="h-display mt-2 text-3xl sm:text-4xl">{w.title}</h1>
         <p className="mt-4 max-w-2xl leading-relaxed text-slate-400">{w.intro}</p>
@@ -79,7 +79,7 @@ export default function Contact() {
           <div className="mt-6 grid gap-4 sm:grid-cols-3">
             {NEXT_STEPS.map((s, i) => (
               <div key={s.title} className="glass rounded-lg p-5">
-                <p className="font-mono text-[11px] tracking-[0.24em] text-slate-500">
+                <p className="font-mono text-[11px] tracking-[0.24em] text-slate-400">
                   STEP 0{i + 1}
                 </p>
                 <h3 className="mt-2 font-bold text-slate-100">{s.title}</h3>

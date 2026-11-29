@@ -13,7 +13,7 @@ export default function CaseStudiesPage() {
   return (
     <div className="min-h-screen bg-slate-950">
       <Header />
-      <main>
+      <main id="main">
         <div className="mx-auto max-w-7xl px-4 pt-12 sm:px-6">
           <p className="eyebrow mb-4">Case Studies</p>
           <h1 className="h-display max-w-3xl text-3xl sm:text-4xl">

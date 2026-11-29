@@ -25,7 +25,7 @@ export default function FaqPage() {
   return (
     <div className="min-h-screen bg-slate-950">
       <Header />
-      <main className="mx-auto max-w-4xl px-4 pb-20 pt-12 sm:px-6">
+      <main id="main" className="mx-auto max-w-4xl px-4 pb-20 pt-12 sm:px-6">
         <p className="eyebrow">faq</p>
         <h1 className="h-display mt-2 text-3xl sm:text-4xl">Questions, answered straight</h1>
         <p className="mt-4 max-w-2xl leading-relaxed text-slate-400">

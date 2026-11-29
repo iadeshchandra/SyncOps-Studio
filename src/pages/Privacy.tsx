@@ -60,7 +60,7 @@ export default function Privacy() {
   return (
     <div className="min-h-screen bg-slate-950">
       <Header />
-      <main className="mx-auto max-w-3xl px-4 pb-20 pt-12 sm:px-6">
+      <main id="main" className="mx-auto max-w-3xl px-4 pb-20 pt-12 sm:px-6">
         <p className="eyebrow">privacy_policy</p>
         <h1 className="h-display mt-2 text-3xl sm:text-4xl">Privacy Policy</h1>
         <p className="mt-4 leading-relaxed text-slate-400">

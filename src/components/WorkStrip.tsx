@@ -66,7 +66,7 @@ export default function WorkStrip() {
                         <span className="font-mono text-base font-black text-slate-100">
                           {m.value}
                         </span>
-                        <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate-500">
+                        <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate-400">
                           {m.label}
                         </span>
                       </div>

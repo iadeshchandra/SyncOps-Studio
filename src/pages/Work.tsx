@@ -52,7 +52,7 @@ function ProductCard({ product }: { product: Product }) {
       <div className="flex items-start justify-between gap-3">
         <StatusBadge product={product} />
         {product.featured && (
-          <span className="font-mono text-[10px] tracking-[0.18em] text-slate-500">
+          <span className="font-mono text-[10px] tracking-[0.18em] text-slate-400">
             FLAGSHIP
           </span>
         )}
@@ -72,7 +72,7 @@ function ProductCard({ product }: { product: Product }) {
           {product.metrics.slice(0, 3).map((m) => (
             <div key={m.label}>
               <p className="font-mono text-xl font-black text-slate-100">{m.value}</p>
-              <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-slate-500">
+              <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-slate-400">
                 {m.label}
               </p>
             </div>
@@ -120,7 +120,7 @@ export default function Work() {
   return (
     <div className="min-h-screen bg-slate-950">
       <Header />
-      <main>
+      <main id="main">
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:py-24">
           <p className="eyebrow mb-4">The Studio Portfolio</p>
           <h1 className="h-display text-4xl sm:text-5xl">Work</h1>

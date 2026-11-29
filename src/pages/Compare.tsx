@@ -173,7 +173,7 @@ export default function Compare() {
     <div className="min-h-screen bg-slate-950">
       <Header />
 
-      <main className="mx-auto max-w-7xl px-4 pb-20 pt-12 sm:px-6">
+      <main id="main" className="mx-auto max-w-7xl px-4 pb-20 pt-12 sm:px-6">
         {/* Hero */}
         <section>
           <p className="eyebrow">Compare</p>

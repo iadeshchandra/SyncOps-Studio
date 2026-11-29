@@ -43,8 +43,28 @@ body {
 }
 
 ::selection {
-  background: rgba(99, 102, 241, 0.4);
+  background: rgba(52, 211, 153, 0.35);
   color: #f8fafc;
+}
+
+/* One visible focus ring for keyboard users, everywhere (Phase A, 2026-11-30) */
+:focus-visible {
+  outline: 2px solid #34d399;
+  outline-offset: 2px;
+}
+
+/* Reduced motion: still the ticker, pulses and scans; instant scrolling */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* Slim obsidian scrollbars */
@@ -93,7 +113,7 @@ body {
   @apply inline-flex items-center justify-center gap-2 rounded-md border border-slate-700 bg-slate-900/60 px-5 py-3 text-sm font-semibold text-slate-200 transition-all duration-200 hover:border-slate-500 hover:bg-slate-800/70 active:scale-[0.98];
 }
 .input-dark {
-  @apply w-full rounded-md border border-slate-700/80 bg-slate-950/80 px-4 py-3 text-sm text-slate-100 placeholder:text-slate-500 outline-none transition-colors focus:border-cyan-400/70 focus:ring-2 focus:ring-cyan-400/20;
+  @apply w-full rounded-md border border-slate-700/80 bg-slate-950/80 px-4 py-3 text-sm text-slate-100 placeholder:text-slate-500 outline-none transition-colors focus:border-emerald-400/70 focus:ring-2 focus:ring-emerald-400/20;
 }
 .label-dark {
   @apply mb-1.5 block font-mono text-[11px] uppercase tracking-[0.18em] text-slate-400;

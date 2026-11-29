@@ -48,7 +48,7 @@ export default function ForAgencies() {
   return (
     <div className="min-h-screen bg-slate-950">
       <Header />
-      <main className="mx-auto max-w-4xl px-4 pb-20 pt-12 sm:px-6">
+      <main id="main" className="mx-auto max-w-4xl px-4 pb-20 pt-12 sm:px-6">
         <p className="eyebrow">{w.eyebrow}</p>
         <h1 className="h-display mt-2 text-3xl sm:text-4xl">{w.title}</h1>
         <p className="mt-4 leading-relaxed text-slate-400">{w.intro}</p>
@@ -57,7 +57,7 @@ export default function ForAgencies() {
           {PROOF_STATS.map((s) => (
             <div key={s.label} className="glass rounded-lg p-5">
               <p className="font-mono text-2xl font-black text-slate-50">{s.value}</p>
-              <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-500">
+              <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">
                 {s.label}
               </p>
             </div>

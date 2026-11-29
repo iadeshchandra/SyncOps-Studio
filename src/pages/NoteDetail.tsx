@@ -72,7 +72,7 @@ export default function NoteDetail() {
     return (
       <div className="min-h-screen bg-slate-950">
         <Header />
-        <main className="mx-auto max-w-4xl px-4 py-24 sm:px-6">
+        <main id="main" className="mx-auto max-w-4xl px-4 py-24 sm:px-6">
           <div className="h-5 w-32 animate-pulse rounded bg-slate-800" />
           <div className="mt-6 h-10 w-3/4 animate-pulse rounded bg-slate-800" />
           <div className="mt-3 h-10 w-1/2 animate-pulse rounded bg-slate-800" />

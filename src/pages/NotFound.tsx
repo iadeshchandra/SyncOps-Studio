@@ -6,7 +6,7 @@ export default function NotFound() {
   return (
     <div className="min-h-screen bg-slate-950">
       <Header />
-      <main className="mx-auto max-w-7xl px-4 pb-24 pt-20 sm:px-6">
+      <main id="main" className="mx-auto max-w-7xl px-4 pb-24 pt-20 sm:px-6">
         <p className="eyebrow">404 · page not found</p>
         <h1 className="h-display mt-3 max-w-2xl text-4xl sm:text-5xl">That page isn't here.</h1>
         <p className="mt-4 max-w-xl leading-relaxed text-slate-400">
