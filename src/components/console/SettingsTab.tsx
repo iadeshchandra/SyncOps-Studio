@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { CheckCircle2, Loader2, Plus, RefreshCw, ShieldAlert, Trash2 } from 'lucide-react';
-import { db, isDemoMode } from '../../lib/firebase';
+import { firestoreSdk, getDb, isDemoMode } from '../../lib/firebase';
 import { useSiteConfig, saveSiteConfig } from '../../lib/siteConfig';
 import {
   getPaymentSettings,
@@ -18,7 +17,8 @@ import { cx } from '../../lib/format';
 const ADMINS_LS_KEY = 'syncops_admins';
 
 async function loadManagedOwners(): Promise<string[]> {
-  if (isDemoMode || !db) {
+  const liveDb = await getDb();
+  if (isDemoMode || !liveDb) {
     try {
       const raw = JSON.parse(localStorage.getItem(ADMINS_LS_KEY) ?? '[]') as unknown;
       return Array.isArray(raw) ? (raw as string[]) : [];
@@ -26,17 +26,20 @@ async function loadManagedOwners(): Promise<string[]> {
       return [];
     }
   }
-  const snap = await getDoc(doc(db, 'platformConfig', 'admins'));
+  const { doc, getDoc } = await firestoreSdk();
+  const snap = await getDoc(doc(liveDb, 'platformConfig', 'admins'));
   const data = snap.data() as { owners?: string[] } | undefined;
   return Array.isArray(data?.owners) ? data.owners : [];
 }
 
 async function saveManagedOwners(owners: string[]): Promise<void> {
-  if (isDemoMode || !db) {
+  const liveDb = await getDb();
+  if (isDemoMode || !liveDb) {
     localStorage.setItem(ADMINS_LS_KEY, JSON.stringify(owners));
     return;
   }
-  await setDoc(doc(db, 'platformConfig', 'admins'), { owners, updatedAt: Date.now() }, { merge: true });
+  const { doc, setDoc } = await firestoreSdk();
+  await setDoc(doc(liveDb, 'platformConfig', 'admins'), { owners, updatedAt: Date.now() }, { merge: true });
 }
 
 function Toggle({

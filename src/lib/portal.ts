@@ -1,20 +1,4 @@
-import {
-  doc,
-  getDoc,
-  getDocs,
-  collection,
-  addDoc,
-  setDoc,
-  updateDoc,
-  deleteDoc,
-  query,
-  orderBy,
-  where,
-  limit,
-  onSnapshot,
-  writeBatch,
-} from 'firebase/firestore';
-import { db, isDemoMode } from './firebase';
+import { firestoreSdk, getDb, isDemoMode } from './firebase';
 
 export interface ActivityEvent {
   kind: string;
@@ -265,14 +249,16 @@ function randomId(prefix: string): string {
 /* ---------------- orders ---------------- */
 
 export async function getOrder(id: string): Promise<Order | null> {
-  if (isDemoMode || !db) {
+  const liveDb = await getDb();
+  if (isDemoMode || !liveDb) {
     const overrides = readJSON<Order[]>('syncops_orders', []);
     const found = overrides.find((o) => o.id === id);
     if (found) return found;
     if (id.startsWith('demo')) return { ...DEMO_ORDER };
     return null;
   }
-  const snap = await getDoc(doc(db, 'orders', id));
+  const { doc, getDoc } = await firestoreSdk();
+  const snap = await getDoc(doc(liveDb, 'orders', id));
   if (!snap.exists()) return null;
   const d = snap.data();
   return {
@@ -303,8 +289,10 @@ export async function getOrder(id: string): Promise<Order | null> {
 export async function listMyOrders(email: string): Promise<Order[]> {
   const target = email.trim().toLowerCase();
   if (!target) return [];
-  if (!isDemoMode && db) {
-    const q = query(collection(db, 'orders'), where('clientEmail', '==', target));
+  const liveDb = await getDb();
+  if (!isDemoMode && liveDb) {
+    const { collection, getDocs, query, where } = await firestoreSdk();
+    const q = query(collection(liveDb, 'orders'), where('clientEmail', '==', target));
     const snap = await getDocs(q);
     return snap.docs
       .map((s) => mapOrder(s.id, s.data()))
@@ -335,18 +323,35 @@ export function subscribeMessages(
   cb: (msgs: OrderMessage[]) => void,
   onError?: () => void,
 ): () => void {
-  if (!isDemoMode && db) {
-    const q = query(collection(db, 'orders', orderId, 'messages'), orderBy('createdAt', 'asc'));
-    return onSnapshot(
-      q,
-      (snap) => cb(snap.docs.map((m) => mapMessage(orderId, m.id, m.data()))),
-      (err) => {
-        // Never render a failed subscription as "no messages yet" (A9/E-X3).
+  if (!isDemoMode) {
+    let unsub: (() => void) | undefined;
+    let cancelled = false;
+    (async () => {
+      try {
+        const liveDb = await getDb();
+        if (!liveDb || cancelled) return;
+        const { collection, onSnapshot, orderBy, query } = await firestoreSdk();
+        const q = query(collection(liveDb, 'orders', orderId, 'messages'), orderBy('createdAt', 'asc'));
+        unsub = onSnapshot(
+          q,
+          (snap) => cb(snap.docs.map((m) => mapMessage(orderId, m.id, m.data()))),
+          (err) => {
+            // Never render a failed subscription as "no messages yet" (A9/E-X3).
+            console.error('Message subscription failed', err);
+            cb([]);
+            onError?.();
+          },
+        );
+      } catch (err) {
         console.error('Message subscription failed', err);
         cb([]);
         onError?.();
-      },
-    );
+      }
+    })();
+    return () => {
+      cancelled = true;
+      unsub?.();
+    };
   }
 
   const key = `syncops_msgs_${orderId}`;
@@ -374,8 +379,10 @@ export async function sendMessage(
 ): Promise<void> {
   const text = body.trim();
   if (!text) throw new Error('Message cannot be empty.');
-  if (!isDemoMode && db) {
-    await addDoc(collection(db, 'orders', orderId, 'messages'), {
+  const liveDb = await getDb();
+  if (!isDemoMode && liveDb) {
+    const { addDoc, collection } = await firestoreSdk();
+    await addDoc(collection(liveDb, 'orders', orderId, 'messages'), {
       orderId,
       sender,
       body: text,
@@ -411,8 +418,10 @@ function mapRevision(orderId: string, id: string, d: Record<string, unknown>): R
 }
 
 export async function listRevisions(orderId: string): Promise<RevisionRequest[]> {
-  if (!isDemoMode && db) {
-    const q = query(collection(db, 'orders', orderId, 'revisions'), orderBy('createdAt', 'desc'));
+  const liveDb = await getDb();
+  if (!isDemoMode && liveDb) {
+    const { collection, getDocs, orderBy, query } = await firestoreSdk();
+    const q = query(collection(liveDb, 'orders', orderId, 'revisions'), orderBy('createdAt', 'desc'));
     const snap = await getDocs(q);
     return snap.docs.map((r) => mapRevision(orderId, r.id, r.data()));
   }
@@ -427,8 +436,10 @@ export async function createRevision(
 ): Promise<void> {
   const text = details.trim();
   if (text.length < 12) throw new Error('Please describe the request in at least 12 characters.');
-  if (!isDemoMode && db) {
-    await addDoc(collection(db, 'orders', orderId, 'revisions'), {
+  const liveDb = await getDb();
+  if (!isDemoMode && liveDb) {
+    const { addDoc, collection } = await firestoreSdk();
+    await addDoc(collection(liveDb, 'orders', orderId, 'revisions'), {
       type,
       details: text,
       createdAt: Date.now(),
@@ -461,8 +472,10 @@ export async function decideRevision(
   revision: RevisionRequest,
   decision: 'approved' | 'declined',
 ): Promise<void> {
-  if (!isDemoMode && db) {
-    await updateDoc(doc(db, 'orders', order.id, 'revisions', revision.id), {
+  const liveDb = await getDb();
+  if (!isDemoMode && liveDb) {
+    const { doc, updateDoc } = await firestoreSdk();
+    await updateDoc(doc(liveDb, 'orders', order.id, 'revisions', revision.id), {
       status: decision,
       decidedAt: Date.now(),
     });
@@ -501,8 +514,10 @@ function mapDelivery(orderId: string, id: string, d: Record<string, unknown>): D
 }
 
 export async function listDeliveries(orderId: string): Promise<Delivery[]> {
-  if (!isDemoMode && db) {
-    const q = query(collection(db, 'orders', orderId, 'deliveries'), orderBy('createdAt', 'desc'));
+  const liveDb = await getDb();
+  if (!isDemoMode && liveDb) {
+    const { collection, getDocs, orderBy, query } = await firestoreSdk();
+    const q = query(collection(liveDb, 'orders', orderId, 'deliveries'), orderBy('createdAt', 'desc'));
     const snap = await getDocs(q);
     return snap.docs.map((d) => mapDelivery(orderId, d.id, d.data()));
   }
@@ -524,8 +539,10 @@ export async function createDelivery(
   const text = note.trim();
   if (text.length < 4) throw new Error('Add a short delivery note (what is included, what to check).');
   const cleanLinks = links.map((l) => l.trim()).filter(Boolean);
-  if (!isDemoMode && db) {
-    await addDoc(collection(db, 'orders', orderId, 'deliveries'), {
+  const liveDb = await getDb();
+  if (!isDemoMode && liveDb) {
+    const { addDoc, collection } = await firestoreSdk();
+    await addDoc(collection(liveDb, 'orders', orderId, 'deliveries'), {
       note: text,
       links: cleanLinks,
       createdAt: Date.now(),
@@ -569,13 +586,15 @@ export async function respondDelivery(
     accept ? 'Client accepted the delivery — order completed.' : `Client requested a revision: ${note}`,
     'client',
   );
-  if (!isDemoMode && db) {
-    await updateDoc(doc(db, 'orders', order.id, 'deliveries', delivery.id), {
+  const liveDb = await getDb();
+  if (!isDemoMode && liveDb) {
+    const { doc, updateDoc } = await firestoreSdk();
+    await updateDoc(doc(liveDb, 'orders', order.id, 'deliveries', delivery.id), {
       status: accept ? 'accepted' : 'revision',
       responseNote: note,
       respondedAt: Date.now(),
     });
-    await updateDoc(doc(db, 'orders', order.id), { status, activity });
+    await updateDoc(doc(liveDb, 'orders', order.id), { status, activity });
     return { status, activity };
   }
   const key = `syncops_delivs_${order.id}`;
@@ -601,8 +620,10 @@ export interface IntakeForm {
 }
 
 export async function getIntakeForm(orderId: string): Promise<IntakeForm | null> {
-  if (!isDemoMode && db) {
-    const snap = await getDoc(doc(db, 'orders', orderId, 'intake', 'form'));
+  const liveDb = await getDb();
+  if (!isDemoMode && liveDb) {
+    const { doc, getDoc } = await firestoreSdk();
+    const snap = await getDoc(doc(liveDb, 'orders', orderId, 'intake', 'form'));
     if (!snap.exists()) return null;
     const d = snap.data();
     return {
@@ -627,8 +648,10 @@ export async function saveIntakeForm(
   form: Omit<IntakeForm, 'updatedAt'>,
 ): Promise<void> {
   const payload: IntakeForm = { ...form, updatedAt: Date.now() };
-  if (!isDemoMode && db) {
-    await setDoc(doc(db, 'orders', orderId, 'intake', 'form'), payload);
+  const liveDb = await getDb();
+  if (!isDemoMode && liveDb) {
+    const { doc, setDoc } = await firestoreSdk();
+    await setDoc(doc(liveDb, 'orders', orderId, 'intake', 'form'), payload);
     return;
   }
   try {
@@ -658,9 +681,11 @@ export async function getOrderSignals(orderId: string): Promise<OrderSignals> {
   const revisions = await listRevisions(orderId);
   const pending = deliveries.filter((d) => d.status === 'pending');
   let latest: OrderMessage | null = null;
-  if (!isDemoMode && db) {
+  const liveDb = await getDb();
+  if (!isDemoMode && liveDb) {
+    const { collection, getDocs, limit, orderBy, query } = await firestoreSdk();
     const q = query(
-      collection(db, 'orders', orderId, 'messages'),
+      collection(liveDb, 'orders', orderId, 'messages'),
       orderBy('createdAt', 'desc'),
       limit(1),
     );
@@ -811,8 +836,10 @@ function mapOrder(id: string, d: Record<string, unknown>): Order {
 
 /** All orders, newest first. Demo mode seeds the demo order when storage is empty. */
 export async function listOrders(): Promise<Order[]> {
-  if (!isDemoMode && db) {
-    const q = query(collection(db, 'orders'), orderBy('createdAt', 'desc'));
+  const liveDb = await getDb();
+  if (!isDemoMode && liveDb) {
+    const { collection, getDocs, orderBy, query } = await firestoreSdk();
+    const q = query(collection(liveDb, 'orders'), orderBy('createdAt', 'desc'));
     const snap = await getDocs(q);
     return snap.docs.map((s) => mapOrder(s.id, s.data()));
   }
@@ -826,8 +853,10 @@ export async function listOrders(): Promise<Order[]> {
 export async function updateOrder(orderId: string, patch: Partial<Order>): Promise<void> {
   const { id: _id, ...clean } = patch;
   void _id;
-  if (!isDemoMode && db) {
-    await updateDoc(doc(db, 'orders', orderId), clean);
+  const liveDb = await getDb();
+  if (!isDemoMode && liveDb) {
+    const { doc, updateDoc } = await firestoreSdk();
+    await updateDoc(doc(liveDb, 'orders', orderId), clean);
     return;
   }
   const overrides = readJSON<Order[]>('syncops_orders', []);
@@ -876,8 +905,10 @@ export async function createOrderByOwner(input: NewOrderInput): Promise<string> 
       },
     ],
   };
-  if (!isDemoMode && db) {
-    const ref = await addDoc(collection(db, 'orders'), payload);
+  const liveDb = await getDb();
+  if (!isDemoMode && liveDb) {
+    const { addDoc, collection } = await firestoreSdk();
+    const ref = await addDoc(collection(liveDb, 'orders'), payload);
     return ref.id;
   }
   const id = `demo-${now.toString(36)}`;
@@ -888,21 +919,23 @@ export async function createOrderByOwner(input: NewOrderInput): Promise<string> 
 }
 
 export async function deleteOrder(orderId: string): Promise<void> {
-  if (!isDemoMode && db) {
+  const liveDb = await getDb();
+  if (!isDemoMode && liveDb) {
+    const { collection, deleteDoc, doc, getDocs, writeBatch } = await firestoreSdk();
     // Cascading delete (B-10/F-9): the subcollections and the review hold
     // client PII (chat, TrxIDs, files, intake answers) — deleting only the
     // top document orphaned all of it in the database.
     const subs = ['messages', 'revisions', 'deliveries', 'files', 'claims', 'intake'];
     for (const sub of subs) {
-      const snap = await getDocs(collection(db, 'orders', orderId, sub));
+      const snap = await getDocs(collection(liveDb, 'orders', orderId, sub));
       for (let i = 0; i < snap.docs.length; i += 400) {
-        const batch = writeBatch(db);
+        const batch = writeBatch(liveDb);
         snap.docs.slice(i, i + 400).forEach((d) => batch.delete(d.ref));
         await batch.commit();
       }
     }
-    await deleteDoc(doc(db, 'reviews', orderId)).catch(() => undefined);
-    await deleteDoc(doc(db, 'orders', orderId));
+    await deleteDoc(doc(liveDb, 'reviews', orderId)).catch(() => undefined);
+    await deleteDoc(doc(liveDb, 'orders', orderId));
     return;
   }
   const overrides = readJSON<Order[]>('syncops_orders', []).filter((o) => o.id !== orderId);

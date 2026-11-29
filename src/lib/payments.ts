@@ -1,15 +1,4 @@
-import {
-  collection,
-  addDoc,
-  getDocs,
-  doc,
-  getDoc,
-  setDoc,
-  runTransaction,
-  query,
-  orderBy,
-} from 'firebase/firestore';
-import { auth, db, isDemoMode } from './firebase';
+import { firestoreSdk, getAuth, getDb, isDemoMode } from './firebase';
 import { updateOrder, appendActivity, type Order } from './portal';
 
 /**
@@ -209,8 +198,10 @@ const EMPTY_SETTINGS: PaymentSettings = {
 };
 
 export async function getPaymentSettings(): Promise<PaymentSettings> {
-  if (!isDemoMode && db) {
-    const snap = await getDoc(doc(db, 'platformConfig', 'payment'));
+  const liveDb = await getDb();
+  if (!isDemoMode && liveDb) {
+    const { doc, getDoc } = await firestoreSdk();
+    const snap = await getDoc(doc(liveDb, 'platformConfig', 'payment'));
     if (!snap.exists()) return EMPTY_SETTINGS;
     const d = snap.data();
     const legacy = {
@@ -244,8 +235,10 @@ export async function savePaymentSettings(input: PaymentSettings): Promise<void>
   // before the write. (This is why the first live save failed while demo
   // mode, which stores JSON anyway, silently worked.)
   const s = JSON.parse(JSON.stringify(withMirrors(input))) as PaymentSettings;
-  if (!isDemoMode && db) {
-    await setDoc(doc(db, 'platformConfig', 'payment'), { ...s });
+  const liveDb = await getDb();
+  if (!isDemoMode && liveDb) {
+    const { doc, setDoc } = await firestoreSdk();
+    await setDoc(doc(liveDb, 'platformConfig', 'payment'), { ...s });
     return;
   }
   try {
@@ -336,9 +329,11 @@ function mapHistoryEntry(id: string, d: Record<string, unknown>): PaymentMethodH
 }
 
 export async function listMethodHistory(methodId: string): Promise<PaymentMethodHistoryEntry[]> {
-  if (!isDemoMode && db) {
+  const liveDb = await getDb();
+  if (!isDemoMode && liveDb) {
+    const { collection, getDocs, orderBy, query } = await firestoreSdk();
     const snap = await getDocs(
-      query(collection(db, 'platformConfig', 'payment', 'history'), orderBy('at', 'desc')),
+      query(collection(liveDb, 'platformConfig', 'payment', 'history'), orderBy('at', 'desc')),
     );
     return snap.docs
       .map((d) => mapHistoryEntry(d.id, d.data()))
@@ -357,7 +352,8 @@ export async function listMethodHistory(methodId: string): Promise<PaymentMethod
 export async function savePaymentSettingsWithHistory(input: PaymentSettings): Promise<void> {
   const prev = await getPaymentSettings();
   const next = JSON.parse(JSON.stringify(withMirrors(input))) as PaymentSettings;
-  const by = auth?.currentUser?.email ?? 'owner';
+  const liveAuth = await getAuth();
+  const by = liveAuth?.currentUser?.email ?? 'owner';
   const at = Date.now();
   const entries: PaymentMethodHistoryEntry[] = [];
   for (const m of next.methods) {
@@ -385,12 +381,14 @@ export async function savePaymentSettingsWithHistory(input: PaymentSettings): Pr
   }
   await savePaymentSettings(next);
   if (entries.length === 0) return;
-  if (!isDemoMode && db) {
+  const liveDb = await getDb();
+  if (!isDemoMode && liveDb) {
+    const { addDoc, collection } = await firestoreSdk();
     for (const e of entries) {
       const { id: _id, ...data } = e;
       void _id;
       await addDoc(
-        collection(db, 'platformConfig', 'payment', 'history'),
+        collection(liveDb, 'platformConfig', 'payment', 'history'),
         JSON.parse(JSON.stringify(data)) as Record<string, unknown>,
       );
     }
@@ -449,9 +447,11 @@ function readLocalClaims(orderId: string): PaymentClaim[] {
 }
 
 export async function listClaims(orderId: string): Promise<PaymentClaim[]> {
-  if (!isDemoMode && db) {
+  const liveDb = await getDb();
+  if (!isDemoMode && liveDb) {
+    const { collection, getDocs, orderBy, query } = await firestoreSdk();
     const snap = await getDocs(
-      query(collection(db, 'orders', orderId, 'claims'), orderBy('createdAt', 'desc')),
+      query(collection(liveDb, 'orders', orderId, 'claims'), orderBy('createdAt', 'desc')),
     );
     return snap.docs.map((d) => mapClaim(d.id, d.data()));
   }
@@ -474,8 +474,10 @@ export async function createClaim(
     throw new Error('Enter the transaction ID / reference from your payment app.');
   }
   const payload = { ...input, trxId: input.trxId.trim(), status: 'pending' as const, createdAt: Date.now() };
-  if (!isDemoMode && db) {
-    await addDoc(collection(db, 'orders', orderId, 'claims'), payload);
+  const liveDb = await getDb();
+  if (!isDemoMode && liveDb) {
+    const { addDoc, collection } = await firestoreSdk();
+    await addDoc(collection(liveDb, 'orders', orderId, 'claims'), payload);
     return;
   }
   const entry: PaymentClaim = { id: `demo-claim-${Date.now().toString(36)}`, ...payload };
@@ -504,11 +506,13 @@ export async function decideClaim(
   if (approve && !(creditedUsd > 0)) {
     throw new Error('Enter the USD amount to credit for this claim first.');
   }
-  if (!isDemoMode && db) {
-    const claimRef = doc(db, 'orders', order.id, 'claims', claim.id);
-    const orderRef = doc(db, 'orders', order.id);
+  const liveDb = await getDb();
+  if (!isDemoMode && liveDb) {
+    const { doc, runTransaction } = await firestoreSdk();
+    const claimRef = doc(liveDb, 'orders', order.id, 'claims', claim.id);
+    const orderRef = doc(liveDb, 'orders', order.id);
     const note = `${claim.currency} ${claim.amount.toLocaleString()} via ${claim.method} (TrxID ${claim.trxId})`;
-    await runTransaction(db, async (tx) => {
+    await runTransaction(liveDb, async (tx) => {
       const claimSnap = await tx.get(claimRef);
       if (!claimSnap.exists() || claimSnap.data().status !== 'pending') {
         throw new Error('This claim was already decided — refresh the order before deciding again.');

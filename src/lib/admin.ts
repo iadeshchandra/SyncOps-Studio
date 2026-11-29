@@ -1,15 +1,5 @@
 import { useEffect, useState } from 'react';
-import {
-  collection,
-  doc,
-  getDoc,
-  getDocs,
-  addDoc,
-  query,
-  orderBy,
-  limit,
-} from 'firebase/firestore';
-import { db, isDemoMode } from './firebase';
+import { firestoreSdk, getDb, isDemoMode } from './firebase';
 import { useAuth } from './auth';
 
 /**
@@ -53,20 +43,23 @@ export function useIsAdmin(): { isAdmin: boolean; loading: boolean } {
       setProbe('admin');
       return;
     }
-    if (!db) {
-      setProbe('denied');
-      return;
-    }
     // Ownership proof: rules on this doc are owner-only, so a successful
     // read (even of a missing doc) means the requester passed the owner rule.
     let cancelled = false;
-    getDoc(doc(db, 'platformConfig', 'admins'))
-      .then(() => {
-        if (!cancelled) setProbe('admin');
-      })
-      .catch(() => {
+    (async () => {
+      const liveDb = await getDb();
+      if (!liveDb) {
         if (!cancelled) setProbe('denied');
-      });
+        return;
+      }
+      const { doc, getDoc } = await firestoreSdk();
+      try {
+        await getDoc(doc(liveDb, 'platformConfig', 'admins'));
+        if (!cancelled) setProbe('admin');
+      } catch {
+        if (!cancelled) setProbe('denied');
+      }
+    })();
     return () => {
       cancelled = true;
     };
@@ -105,8 +98,10 @@ export async function logAudit(action: string, details?: string, actor?: string)
     createdAt: Date.now(),
   };
   try {
-    if (!isDemoMode && db) {
-      await addDoc(collection(db, 'audit_logs'), entry);
+    const liveDb = await getDb();
+    if (!isDemoMode && liveDb) {
+      const { addDoc, collection } = await firestoreSdk();
+      await addDoc(collection(liveDb, 'audit_logs'), entry);
       return;
     }
     const prev = readAuditLS();
@@ -120,8 +115,10 @@ export async function logAudit(action: string, details?: string, actor?: string)
 /** Newest-first audit entries. Never throws; returns [] on failure. */
 export async function readAuditLog(limitN = 100): Promise<AuditEntry[]> {
   try {
-    if (!isDemoMode && db) {
-      const q = query(collection(db, 'audit_logs'), orderBy('createdAt', 'desc'), limit(limitN));
+    const liveDb = await getDb();
+    if (!isDemoMode && liveDb) {
+      const { collection, getDocs, limit, orderBy, query } = await firestoreSdk();
+      const q = query(collection(liveDb, 'audit_logs'), orderBy('createdAt', 'desc'), limit(limitN));
       const snap = await getDocs(q);
       return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<AuditEntry, 'id'>) }));
     }

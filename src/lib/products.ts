@@ -1,6 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import { collection, deleteDoc, doc, getDoc, getDocs, setDoc } from 'firebase/firestore';
-import { db, isDemoMode } from './firebase';
+import { firestoreSdk, getDb, isDemoMode } from './firebase';
 import { logAudit } from './admin';
 import { DEFAULT_PRODUCTS, type Product } from '../data/products';
 
@@ -104,9 +103,11 @@ export async function loadAllProducts(): Promise<Product[]> {
   if (inflight) return inflight;
   inflight = (async () => {
     let firestoreDocs: Product[] = [];
-    if (db) {
+    const liveDb = await getDb();
+    if (liveDb) {
       try {
-        const snap = await getDocs(collection(db, COLLECTION));
+        const { collection, getDocs } = await firestoreSdk();
+        const snap = await getDocs(collection(liveDb, COLLECTION));
         firestoreDocs = snap.docs.map((d) => ({ ...(d.data() as Product), id: d.id }));
       } catch {
         /* offline or permission-denied — fall through to local/defaults */
@@ -133,8 +134,10 @@ export async function saveProduct(p: Product, actor?: string): Promise<void> {
   writeLocal(mirror);
   const next = sortProducts([...state.products.filter((x) => x.id !== p.id), p]);
   setState({ products: next, booted: true });
-  if (db) {
-    await setDoc(doc(db, COLLECTION, p.id), JSON.parse(JSON.stringify(p)) as Product);
+  const liveDb = await getDb();
+  if (liveDb) {
+    const { doc, setDoc } = await firestoreSdk();
+    await setDoc(doc(liveDb, COLLECTION, p.id), JSON.parse(JSON.stringify(p)) as Product);
   }
   await logAudit('products.save', p.id, actor);
 }
@@ -146,8 +149,10 @@ export async function deleteProduct(id: string, actor?: string): Promise<void> {
   if (!mirror.deleted.includes(id)) mirror.deleted.push(id);
   writeLocal(mirror);
   setState({ products: state.products.filter((x) => x.id !== id), booted: true });
-  if (db) {
-    await deleteDoc(doc(db, COLLECTION, id));
+  const liveDb = await getDb();
+  if (liveDb) {
+    const { deleteDoc, doc } = await firestoreSdk();
+    await deleteDoc(doc(liveDb, COLLECTION, id));
   }
   await logAudit('products.delete', id, actor);
 }
@@ -160,9 +165,11 @@ export async function getProduct(id: string): Promise<Product | null> {
 
 /** Warm a single Firestore doc without listing the collection (detail pages). */
 export async function getProductDoc(id: string): Promise<Product | null> {
-  if (db) {
+  const liveDb = await getDb();
+  if (liveDb) {
     try {
-      const snap = await getDoc(doc(db, COLLECTION, id));
+      const { doc, getDoc } = await firestoreSdk();
+      const snap = await getDoc(doc(liveDb, COLLECTION, id));
       if (snap.exists()) return { ...snap.data(), id: snap.id } as Product;
     } catch {
       /* fall through to merged state */

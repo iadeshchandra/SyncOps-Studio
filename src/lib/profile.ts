@@ -1,14 +1,4 @@
-import {
-  collection,
-  doc,
-  getDoc,
-  getDocs,
-  query,
-  runTransaction,
-  updateDoc,
-  where,
-} from 'firebase/firestore';
-import { db, isDemoMode } from './firebase';
+import { firestoreSdk, getDb, isDemoMode } from './firebase';
 
 /**
  * Client profiles — one document per account at users/{uid}.
@@ -236,11 +226,13 @@ function parseProfile(raw: Record<string, unknown> | undefined): ClientProfile {
 }
 
 export async function loadProfile(uid: string): Promise<ClientProfile | null> {
-  if (isDemoMode || !db) {
+  const liveDb = await getDb();
+  if (isDemoMode || !liveDb) {
     const all = demoRead<Record<string, ClientProfile>>(DEMO_PROFILE_KEY, {});
     return all[uid] ?? null;
   }
-  const snap = await getDoc(doc(db, 'users', uid));
+  const { doc, getDoc } = await firestoreSdk();
+  const snap = await getDoc(doc(liveDb, 'users', uid));
   return snap.exists() ? parseProfile(snap.data() as Record<string, unknown>) : null;
 }
 
@@ -248,9 +240,11 @@ export async function loadProfile(uid: string): Promise<ClientProfile | null> {
 export async function loadProfileByEmail(
   email: string,
 ): Promise<{ uid: string; profile: ClientProfile } | null> {
-  if (isDemoMode || !db) return null;
+  const liveDb = await getDb();
+  if (isDemoMode || !liveDb) return null;
+  const { collection, getDocs, query, where } = await firestoreSdk();
   const q = query(
-    collection(db, 'users'),
+    collection(liveDb, 'users'),
     where('email', '==', email.trim().toLowerCase()),
   );
   const snaps = await getDocs(q);
@@ -294,7 +288,8 @@ export async function saveProfile(
     updatedAt: now,
   };
 
-  if (isDemoMode || !db) {
+  const liveDb = await getDb();
+  if (isDemoMode || !liveDb) {
     const registry = demoRead<Record<string, string>>(DEMO_REGISTRY_KEY, {});
     if (clean.phone) {
       const holder = registry[clean.phone];
@@ -311,7 +306,7 @@ export async function saveProfile(
     return clean;
   }
 
-  const liveDb = db;
+  const { doc, runTransaction } = await firestoreSdk();
   const userRef = doc(liveDb, 'users', uid);
   const newPhone = clean.phone;
   const oldPhone = previous?.phone ?? '';
@@ -340,7 +335,8 @@ export async function saveProfile(
 
 /** Release the phone claim + delete the profile (account deletion, step 1). */
 export async function releaseProfileAndPhone(uid: string, phone: string): Promise<void> {
-  if (isDemoMode || !db) {
+  const liveDb = await getDb();
+  if (isDemoMode || !liveDb) {
     const registry = demoRead<Record<string, string>>(DEMO_REGISTRY_KEY, {});
     if (phone && registry[phone] === uid) delete registry[phone];
     demoWrite(DEMO_REGISTRY_KEY, registry);
@@ -349,7 +345,7 @@ export async function releaseProfileAndPhone(uid: string, phone: string): Promis
     demoWrite(DEMO_PROFILE_KEY, all);
     return;
   }
-  const liveDb = db;
+  const { doc, runTransaction } = await firestoreSdk();
   await runTransaction(liveDb, async (tx) => {
     if (phone) tx.delete(doc(liveDb, 'phoneRegistry', phone));
     tx.delete(doc(liveDb, 'users', uid));
@@ -358,6 +354,8 @@ export async function releaseProfileAndPhone(uid: string, phone: string): Promis
 
 /** Owner action: mark a client's phone verified/unverified (console). */
 export async function setPhoneVerified(uid: string, verified: boolean): Promise<void> {
-  if (isDemoMode || !db) return;
-  await updateDoc(doc(db, 'users', uid), { phoneVerified: verified, updatedAt: Date.now() });
+  const liveDb = await getDb();
+  if (isDemoMode || !liveDb) return;
+  const { doc, updateDoc } = await firestoreSdk();
+  await updateDoc(doc(liveDb, 'users', uid), { phoneVerified: verified, updatedAt: Date.now() });
 }

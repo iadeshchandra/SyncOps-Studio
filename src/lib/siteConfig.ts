@@ -1,6 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
-import { db } from './firebase';
+import { firestoreSdk, getDb } from './firebase';
 import { logAudit } from './admin';
 import type { LinkItem, Package, PageWords, PageWordsKey, PipelineStep, ProofQuote, ProofStat, SeoKey } from '../data/content';
 import { SERVICE_LINES, type ServiceLine } from '../data/services';
@@ -168,9 +167,11 @@ export async function loadSiteConfig(): Promise<SiteConfig> {
   if (inflight) return inflight;
   inflight = (async () => {
     const local = readLocal();
-    if (db) {
+    const liveDb = await getDb();
+    if (liveDb) {
       try {
-        const snap = await getDoc(doc(db, 'platformConfig', 'public'));
+        const { doc, getDoc } = await firestoreSdk();
+        const snap = await getDoc(doc(liveDb, 'platformConfig', 'public'));
         if (snap.exists()) {
           const config = mergeConfig({ ...local, ...(snap.data() as Partial<SiteConfig>) });
           setState({ config, booted: true });
@@ -200,8 +201,10 @@ export async function saveSiteConfig(patch: Partial<SiteConfig>, actor?: string)
     /* storage unavailable — Firestore remains the source of truth */
   }
   setState({ config, booted: true });
-  if (db) {
-    await setDoc(doc(db, 'platformConfig', 'public'), patch, { merge: true });
+  const liveDb = await getDb();
+  if (liveDb) {
+    const { doc, setDoc } = await firestoreSdk();
+    await setDoc(doc(liveDb, 'platformConfig', 'public'), patch, { merge: true });
   }
   await logAudit('site-config.update', Object.keys(patch).sort().join(','), actor);
 }

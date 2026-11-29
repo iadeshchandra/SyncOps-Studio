@@ -30,8 +30,8 @@ export default class ErrorBoundary extends Component<{ children: ReactNode }, Er
     this.logged = true;
     void (async () => {
       try {
-        const { db } = await import('../lib/firebase');
-        const liveDb = db;
+        const { getDb } = await import('../lib/firebase');
+        const liveDb = await getDb();
         if (!liveDb) return;
         const { collection, addDoc, serverTimestamp } = await import('firebase/firestore');
         await addDoc(collection(liveDb, 'clientErrors'), {

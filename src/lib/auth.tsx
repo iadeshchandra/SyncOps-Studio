@@ -1,27 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import {
-  onAuthStateChanged,
-  signInWithEmailAndPassword,
-  createUserWithEmailAndPassword,
-  updateProfile,
-  signInWithPopup,
-  signInWithRedirect,
-  sendEmailVerification,
-  sendPasswordResetEmail,
-  GoogleAuthProvider,
-  EmailAuthProvider,
-  linkWithCredential,
-  linkWithPopup,
-  reauthenticateWithCredential,
-  reauthenticateWithPopup,
-  verifyBeforeUpdateEmail,
-  updatePassword,
-  signOut as firebaseSignOut,
-  type User,
-  type OAuthCredential,
-} from 'firebase/auth';
-import { auth, isDemoMode } from './firebase';
+import type { OAuthCredential, User } from 'firebase/auth';
+import { authSdk, getAuth, isDemoMode } from './firebase';
 import type { FirebaseError } from 'firebase/app';
 
 export interface DemoUser {
@@ -122,16 +102,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (isDemoMode || !auth) {
+    if (isDemoMode) {
       setUser(readStoredUser());
       setLoading(false);
       return;
     }
-    const unsub = onAuthStateChanged(auth, (u) => {
-      setUser(u ? toDemoUser(u) : null);
-      setLoading(false);
-    });
-    return unsub;
+    // Lazy Firebase (Batch 4): the subscription starts once the SDK has
+    // loaded on first use; a redirect sign-in's session is delivered by
+    // the first callback exactly as before.
+    let unsub: (() => void) | undefined;
+    let cancelled = false;
+    (async () => {
+      const liveAuth = await getAuth();
+      if (!liveAuth) {
+        if (!cancelled) {
+          setUser(readStoredUser());
+          setLoading(false);
+        }
+        return;
+      }
+      const { onAuthStateChanged } = await authSdk();
+      if (cancelled) return;
+      unsub = onAuthStateChanged(liveAuth, (u) => {
+        setUser(u ? toDemoUser(u) : null);
+        setLoading(false);
+      });
+    })();
+    return () => {
+      cancelled = true;
+      unsub?.();
+    };
   }, []);
 
   const value: AuthContextValue = {
@@ -153,7 +153,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async signInEmail(email: string, password: string) {
       if (!EMAIL_RE.test(email)) throw new Error('Please enter a valid email address.');
       if (password.length < 6) throw new Error('Password must be at least 6 characters.');
-      if (isDemoMode || !auth) {
+      const liveAuth = await getAuth();
+      if (isDemoMode || !liveAuth) {
         const u: DemoUser = {
           uid: `demo-${Date.now().toString(36)}`,
           emailVerified: true,
@@ -165,8 +166,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(u);
         return;
       }
-      const liveAuth = auth;
       try {
+        const { linkWithCredential, signInWithEmailAndPassword } = await authSdk();
         const cred = await signInWithEmailAndPassword(liveAuth, email, password);
         // One email, one account: if a Google sign-in just collided with
         // this password account, link the two now that identity is proven.
@@ -188,7 +189,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (name.trim().length < 2) throw new Error('Please enter your name.');
       if (!EMAIL_RE.test(email)) throw new Error('Please enter a valid email address.');
       if (password.length < 12) throw new Error('Password must be at least 12 characters.');
-      if (isDemoMode || !auth) {
+      const liveAuth = await getAuth();
+      if (isDemoMode || !liveAuth) {
         const u: DemoUser = {
           uid: `demo-${Date.now().toString(36)}`,
           emailVerified: true,
@@ -200,8 +202,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(u);
         return;
       }
-      const liveAuth = auth;
       try {
+        const { createUserWithEmailAndPassword, sendEmailVerification, updateProfile } = await authSdk();
         const cred = await createUserWithEmailAndPassword(liveAuth, email, password);
         await updateProfile(cred.user, { displayName: name.trim() });
         // Identity (Deep Review #2, A2): order access requires a verified
@@ -218,7 +220,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
 
     async signInGoogle() {
-      if (isDemoMode || !auth) {
+      const liveAuth = await getAuth();
+      if (isDemoMode || !liveAuth) {
         const u: DemoUser = {
           uid: 'demo-google-1',
           emailVerified: true,
@@ -230,7 +233,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(u);
         return;
       }
-      const liveAuth = auth;
+      const { GoogleAuthProvider, signInWithPopup, signInWithRedirect } = await authSdk();
       try {
         const cred = await signInWithPopup(liveAuth, new GoogleAuthProvider());
         setUser(toDemoUser(cred.user));
@@ -261,9 +264,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
 
     async connectGoogle() {
-      if (isDemoMode || !auth?.currentUser) return;
+      const liveAuth = await getAuth();
+      if (isDemoMode || !liveAuth?.currentUser) return;
       try {
-        const cred = await linkWithPopup(auth.currentUser, new GoogleAuthProvider());
+        const { GoogleAuthProvider, linkWithPopup } = await authSdk();
+        const cred = await linkWithPopup(liveAuth.currentUser, new GoogleAuthProvider());
         setUser(toDemoUser(cred.user));
       } catch (err) {
         throw new Error(firebaseErrorMessage(err, 'Could not connect Google. Please try again.'));
@@ -273,12 +278,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async changeEmail(newEmail: string) {
       const target = newEmail.trim().toLowerCase();
       if (!EMAIL_RE.test(target)) throw new Error('Please enter a valid email address.');
-      if (isDemoMode || !auth?.currentUser) return;
+      const liveAuth = await getAuth();
+      if (isDemoMode || !liveAuth?.currentUser) return;
       try {
+        const { verifyBeforeUpdateEmail } = await authSdk();
         // verifyBeforeUpdateEmail: the new address must prove itself by
         // verification link before it becomes the account email — an
         // unverified address can never take over an account.
-        await verifyBeforeUpdateEmail(auth.currentUser, target);
+        await verifyBeforeUpdateEmail(liveAuth.currentUser, target);
       } catch (err) {
         throw new Error(firebaseErrorMessage(err, 'Could not start the email change.'));
       }
@@ -286,9 +293,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     async changePassword(currentPassword: string, newPassword: string) {
       if (newPassword.length < 12) throw new Error('New password must be at least 12 characters.');
-      if (isDemoMode || !auth?.currentUser) return;
-      const current = auth.currentUser;
+      const liveAuth = await getAuth();
+      if (isDemoMode || !liveAuth?.currentUser) return;
+      const current = liveAuth.currentUser;
       try {
+        const { EmailAuthProvider, reauthenticateWithCredential, updatePassword } = await authSdk();
         const credential = EmailAuthProvider.credential(current.email ?? '', currentPassword);
         await reauthenticateWithCredential(current, credential);
         await updatePassword(current, newPassword);
@@ -298,13 +307,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
 
     async deleteAuthUser(currentPassword: string) {
-      if (isDemoMode || !auth?.currentUser) {
+      const liveAuth = await getAuth();
+      if (isDemoMode || !liveAuth?.currentUser) {
         writeStoredUser(null);
         setUser(null);
         return;
       }
-      const current = auth.currentUser;
+      const current = liveAuth.currentUser;
       try {
+        const {
+          EmailAuthProvider,
+          GoogleAuthProvider,
+          reauthenticateWithCredential,
+          reauthenticateWithPopup,
+        } = await authSdk();
         // Deletion always re-proves identity first (recent-login rule).
         if (current.providerData.some((p) => p.providerId === 'password')) {
           const credential = EmailAuthProvider.credential(current.email ?? '', currentPassword);
@@ -323,24 +339,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async resetPassword(email: string) {
       const target = email.trim().toLowerCase();
       if (!EMAIL_RE.test(target)) throw new Error('Enter the email address for your account first.');
-      if (isDemoMode || !auth) return; // demo accounts have no real inbox
+      const liveAuth = await getAuth();
+      if (isDemoMode || !liveAuth) return; // demo accounts have no real inbox
       try {
-        await sendPasswordResetEmail(auth, target);
+        const { sendPasswordResetEmail } = await authSdk();
+        await sendPasswordResetEmail(liveAuth, target);
       } catch (err) {
         throw new Error(firebaseErrorMessage(err, 'Could not send the reset email. Please try again.'));
       }
     },
 
     async resendVerification() {
-      if (isDemoMode || !auth?.currentUser) return;
-      if (auth.currentUser.emailVerified) return;
-      await sendEmailVerification(auth.currentUser);
+      const liveAuth = await getAuth();
+      if (isDemoMode || !liveAuth?.currentUser) return;
+      if (liveAuth.currentUser.emailVerified) return;
+      const { sendEmailVerification } = await authSdk();
+      await sendEmailVerification(liveAuth.currentUser);
     },
 
     signOut() {
       writeStoredUser(null);
       setUser(null);
-      if (auth) void firebaseSignOut(auth);
+      void (async () => {
+        const liveAuth = await getAuth();
+        if (!liveAuth) return;
+        const { signOut: firebaseSignOut } = await authSdk();
+        await firebaseSignOut(liveAuth);
+      })();
     },
   };
 

@@ -1,5 +1,4 @@
-import { doc, getDoc, getDocs, setDoc, updateDoc, collection, query, where } from 'firebase/firestore';
-import { db, isDemoMode } from './firebase';
+import { firestoreSdk, getDb, isDemoMode } from './firebase';
 
 export interface Review {
   /** The review's id IS the order id — one review per order. */
@@ -61,8 +60,10 @@ export async function submitReview(
     createdAt: Date.now(),
     published: false,
   };
-  if (!isDemoMode && db) {
-    await setDoc(doc(db, 'reviews', orderId), {
+  const liveDb = await getDb();
+  if (!isDemoMode && liveDb) {
+    const { doc, setDoc } = await firestoreSdk();
+    await setDoc(doc(liveDb, 'reviews', orderId), {
       orderId,
       clientName,
       rating,
@@ -78,8 +79,10 @@ export async function submitReview(
 }
 
 export async function getReview(orderId: string): Promise<Review | null> {
-  if (!isDemoMode && db) {
-    const snap = await getDoc(doc(db, 'reviews', orderId));
+  const liveDb = await getDb();
+  if (!isDemoMode && liveDb) {
+    const { doc, getDoc } = await firestoreSdk();
+    const snap = await getDoc(doc(liveDb, 'reviews', orderId));
     return snap.exists() ? mapReview(snap.id, snap.data()) : null;
   }
   return readLocal().find((r) => r.id === orderId) ?? null;
@@ -87,8 +90,10 @@ export async function getReview(orderId: string): Promise<Review | null> {
 
 /** Owner: every review, newest first (console moderation). */
 export async function listReviews(): Promise<Review[]> {
-  if (!isDemoMode && db) {
-    const snap = await getDocs(collection(db, 'reviews'));
+  const liveDb = await getDb();
+  if (!isDemoMode && liveDb) {
+    const { collection, getDocs } = await firestoreSdk();
+    const snap = await getDocs(collection(liveDb, 'reviews'));
     return snap.docs
       .map((d) => mapReview(d.id, d.data()))
       .sort((a, b) => b.createdAt - a.createdAt);
@@ -98,11 +103,13 @@ export async function listReviews(): Promise<Review[]> {
 
 /** Public: published reviews only — the site's proof wall. */
 export async function listPublishedReviews(): Promise<Review[]> {
-  if (!isDemoMode && db) {
+  const liveDb = await getDb();
+  if (!isDemoMode && liveDb) {
+    const { collection, getDocs, query, where } = await firestoreSdk();
     // Query for published only (A6/C-08/E-X1): Firestore rules are not
     // filters — one unpublished review denied the whole unfiltered query,
     // so the public proof wall silently rendered nothing.
-    const q = query(collection(db, 'reviews'), where('published', '==', true));
+    const q = query(collection(liveDb, 'reviews'), where('published', '==', true));
     const snap = await getDocs(q);
     return snap.docs
       .map((d) => mapReview(d.id, d.data()))
@@ -112,8 +119,10 @@ export async function listPublishedReviews(): Promise<Review[]> {
 }
 
 export async function setReviewPublished(id: string, published: boolean): Promise<void> {
-  if (!isDemoMode && db) {
-    await updateDoc(doc(db, 'reviews', id), { published });
+  const liveDb = await getDb();
+  if (!isDemoMode && liveDb) {
+    const { doc, updateDoc } = await firestoreSdk();
+    await updateDoc(doc(liveDb, 'reviews', id), { published });
     return;
   }
   writeLocal(readLocal().map((r) => (r.id === id ? { ...r, published } : r)));

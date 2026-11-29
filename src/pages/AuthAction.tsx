@@ -2,12 +2,7 @@ import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Terminal, Loader2, ShieldCheck, AlertTriangle, Check } from 'lucide-react';
-import {
-  applyActionCode,
-  confirmPasswordReset,
-  verifyPasswordResetCode,
-} from 'firebase/auth';
-import { auth, isDemoMode } from '../lib/firebase';
+import { authSdk, getAuth, isDemoMode } from '../lib/firebase';
 
 /**
  * The studio's own handler for Firebase email action links (verification,
@@ -33,7 +28,7 @@ export default function AuthAction() {
   useEffect(() => {
     const mode = params.get('mode') ?? '';
     const code = params.get('oobCode') ?? '';
-    if (isDemoMode || !auth) {
+    if (isDemoMode) {
       setPhase({ kind: 'error', body: 'This link cannot be used in the demo environment.' });
       return;
     }
@@ -44,8 +39,13 @@ export default function AuthAction() {
       });
       return;
     }
-    const liveAuth = auth;
     (async () => {
+      const liveAuth = await getAuth();
+      if (!liveAuth) {
+        setPhase({ kind: 'error', body: 'This link cannot be used in the demo environment.' });
+        return;
+      }
+      const { applyActionCode, verifyPasswordResetCode } = await authSdk();
       try {
         if (mode === 'resetPassword') {
           await verifyPasswordResetCode(liveAuth, code);
@@ -88,7 +88,7 @@ export default function AuthAction() {
 
   const submitReset = async (e: FormEvent) => {
     e.preventDefault();
-    if (phase.kind !== 'reset-form' || busy || !auth) return;
+    if (phase.kind !== 'reset-form' || busy) return;
     if (password.length < 12) {
       setFormError('Password must be at least 12 characters.');
       return;
@@ -96,7 +96,10 @@ export default function AuthAction() {
     setBusy(true);
     setFormError(null);
     try {
-      await confirmPasswordReset(auth, phase.code, password);
+      const liveAuth = await getAuth();
+      if (!liveAuth) throw new Error('no-auth');
+      const { confirmPasswordReset } = await authSdk();
+      await confirmPasswordReset(liveAuth, phase.code, password);
       setPhase({
         kind: 'done',
         title: 'Password set',

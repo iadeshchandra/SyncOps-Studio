@@ -1,13 +1,4 @@
-import {
-  doc,
-  getDocs,
-  collection,
-  addDoc,
-  deleteDoc,
-  query,
-  orderBy,
-} from 'firebase/firestore';
-import { db, isDemoMode } from './firebase';
+import { firestoreSdk, getDb, isDemoMode } from './firebase';
 import { logAudit } from './admin';
 
 export interface Lead {
@@ -43,8 +34,10 @@ function writeJSON(key: string, value: unknown): void {
  *  resolves true only when the lead was actually persisted. */
 export async function saveLead(input: Omit<Lead, 'id' | 'createdAt'>): Promise<boolean> {
   try {
-    if (!isDemoMode && db) {
-      await addDoc(collection(db, 'leads'), { ...input, createdAt: Date.now() });
+    const liveDb = await getDb();
+    if (!isDemoMode && liveDb) {
+      const { addDoc, collection } = await firestoreSdk();
+      await addDoc(collection(liveDb, 'leads'), { ...input, createdAt: Date.now() });
     } else {
       const leads = readJSON<Lead[]>(LOCAL_KEY, []);
       leads.unshift({
@@ -64,8 +57,10 @@ export async function saveLead(input: Omit<Lead, 'id' | 'createdAt'>): Promise<b
 
 /** All leads, newest first. Owner-only in live mode (rules-enforced). */
 export async function listLeads(): Promise<Lead[]> {
-  if (!isDemoMode && db) {
-    const q = query(collection(db, 'leads'), orderBy('createdAt', 'desc'));
+  const liveDb = await getDb();
+  if (!isDemoMode && liveDb) {
+    const { collection, getDocs, orderBy, query } = await firestoreSdk();
+    const q = query(collection(liveDb, 'leads'), orderBy('createdAt', 'desc'));
     const snap = await getDocs(q);
     return snap.docs.map((s) => ({ id: s.id, ...(s.data() as Omit<Lead, 'id'>) }));
   }
@@ -73,8 +68,10 @@ export async function listLeads(): Promise<Lead[]> {
 }
 
 export async function deleteLead(leadId: string): Promise<void> {
-  if (!isDemoMode && db) {
-    await deleteDoc(doc(db, 'leads', leadId));
+  const liveDb = await getDb();
+  if (!isDemoMode && liveDb) {
+    const { deleteDoc, doc } = await firestoreSdk();
+    await deleteDoc(doc(liveDb, 'leads', leadId));
     return;
   }
   writeJSON(

@@ -1,5 +1,4 @@
-import { doc, getDoc, setDoc } from 'firebase/firestore';
-import { db, isDemoMode } from './firebase';
+import { firestoreSdk, getDb, isDemoMode } from './firebase';
 import type { Order } from './portal';
 
 export interface ClientSummary {
@@ -54,8 +53,10 @@ function readNotes(): Record<string, string> {
 
 export async function getClientNote(email: string): Promise<string> {
   const key = email.trim().toLowerCase();
-  if (!isDemoMode && db) {
-    const snap = await getDoc(doc(db, 'clients', key));
+  const liveDb = await getDb();
+  if (!isDemoMode && liveDb) {
+    const { doc, getDoc } = await firestoreSdk();
+    const snap = await getDoc(doc(liveDb, 'clients', key));
     const note = snap.exists() ? snap.data().note : '';
     return typeof note === 'string' ? note : '';
   }
@@ -64,8 +65,10 @@ export async function getClientNote(email: string): Promise<string> {
 
 export async function saveClientNote(email: string, note: string): Promise<void> {
   const key = email.trim().toLowerCase();
-  if (!isDemoMode && db) {
-    await setDoc(doc(db, 'clients', key), { note: note.trim(), updatedAt: Date.now() });
+  const liveDb = await getDb();
+  if (!isDemoMode && liveDb) {
+    const { doc, setDoc } = await firestoreSdk();
+    await setDoc(doc(liveDb, 'clients', key), { note: note.trim(), updatedAt: Date.now() });
     return;
   }
   const notes = readNotes();

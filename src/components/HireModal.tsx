@@ -8,10 +8,9 @@ import {
 } from 'react';
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { addDoc, collection } from 'firebase/firestore';
 import { X, ChevronLeft, ChevronRight, Check, AlertCircle, Loader2, Satellite, Radar, AppWindow, Bot, ArrowRight } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { db, isDemoMode } from '../lib/firebase';
+import { firestoreSdk, getDb, isDemoMode } from '../lib/firebase';
 import { makeOrderRef } from '../lib/portal';
 import { useSiteConfig } from '../lib/siteConfig';
 import { displayPrice } from '../data/services';
@@ -267,8 +266,10 @@ function HireModal({ prefill, onClose }: { prefill: HirePrefill; onClose: () => 
 
     try {
       let id: string;
-      if (!isDemoMode && db) {
-        const ref = await addDoc(collection(db, 'orders'), payload);
+      const liveDb = await getDb();
+      if (!isDemoMode && liveDb) {
+        const { addDoc, collection } = await firestoreSdk();
+        const ref = await addDoc(collection(liveDb, 'orders'), payload);
         id = ref.id;
       } else {
         id = `demo-${Date.now().toString(36)}`;

@@ -1,13 +1,4 @@
-import {
-  collection,
-  addDoc,
-  getDocs,
-  deleteDoc,
-  doc,
-  query,
-  orderBy,
-} from 'firebase/firestore';
-import { db, isDemoMode } from './firebase';
+import { firestoreSdk, getDb, isDemoMode } from './firebase';
 
 /**
  * Order files on the Zero-Cost File Vault pattern (the same system as
@@ -127,8 +118,10 @@ export async function uploadOrderFile(
     uploadedBy,
     createdAt: Date.now(),
   };
-  if (!isDemoMode && db) {
-    const ref = await addDoc(collection(db, 'orders', orderId, 'files'), payload);
+  const liveDb = await getDb();
+  if (!isDemoMode && liveDb) {
+    const { addDoc, collection } = await firestoreSdk();
+    const ref = await addDoc(collection(liveDb, 'orders', orderId, 'files'), payload);
     return { id: ref.id, ...payload };
   }
   const entry: OrderFile = { id: `demo-file-${Date.now().toString(36)}`, ...payload };
@@ -137,9 +130,11 @@ export async function uploadOrderFile(
 }
 
 export async function listOrderFiles(orderId: string): Promise<OrderFile[]> {
-  if (!isDemoMode && db) {
+  const liveDb = await getDb();
+  if (!isDemoMode && liveDb) {
+    const { collection, getDocs, orderBy, query } = await firestoreSdk();
     const snap = await getDocs(
-      query(collection(db, 'orders', orderId, 'files'), orderBy('createdAt', 'desc')),
+      query(collection(liveDb, 'orders', orderId, 'files'), orderBy('createdAt', 'desc')),
     );
     return snap.docs.map((d) => mapFile(d.id, d.data()));
   }
@@ -147,8 +142,10 @@ export async function listOrderFiles(orderId: string): Promise<OrderFile[]> {
 }
 
 export async function deleteOrderFile(orderId: string, fileId: string): Promise<void> {
-  if (!isDemoMode && db) {
-    await deleteDoc(doc(db, 'orders', orderId, 'files', fileId));
+  const liveDb = await getDb();
+  if (!isDemoMode && liveDb) {
+    const { deleteDoc, doc } = await firestoreSdk();
+    await deleteDoc(doc(liveDb, 'orders', orderId, 'files', fileId));
     return;
   }
   writeLocal(

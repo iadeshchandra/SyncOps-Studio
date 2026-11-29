@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { CheckCircle2, Eye, EyeOff, KeyRound, Loader2, Plus, RefreshCw, Trash2, XCircle } from 'lucide-react';
-import { db, isDemoMode } from '../../lib/firebase';
+import { firestoreSdk, getDb, isDemoMode } from '../../lib/firebase';
 import { logAudit } from '../../lib/admin';
 import { cx } from '../../lib/format';
 
@@ -17,7 +16,8 @@ export interface KeyEntry {
 const LS_KEY = 'syncops_apikeys';
 
 async function loadKeys(): Promise<KeyEntry[]> {
-  if (isDemoMode || !db) {
+  const liveDb = await getDb();
+  if (isDemoMode || !liveDb) {
     try {
       const raw = JSON.parse(localStorage.getItem(LS_KEY) ?? '[]') as unknown;
       return Array.isArray(raw) ? (raw as KeyEntry[]) : [];
@@ -25,17 +25,20 @@ async function loadKeys(): Promise<KeyEntry[]> {
       return [];
     }
   }
-  const snap = await getDoc(doc(db, 'platformConfig', 'apiKeys'));
+  const { doc, getDoc } = await firestoreSdk();
+  const snap = await getDoc(doc(liveDb, 'platformConfig', 'apiKeys'));
   const data = snap.data() as { keys?: KeyEntry[] } | undefined;
   return Array.isArray(data?.keys) ? (data.keys as KeyEntry[]) : [];
 }
 
 async function persistKeys(keys: KeyEntry[]): Promise<void> {
-  if (isDemoMode || !db) {
+  const liveDb = await getDb();
+  if (isDemoMode || !liveDb) {
     localStorage.setItem(LS_KEY, JSON.stringify(keys));
     return;
   }
-  await setDoc(doc(db, 'platformConfig', 'apiKeys'), { keys, updatedAt: Date.now() }, { merge: true });
+  const { doc, setDoc } = await firestoreSdk();
+  await setDoc(doc(liveDb, 'platformConfig', 'apiKeys'), { keys, updatedAt: Date.now() }, { merge: true });
 }
 
 /**

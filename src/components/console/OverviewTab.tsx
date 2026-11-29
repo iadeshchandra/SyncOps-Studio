@@ -4,8 +4,7 @@ import { ClipboardList, Inbox, Rocket, Banknote, Loader2, TriangleAlert, BellRin
 import { listOrders, listAttention, orderRef, STAGES, type Order, type AttentionItem } from '../../lib/portal';
 import { agreedUsdIn } from '../../lib/pricing';
 import { useServiceLines } from '../../lib/siteConfig';
-import { collection, getDocs, limit, orderBy, query } from 'firebase/firestore';
-import { db } from '../../lib/firebase';
+import { firestoreSdk, getDb } from '../../lib/firebase';
 import { fmtUSD } from '../../lib/format';
 
 const DAY_MS = 86_400_000;
@@ -53,14 +52,15 @@ function ClientErrorsCard() {
   const [rows, setRows] = useState<ClientErrorRow[] | null>(null);
 
   useEffect(() => {
-    const liveDb = db;
-    if (!liveDb) {
-      setRows([]);
-      return;
-    }
     let cancelled = false;
     (async () => {
       try {
+        const liveDb = await getDb();
+        if (!liveDb) {
+          if (!cancelled) setRows([]);
+          return;
+        }
+        const { collection, getDocs, limit, orderBy, query } = await firestoreSdk();
         const snap = await getDocs(
           query(collection(liveDb, 'clientErrors'), orderBy('createdAt', 'desc'), limit(25)),
         );
