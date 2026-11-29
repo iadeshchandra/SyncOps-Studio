@@ -39,6 +39,8 @@ const UtmBuilder = lazy(() => import('./pages/tools/UtmBuilder'));
 const DatalayerValidator = lazy(() => import('./pages/tools/DatalayerValidator'));
 const TrackingChecker = lazy(() => import('./pages/tools/TrackingChecker'));
 const NotFound = lazy(() => import('./pages/NotFound'));
+const ConsentModeTool = lazy(() => import('./pages/tools/ConsentModeTool'));
+const SgtmCostEstimator = lazy(() => import('./pages/tools/SgtmCostEstimator'));
 const StudioConsole = lazy(() => import('./pages/StudioConsole'));
 const About = lazy(() => import('./pages/About'));
 const Contact = lazy(() => import('./pages/Contact'));
@@ -134,6 +136,8 @@ export default function App() {
               <Route path="/tools/utm-builder" element={<UtmBuilder />} />
               <Route path="/tools/datalayer-validator" element={<DatalayerValidator />} />
               <Route path="/tools/tracking-checker" element={<TrackingChecker />} />
+              <Route path="/tools/consent-mode-checker" element={<ConsentModeTool />} />
+              <Route path="/tools/sgtm-cost-estimator" element={<SgtmCostEstimator />} />
               <Route path="/reviews" element={<Reviews />} />
               <Route path="/notes" element={<Notes />} />
               <Route path="/notes/:slug" element={<NoteDetail />} />

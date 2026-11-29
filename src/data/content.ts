@@ -115,7 +115,7 @@ export type SeoKey =
   | 'home' | 'about' | 'process' | 'agencies' | 'contact' | 'faq' | 'pricing'
   | 'reviews' | 'case-studies' | 'notes' | 'work' | 'compare' | 'labs'
   | 'status' | 'terms' | 'privacy'
-  | 'tools' | 'toolLostConversions' | 'toolUtmBuilder' | 'toolDatalayerValidator' | 'toolTrackingChecker';
+  | 'tools' | 'toolLostConversions' | 'toolUtmBuilder' | 'toolDatalayerValidator' | 'toolTrackingChecker' | 'toolConsentChecker' | 'toolSgtmEstimator';
 
 /**
  * Each public page's Google title + description — the code defaults the
@@ -206,6 +206,14 @@ export const PAGE_SEO: Record<SeoKey, { title: string; description: string }> = 
   toolTrackingChecker: {
     title: 'Website Tracking Checker — Lite — SyncOps Studio',
     description: 'Free Lite check of your site’s publicly visible tracking: GTM, GA4, Meta, TikTok and more — read from your homepage code and published GTM container, with the evidence shown.',
+  },
+  toolConsentChecker: {
+    title: 'Consent Mode v2 Checker & Generator — SyncOps Studio',
+    description: 'Paste your consent snippet and check all four Consent Mode v2 signals — ad_storage, analytics_storage, ad_user_data, ad_personalization — or generate a correct default snippet. Free, in your browser.',
+  },
+  toolSgtmEstimator: {
+    title: 'Server-Side GTM Cost Estimator — SyncOps Studio',
+    description: 'What would server-side GTM hosting really cost you? Sessions in, an honest Stape vs Google Cloud Run comparison out — assumptions and sources printed. Free, no sign-up.',
   },
 };
 

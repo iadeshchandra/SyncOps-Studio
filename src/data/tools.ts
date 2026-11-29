@@ -61,16 +61,16 @@ export const TOOLS: ToolMeta[] = [
     name: 'Consent Mode v2 Checker & Generator',
     blurb: 'Check the four Consent Mode v2 signals in your snippet — and generate a correct default snippet to copy.',
     benefit: 'Check Consent Mode v2 before Google throttles your ads.',
-    status: 'soon',
-    phase: 'Planned',
+    status: 'live',
+    phase: 'Free · no sign-up',
   },
   {
     slug: 'sgtm-cost-estimator',
     name: 'Server-Side GTM Cost Estimator',
     blurb: 'Sessions and events in, an honest monthly hosting-cost range out — before anyone sells you a server.',
     benefit: 'Know what server-side GTM would really cost you each month.',
-    status: 'soon',
-    phase: 'Planned',
+    status: 'live',
+    phase: 'Free · no sign-up',
   },
 ];
 
@@ -334,3 +334,78 @@ export const CONSENT_MODE_KEYS = ['ad_storage', 'analytics_storage', 'ad_user_da
 
 export const CHECKER_HONEST_COPY =
   'This free Lite check scans your homepage’s publicly visible code and published GTM container for tracking signatures. It shows which pixels and tags are installed and configured, and whether we can see signs of server-side tracking and Consent Mode v2. It cannot see events that only fire at checkout or purchase, whether tags actually fired for a real visitor, or whether Meta or TikTok received and deduplicated your server events — that requires a full audit with account access and a test purchase. Treat “not found” as “not found in public homepage code”, not “not installed”.';
+
+/* ------------------------------------------------------------------ */
+/* Consent Mode v2 checker & generator (Phase 4)                       */
+/* ------------------------------------------------------------------ */
+
+export interface ConsentKeySpec {
+  key: string;
+  label: string;
+  why: string;
+}
+
+/** The four signals Consent Mode v2 added/required — since March 2024,
+ *  EEA advertisers need all four for ads personalisation and remarketing
+ *  features to keep working. */
+export const CONSENT_V2_KEYS: ConsentKeySpec[] = [
+  { key: 'ad_storage', label: 'Ad storage', why: 'Controls advertising cookies — remarketing lists and ad measurement depend on it.' },
+  { key: 'analytics_storage', label: 'Analytics storage', why: 'Controls analytics cookies — GA4 falls back to modelled, cookieless data when denied.' },
+  { key: 'ad_user_data', label: 'Ad user data', why: 'Tells Google whether user data may be sent for advertising purposes. New in v2 — the one most snippets miss.' },
+  { key: 'ad_personalization', label: 'Ad personalization', why: 'Tells Google whether the data may drive personalised ads and remarketing. New in v2.' },
+];
+
+/** Optional, older storage keys — legal to set, never required by v2. */
+export const CONSENT_OPTIONAL_KEYS: ConsentKeySpec[] = [
+  { key: 'functionality_storage', label: 'Functionality storage', why: 'Site functionality such as language or region preferences.' },
+  { key: 'personalization_storage', label: 'Personalization storage', why: 'Content personalisation such as product recommendations.' },
+  { key: 'security_storage', label: 'Security storage', why: 'Security features such as authentication — usually always granted.' },
+];
+
+/** EEA country codes + the UK — the regions a v2 default normally scopes to. */
+export const EEA_REGION_CODES = [
+  'AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE',
+  'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE',
+  'IS', 'LI', 'NO', 'GB',
+];
+
+export const CONSENT_SPEC_SOURCE =
+  'Checked against Google\'s Consent Mode v2 specification and setup guide (support.google.com), November 2026.';
+
+/* ------------------------------------------------------------------ */
+/* Server-side GTM cost estimator (Phase 4)                            */
+/* ------------------------------------------------------------------ */
+
+export interface StapePlan {
+  name: string;
+  /** Monthly incoming-request allowance. */
+  requests: number;
+  /** USD per month, billed monthly. */
+  monthly: number;
+  /** USD per month, billed annually. */
+  annual: number;
+}
+
+/** Stape's published plans. A "request" is every incoming hit to the
+ *  container — including the gtm.js / gtag.js script loads — and one
+ *  incoming hit that fans out to GA4 + Meta + TikTok inside the
+ *  container still counts as ONE request. */
+export const STAPE_PLANS: StapePlan[] = [
+  { name: 'Free', requests: 10_000, monthly: 0, annual: 0 },
+  { name: 'Pro', requests: 500_000, monthly: 20, annual: 17 },
+  { name: 'Business', requests: 5_000_000, monthly: 100, annual: 83 },
+  { name: 'Enterprise', requests: 20_000_000, monthly: 200, annual: 167 },
+];
+
+/** Google Cloud Run, self-hosted: Google's own cost guidance puts one
+ *  tagging server at about $45/month, and recommends at least two for
+ *  production (plus a preview server) — about $135/month all-in. The
+ *  cost is mostly fixed (always-on servers), not per-request. */
+export const CLOUD_RUN_USD = { perServer: 45, testTotal: 45, productionTotal: 135 };
+
+/** Working assumption for the sessions mode — script loads plus the
+ *  events of a typical visit. Adjustable in the tool. */
+export const DEFAULT_REQUESTS_PER_SESSION = 8;
+
+export const SGTM_PRICING_SOURCE =
+  'Stape plan prices from Stape\'s own pricing page; Cloud Run figures from Google\'s server-side tagging cost guidance. Checked November 2026 — hosting prices change, so treat these as planning figures, not quotes.';

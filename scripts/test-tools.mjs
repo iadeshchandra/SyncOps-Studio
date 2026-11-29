@@ -31,6 +31,8 @@ execFileSync(
     'src/lib/utm.ts',
     'src/lib/datalayerValidator.ts',
     'src/lib/trackingChecker.ts',
+    'src/lib/consentMode.ts',
+    'src/lib/sgtmCost.ts',
     'src/data/tools.ts',
     '--outDir', out,
     '--module', 'commonjs',
@@ -44,6 +46,8 @@ const { computeLostConversions } = require(join(out, 'lib/lostConversions.js'));
 const { buildUtmUrl, cleanUtmValue } = require(join(out, 'lib/utm.js'));
 const { validateDataLayer } = require(join(out, 'lib/datalayerValidator.js'));
 const { scanTracking, normaliseSiteUrl, extractGtmIds } = require(join(out, 'lib/trackingChecker.js'));
+const { analyseConsent, generateConsentSnippets } = require(join(out, 'lib/consentMode.js'));
+const { estimateSgtm, requestsFromSessions } = require(join(out, 'lib/sgtmCost.js'));
 
 let passed = 0;
 let failed = 0;
@@ -181,6 +185,40 @@ console.log('Lite tracking checker');
   check('normalise adds https + strips www', normaliseSiteUrl('www.shop.com')?.host === 'shop.com');
   check('normalise rejects nonsense', normaliseSiteUrl('not a url') === null);
   check('extractGtmIds dedupes', JSON.stringify(extractGtmIds('GTM-AAA111 GTM-AAA111 GTM-BBB222')) === JSON.stringify(['GTM-AAA111', 'GTM-BBB222']));
+
+  // --- Consent Mode v2 (Phase 4) ---
+  const GOOD_CONSENT = [
+    "gtag('consent', 'default', { ad_storage: 'denied', analytics_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', wait_for_update: 500 });",
+    "gtag('js', new Date());",
+    "function grant() { gtag('consent', 'update', { ad_storage: 'granted', analytics_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted' }); }",
+  ].join('\n');
+  const c1 = analyseConsent(GOOD_CONSENT);
+  check('consent: correct snippet → clean', c1.verdict === 'clean' && c1.errors === 0, JSON.stringify(c1.findings.map((f) => f.title)));
+  const BROKEN_CONSENT = [
+    "gtag('config', 'G-TEST');",
+    "gtag('consent', 'default', { ad_storage: 'granted', analytics_storage: 'granted' });",
+  ].join('\n');
+  const c2 = analyseConsent(BROKEN_CONSENT);
+  check('consent: missing v2 keys → 2 errors', c2.errors >= 2, String(c2.errors));
+  check('consent: default after config → ordering error', c2.findings.some((f) => f.severity === 'error' && f.title.includes('after the tags')));
+  check('consent: granted unscoped → warning', c2.findings.some((f) => f.severity === 'warning' && f.title.includes('Granted by default')));
+  check('consent: no update → warning', c2.findings.some((f) => f.title.includes('No consent update')));
+  check('consent: empty paste → none verdict', analyseConsent('hello world').verdict === 'none');
+  const genEea = generateConsentSnippets({ posture: 'eea', waitForUpdate: 500 });
+  check('generator: EEA snippet is region-scoped with all 4 keys', genEea.defaultSnippet.includes('region:') && genEea.defaultSnippet.includes('ad_user_data') && genEea.defaultSnippet.includes('ad_personalization'));
+  check('generator: EEA output passes its own checker clean', analyseConsent(genEea.defaultSnippet + genEea.updateSnippet).verdict === 'clean', JSON.stringify(analyseConsent(genEea.defaultSnippet + genEea.updateSnippet).findings.map((f) => f.title)));
+  const genDenied = generateConsentSnippets({ posture: 'denied', waitForUpdate: 500 });
+  check('generator: denied-everywhere output passes its own checker clean', analyseConsent(genDenied.defaultSnippet + genDenied.updateSnippet).verdict === 'clean');
+
+  // --- sGTM cost estimator (Phase 4) ---
+  check('sgtm: sessions × per-session', requestsFromSessions(20000, 8) === 160000);
+  check('sgtm: 10k requests → Stape Free $0', estimateSgtm(10000).stape.plan === 'Free' && estimateSgtm(10000).stape.monthlyUsd === 0);
+  check('sgtm: 160k → Pro $20', estimateSgtm(160000).stape.plan === 'Pro' && estimateSgtm(160000).stape.monthlyUsd === 20);
+  check('sgtm: 1.6M → Business $100', estimateSgtm(1600000).stape.plan === 'Business' && estimateSgtm(1600000).stape.monthlyUsd === 100);
+  check('sgtm: 25M → custom quote', estimateSgtm(25000000).stape.custom === true);
+  check('sgtm: Cloud Run production is a flat $135', estimateSgtm(160000).cloudRun.productionUsd === 135);
+  check('sgtm: at 1.6M Stape is cheaper', estimateSgtm(1600000).cheaper === 'stape');
+  check('sgtm: at 10M Cloud Run is cheaper', estimateSgtm(10000000).cheaper === 'cloud-run');
 }
 
 rmSync(out, { recursive: true, force: true });
