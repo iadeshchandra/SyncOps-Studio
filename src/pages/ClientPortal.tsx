@@ -455,7 +455,7 @@ export default function ClientPortal() {
               Email the studio
             </a>
           </div>
-          <Link to="/" className="mt-4 inline-block text-sm text-slate-500 underline-offset-4 hover:text-slate-300 hover:underline">
+          <Link to="/" className="mt-4 inline-block text-sm text-slate-400 underline-offset-4 hover:text-slate-300 hover:underline">
             Back to home
           </Link>
         </div>
@@ -876,7 +876,7 @@ export default function ClientPortal() {
                           <span className={cx('block text-sm font-semibold', done ? 'text-slate-400 line-through' : 'text-slate-100')}>
                             {item.title}
                           </span>
-                          <span className="mt-0.5 block text-xs leading-relaxed text-slate-500">{item.how}</span>
+                          <span className="mt-0.5 block text-xs leading-relaxed text-slate-400">{item.how}</span>
                         </span>
                       </button>
                     );
@@ -1036,7 +1036,7 @@ export default function ClientPortal() {
 
             {tab === 'chat' && (
               <div>
-                <p className="mb-3 text-xs leading-relaxed text-slate-500">
+                <p className="mb-3 text-xs leading-relaxed text-slate-400">
                   Genuinely urgent — an ad account down, a launch today? Email{' '}
                   <a
                     href={`mailto:iadeshchandra@gmail.com?subject=${encodeURIComponent(`Urgent — ${order.ref}`)}`}

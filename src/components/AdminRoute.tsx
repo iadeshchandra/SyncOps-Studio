@@ -128,7 +128,7 @@ function OwnerGate() {
             placeholder="Email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
+            className="w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-slate-100 placeholder:text-slate-400 focus:border-cyan-400 focus:outline-none"
           />
           <input
             type="password"
@@ -137,7 +137,7 @@ function OwnerGate() {
             placeholder="Password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
+            className="w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-slate-100 placeholder:text-slate-400 focus:border-cyan-400 focus:outline-none"
           />
           {error && <p className="text-sm text-rose-400">{error}</p>}
           {notice && <p className="text-sm text-emerald-400">{notice}</p>}
@@ -165,7 +165,7 @@ function OwnerGate() {
           Continue with Google
         </button>
 
-        <Link to="/" className="mt-6 block text-center text-xs text-slate-500 hover:text-slate-300">
+        <Link to="/" className="mt-6 block text-center text-xs text-slate-400 hover:text-slate-300">
           Back to site
         </Link>
       </div>

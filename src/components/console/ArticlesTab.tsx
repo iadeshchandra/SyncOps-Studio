@@ -325,7 +325,7 @@ export default function ArticlesTab() {
               );
             })}
             {articles.length === 0 && (
-              <p className="p-3 text-sm text-slate-500">
+              <p className="p-3 text-sm text-slate-400">
                 No articles yet. Create the first one — it appears on /notes once
                 published.
               </p>
@@ -338,7 +338,7 @@ export default function ArticlesTab() {
           {!draft ? (
             <div className="glass flex flex-col items-center rounded-lg px-6 py-16 text-center">
               <p className="h-display text-base text-slate-300">No article selected</p>
-              <p className="mt-2 max-w-sm text-sm text-slate-500">
+              <p className="mt-2 max-w-sm text-sm text-slate-400">
                 Pick an article from the list, or create a new one to start writing
                 the next field note.
               </p>
@@ -467,7 +467,7 @@ export default function ArticlesTab() {
                           }
                         }}
                       />
-                      <p className="mt-2 text-xs text-slate-500">
+                      <p className="mt-2 text-xs text-slate-400">
                         Shown at the top of the note and on its card. Compressed automatically —
                         no hosting cost.
                       </p>
@@ -476,7 +476,7 @@ export default function ArticlesTab() {
                 </div>
                 <div className="rounded-md border border-slate-800 bg-slate-950/60 p-4 sm:col-span-2">
                   <span className="telemetry text-cyan-400">CASE STUDY DETAILS</span>
-                  <p className="mt-2 text-xs leading-relaxed text-slate-500">
+                  <p className="mt-2 text-xs leading-relaxed text-slate-400">
                     Fill these when this note is a case study (tag it &lsquo;case study&rsquo;).
                     They appear as labelled sections on the note page, and the result line
                     appears on the Case Studies page.
@@ -527,7 +527,7 @@ export default function ArticlesTab() {
                   </label>
                 </div>
               </div>
-              <div className="mt-5 flex items-center gap-2 border-t border-slate-800/80 pt-4 text-xs text-slate-500">
+              <div className="mt-5 flex items-center gap-2 border-t border-slate-800/80 pt-4 text-xs text-slate-400">
                 <Trash2 className="h-3.5 w-3.5 shrink-0 text-slate-600" />
                 Honest copy only — no invented client stats or results. Real
                 mechanics, real numbers, or leave it out.

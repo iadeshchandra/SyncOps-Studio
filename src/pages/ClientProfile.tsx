@@ -110,17 +110,12 @@ export default function ClientProfilePage() {
     };
   }, [user]);
 
+  // Progress counts SAVED fields only — the same number the dashboard shows.
+  // The form below still pre-fills the account name and detected timezone as
+  // typing conveniences, but they do not count until they are saved.
   const progress = useMemo(
-    () =>
-      profileProgress({
-        ...(loaded ?? EMPTY_PROFILE),
-        fullName,
-        phone: phoneNational ? toE164(phoneDial, phoneNational) : '',
-        businessName,
-        country,
-        timezone,
-      }),
-    [loaded, fullName, phoneNational, phoneDial, businessName, country, timezone],
+    () => profileProgress(loaded ?? EMPTY_PROFILE),
+    [loaded],
   );
 
   if (!user) return null;
@@ -230,6 +225,9 @@ export default function ClientProfilePage() {
     if (delBusy) return;
     setDelBusy(true);
     setDelError(null);
+    // Leave a one-time flag so the login page can confirm the deletion —
+    // the redirect alone gave no signal that the account was really gone.
+    sessionStorage.setItem('syncops_account_deleted', '1');
     try {
       // Release the phone claim first, then delete the identity itself.
       // Orders stay in the studio's records under the account email.
@@ -237,6 +235,7 @@ export default function ClientProfilePage() {
       await deleteAuthUser(delPw);
       navigate('/', { replace: true });
     } catch (err) {
+      sessionStorage.removeItem('syncops_account_deleted');
       setDelError(err instanceof Error ? err.message : 'Could not delete the account.');
       setDelBusy(false);
     }
@@ -321,7 +320,7 @@ export default function ClientProfilePage() {
                 autoComplete="tel-national"
               />
             </div>
-            <p className="mt-1.5 text-xs text-slate-500">
+            <p className="mt-1.5 text-xs text-slate-400">
               One phone number can belong to only one account — that protects your projects
               from ever being claimed by someone else.
             </p>
@@ -455,7 +454,7 @@ export default function ClientProfilePage() {
             <p className="flex items-center gap-2 text-sm font-semibold text-slate-200">
               <Mail className="h-4 w-4 text-slate-400" /> Change account email
             </p>
-            <p className="mt-1 text-xs leading-relaxed text-slate-500">
+            <p className="mt-1 text-xs leading-relaxed text-slate-400">
               The new address must click a verification link before it becomes your account
               email. If the new email already belongs to another account, the change will be
               refused — one email, one account.
@@ -545,7 +544,7 @@ export default function ClientProfilePage() {
               Keep my account
             </button>
           )}
-          <p className="mt-4 text-xs text-slate-500">
+          <p className="mt-4 text-xs text-slate-400">
             Signed in as {user.email}.{' '}
             <button type="button" onClick={() => { signOut(); navigate('/'); }} className="underline-offset-2 hover:underline">
               Sign out instead

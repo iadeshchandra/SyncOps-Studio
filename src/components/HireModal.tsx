@@ -18,6 +18,7 @@ import type { ServiceLine } from '../data/services';
 import { useServiceLines } from '../lib/siteConfig';
 import { cx, fmtUSD } from '../lib/format';
 import { trackEvent } from '../lib/measurement';
+import { useAuth } from '../lib/auth';
 import { priceForPackageIn } from '../lib/pricing';
 
 export interface HirePrefill {
@@ -156,6 +157,16 @@ function HireModal({ prefill, onClose }: { prefill: HirePrefill; onClose: () => 
   const [launchDate, setLaunchDate] = useState('');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+
+  // A signed-in client should never re-type who they are: prefill the
+  // contact step from their account (only into fields still empty, so
+  // anything they typed themselves is never overwritten).
+  const { user } = useAuth();
+  useEffect(() => {
+    if (!user) return;
+    setName((n) => n || (user.name ?? ''));
+    setEmail((e) => e || user.email);
+  }, [user]);
   const [notes, setNotes] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -445,7 +456,7 @@ function HireModal({ prefill, onClose }: { prefill: HirePrefill; onClose: () => 
                           )}
                         />
                         <span className="mt-2 block text-sm font-bold text-slate-100">{l.name}</span>
-                        <span className="mt-0.5 block text-xs leading-snug text-slate-500">
+                        <span className="mt-0.5 block text-xs leading-snug text-slate-400">
                           {l.tagline}
                         </span>
                       </button>
@@ -479,7 +490,7 @@ function HireModal({ prefill, onClose }: { prefill: HirePrefill; onClose: () => 
                   </span>
                   <span className="flex-1">
                     <span className="block text-sm font-bold text-slate-100">{p.name}</span>
-                    <span className="block text-xs text-slate-500">{p.tagline}</span>
+                    <span className="block text-xs text-slate-400">{p.tagline}</span>
                   </span>
                   <span className="font-mono text-sm font-bold text-emerald-300">
                     {p.priceLabel}
@@ -730,7 +741,7 @@ function HireModal({ prefill, onClose }: { prefill: HirePrefill; onClose: () => 
             </button>
           )}
           {!submittedId && step === STEPS.length - 1 && (
-            <p className="px-6 pb-4 text-center text-xs leading-relaxed text-slate-500">
+            <p className="px-6 pb-4 text-center text-xs leading-relaxed text-slate-400">
               Submitting places your project in intake — nothing is charged here. Payments are
               made directly to the studio and verified by hand; the{' '}
               <a href="/terms" target="_blank" rel="noreferrer" className="text-cyan-400 underline decoration-cyan-800 underline-offset-2">

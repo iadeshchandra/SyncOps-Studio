@@ -93,7 +93,7 @@ export default function NoteDetail() {
           <div className="glass flex flex-col items-center rounded-lg px-6 py-16 text-center">
             <FileQuestion className="h-8 w-8 text-slate-500" />
             <p className="h-display mt-4 text-lg text-slate-200">Note not found</p>
-            <p className="mt-2 max-w-sm text-sm text-slate-500">
+            <p className="mt-2 max-w-sm text-sm text-slate-400">
               This field note doesn't exist — it may have been moved, renamed, or
               unpublished.
             </p>
@@ -120,7 +120,7 @@ export default function NoteDetail() {
           <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6 lg:py-20">
             <Link
               to="/notes"
-              className="inline-flex items-center gap-1.5 font-mono text-xs tracking-[0.14em] text-slate-500 transition-colors hover:text-slate-200"
+              className="inline-flex items-center gap-1.5 font-mono text-xs tracking-[0.14em] text-slate-400 transition-colors hover:text-slate-200"
             >
               <ArrowLeft className="h-4 w-4" />
               ALL FIELD NOTES
@@ -152,7 +152,7 @@ export default function NoteDetail() {
             {article.coverDataUrl && (
               <img
                 src={article.coverDataUrl}
-                alt=""
+                alt={article.title}
                 className="aspect-[16/9] w-full rounded-lg border border-slate-800 object-cover"
               />
             )}

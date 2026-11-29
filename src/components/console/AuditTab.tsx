@@ -57,7 +57,7 @@ export default function AuditTab() {
           <div className="py-16 text-center">
             <ScrollText className="mx-auto h-8 w-8 text-slate-700" />
             <p className="mt-3 text-sm font-medium text-slate-400">No console activity yet.</p>
-            <p className="mt-1 text-xs text-slate-600">
+            <p className="mt-1 text-xs text-slate-400">
               Publishes, key changes and settings updates will appear here.
             </p>
           </div>

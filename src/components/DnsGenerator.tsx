@@ -163,7 +163,7 @@ export default function DnsGenerator() {
         )}
 
         <div>
-          <p className="mb-2 text-xs leading-relaxed text-slate-500">
+          <p className="mb-2 text-xs leading-relaxed text-slate-400">
             Example endpoint shown — your assigned tagging-server endpoint is issued at project
             kickoff and confirmed by your architect before any DNS change goes live.
           </p>

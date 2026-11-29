@@ -223,7 +223,7 @@ export default function VaultPanel({ order }: { order: Order }) {
               <f.icon className={cx('h-6 w-6 shrink-0', f.tone)} />
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-bold text-slate-100">{f.label}</p>
-                <p className="mt-0.5 truncate text-xs text-slate-500">{f.desc}</p>
+                <p className="mt-0.5 truncate text-xs text-slate-400">{f.desc}</p>
               </div>
               <button
                 onClick={() => downloadFile(f.name, f.build(), f.mime)}

@@ -195,7 +195,7 @@ export default function ApiKeysTab() {
           ) : keys.length === 0 ? (
             <div className="rounded-lg border border-slate-800 bg-slate-950/40 px-4 py-10 text-center">
               <KeyRound className="mx-auto h-6 w-6 text-slate-600" />
-              <p className="mt-2 text-sm text-slate-500">No keys yet. Add the first one below.</p>
+              <p className="mt-2 text-sm text-slate-400">No keys yet. Add the first one below.</p>
             </div>
           ) : (
             keys.map((k) => (
@@ -320,7 +320,7 @@ export default function ApiKeysTab() {
                 <tr>
                   <td colSpan={6} className="px-4 py-10 text-center">
                     <KeyRound className="mx-auto h-6 w-6 text-slate-600" />
-                    <p className="mt-2 text-sm text-slate-500">No keys yet. Add the first one below.</p>
+                    <p className="mt-2 text-sm text-slate-400">No keys yet. Add the first one below.</p>
                   </td>
                 </tr>
               ) : (
@@ -482,7 +482,7 @@ export default function ApiKeysTab() {
             </select>
           </label>
         </div>
-        {presetNote && <p className="mt-3 text-xs text-slate-500">{presetNote}</p>}
+        {presetNote && <p className="mt-3 text-xs text-slate-400">{presetNote}</p>}
         {formError && <p className="mt-3 text-sm text-rose-400">{formError}</p>}
         <button className="btn-primary mt-4" onClick={() => void addKey()} disabled={busy}>
           <Plus className="h-4 w-4" /> Save key

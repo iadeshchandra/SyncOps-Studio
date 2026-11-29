@@ -272,7 +272,7 @@ export default function OverviewTab() {
       <div className="glass rounded-xl p-5">
         <p className="eyebrow">recent_orders</p>
         {orders.length === 0 ? (
-          <p className="mt-3 text-sm text-slate-500">
+          <p className="mt-3 text-sm text-slate-400">
             No orders yet. New Hire Modal intakes will appear here.
           </p>
         ) : (

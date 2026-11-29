@@ -120,7 +120,7 @@ export default function ClientsTab() {
           </button>
         ))}
         {clients.length === 0 && (
-          <div className="glass rounded-xl px-4 py-10 text-center text-sm text-slate-500">
+          <div className="glass rounded-xl px-4 py-10 text-center text-sm text-slate-400">
             No clients yet. Clients appear here automatically from their first order.
           </div>
         )}
@@ -162,7 +162,7 @@ export default function ClientsTab() {
             ))}
             {clients.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-4 py-10 text-center text-sm text-slate-500">
+                <td colSpan={5} className="px-4 py-10 text-center text-sm text-slate-400">
                   No clients yet. Clients appear here automatically from their first order.
                 </td>
               </tr>
@@ -241,7 +241,7 @@ export default function ClientsTab() {
                 )}
               </div>
             ) : (
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-slate-400">
                 No profile saved yet — the client has not completed their profile.
               </p>
             )}

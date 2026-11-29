@@ -127,7 +127,7 @@ export default function Process() {
               >
                 Start with the free audit path
               </button>
-              <p className="mt-3 text-xs text-slate-500">
+              <p className="mt-3 text-xs text-slate-400">
                 Or read the{' '}
                 <Link to="/faq" className="font-semibold text-cyan-300 hover:text-cyan-200">
                   questions buyers ask first

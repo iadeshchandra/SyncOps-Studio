@@ -189,7 +189,7 @@ export default function ProductDetail() {
           <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:py-24">
             <Link
               to="/work"
-              className="inline-flex items-center gap-1.5 font-mono text-xs tracking-[0.14em] text-slate-500 transition-colors hover:text-slate-200"
+              className="inline-flex items-center gap-1.5 font-mono text-xs tracking-[0.14em] text-slate-400 transition-colors hover:text-slate-200"
             >
               <ArrowLeft className="h-4 w-4" />
               ALL WORK
@@ -236,7 +236,7 @@ export default function ProductDetail() {
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
             <img
               src={product.coverDataUrl}
-              alt=""
+              alt={product.name}
               className="mt-10 aspect-[21/9] w-full rounded-lg border border-slate-800 object-cover"
             />
           </div>
@@ -367,7 +367,7 @@ export default function ProductDetail() {
                   <blockquote className="border-l-2 border-slate-700 pl-4 text-sm italic leading-relaxed text-slate-300">
                     &ldquo;{t.quote}&rdquo;
                   </blockquote>
-                  <figcaption className="mt-3 font-mono text-xs text-slate-500">
+                  <figcaption className="mt-3 font-mono text-xs text-slate-400">
                     — {t.author}, {t.role}
                   </figcaption>
                 </figure>

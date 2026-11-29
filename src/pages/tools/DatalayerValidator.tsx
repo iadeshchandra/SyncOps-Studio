@@ -226,7 +226,7 @@ export default function DatalayerValidator() {
         </div>
       )}
 
-      <p className="mt-10 text-xs text-slate-600">{GA4_SPEC_SOURCE}</p>
+      <p className="mt-10 text-xs text-slate-400">{GA4_SPEC_SOURCE}</p>
 
       <ToolCta servicePath="/services/analytics" serviceLabel="See Analytics & Pixel Setup" />
       </main>

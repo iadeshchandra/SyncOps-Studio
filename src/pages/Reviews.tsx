@@ -66,7 +66,7 @@ export default function Reviews() {
               <blockquote className="mt-4 text-sm italic leading-relaxed text-slate-300">
                 “{q.quote}”
               </blockquote>
-              <figcaption className="mt-4 flex items-center gap-2 font-mono text-xs text-slate-500">
+              <figcaption className="mt-4 flex items-center gap-2 font-mono text-xs text-slate-400">
                 <BadgeCheck className="h-4 w-4 shrink-0 text-emerald-400" />
                 <span>
                   {q.author} · {q.context}
@@ -111,7 +111,7 @@ export default function Reviews() {
                 <blockquote className="mt-4 text-sm italic leading-relaxed text-slate-300">
                   “{r.text}”
                 </blockquote>
-                <figcaption className="mt-4 flex items-center gap-2 font-mono text-xs text-slate-500">
+                <figcaption className="mt-4 flex items-center gap-2 font-mono text-xs text-slate-400">
                   <BadgeCheck className="h-4 w-4 shrink-0 text-emerald-400" />
                   <span>{r.clientName} · studio client</span>
                 </figcaption>

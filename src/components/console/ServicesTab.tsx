@@ -418,7 +418,7 @@ export default function ServicesTab() {
                 disabled
               />
             </Field>
-            <p className="-mt-2 text-xs text-slate-500 sm:col-span-2">
+            <p className="-mt-2 text-xs text-slate-400 sm:col-span-2">
               The line ID and icon are fixed per line — they are wired into the hire
               flow and the icon set in code, so they can&apos;t be changed here.
             </p>

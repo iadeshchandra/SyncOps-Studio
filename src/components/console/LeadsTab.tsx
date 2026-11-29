@@ -79,7 +79,7 @@ export default function LeadsTab() {
             <p className="mt-3 text-sm font-medium text-rose-300">
               Leads could not be loaded — this is a connection problem, not an empty list.
             </p>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-slate-400">
               Reopen the tab to try again. If it persists, check the console network tab.
             </p>
           </div>
@@ -87,7 +87,7 @@ export default function LeadsTab() {
           <div className="py-16 text-center">
             <MailOpen className="mx-auto h-8 w-8 text-slate-700" />
             <p className="mt-3 text-sm font-medium text-slate-400">No leads yet.</p>
-            <p className="mt-1 text-xs text-slate-600">
+            <p className="mt-1 text-xs text-slate-400">
               They appear here when a visitor requests their audit report by email.
             </p>
           </div>

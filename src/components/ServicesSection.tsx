@@ -46,7 +46,7 @@ export default function ServicesSection() {
                 <Icon className="h-6 w-6" />
               </span>
               <h3 className="h-display mt-5 text-xl">{line.name}</h3>
-              <p className="mt-1 font-mono text-xs tracking-wide text-slate-500">{line.tagline}</p>
+              <p className="mt-1 font-mono text-xs tracking-wide text-slate-400">{line.tagline}</p>
               <p className="mt-3 text-sm leading-relaxed text-slate-400">{line.description}</p>
 
               {line.proof && (
@@ -70,7 +70,7 @@ export default function ServicesSection() {
               <p className="mt-5 font-mono text-2xl font-black tracking-tight text-slate-50">
                 {(line.packages[0]?.price ?? 'Custom').startsWith('$') ? (
                   <>
-                    <span className="text-sm font-medium text-slate-500">From </span>
+                    <span className="text-sm font-medium text-slate-400">From </span>
                     {line.packages[0]?.price}
                   </>
                 ) : (

@@ -47,7 +47,7 @@ export default function Contact() {
             <Mail className="h-6 w-6 text-cyan-300" />
             <h2 className="mt-3 font-bold text-slate-100">Email</h2>
             <p className="mt-1 break-all text-sm text-slate-400">{email}</p>
-            <p className="mt-2 text-xs leading-relaxed text-slate-500">
+            <p className="mt-2 text-xs leading-relaxed text-slate-400">
               Best for project enquiries and anything with attachments.
             </p>
           </a>
@@ -56,7 +56,7 @@ export default function Contact() {
             <MessagesSquare className="h-6 w-6 text-cyan-300" />
             <h2 className="mt-3 font-bold text-slate-100">Live chat</h2>
             <p className="mt-1 text-sm text-slate-400">The bubble at the bottom-right of this site.</p>
-            <p className="mt-2 text-xs leading-relaxed text-slate-500">
+            <p className="mt-2 text-xs leading-relaxed text-slate-400">
               Best for a quick question before you commit to an email.
             </p>
           </div>
@@ -68,7 +68,7 @@ export default function Contact() {
               Order inside the marketplace
               <ArrowUpRight className="h-3.5 w-3.5" />
             </p>
-            <p className="mt-2 text-xs leading-relaxed text-slate-500">
+            <p className="mt-2 text-xs leading-relaxed text-slate-400">
               Prefer marketplace protection and escrow? The same practice, since 2019.
             </p>
           </a>

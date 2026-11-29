@@ -614,7 +614,7 @@ export default function OrdersTab() {
           </button>
         ))}
         {visibleOrders.length === 0 && (
-          <div className="glass rounded-xl px-4 py-10 text-center text-sm text-slate-500">
+          <div className="glass rounded-xl px-4 py-10 text-center text-sm text-slate-400">
             {orders.length === 0
               ? 'No orders yet. New Hire Modal intakes will appear here.'
               : 'No orders match this search or filter.'}
@@ -668,7 +668,7 @@ export default function OrdersTab() {
             ))}
             {visibleOrders.length === 0 && (
               <tr>
-                <td colSpan={7} className="px-4 py-10 text-center text-sm text-slate-500">
+                <td colSpan={7} className="px-4 py-10 text-center text-sm text-slate-400">
                   {orders.length === 0
                     ? 'No orders yet. New Hire Modal intakes will appear here.'
                     : 'No orders match this search or filter.'}
@@ -817,7 +817,7 @@ export default function OrdersTab() {
               >
                 Save deadline
               </button>
-              <span className="text-xs text-slate-500">
+              <span className="text-xs text-slate-400">
                 Currently {new Date(selected.deadlineAt).toLocaleDateString()}
               </span>
             </div>

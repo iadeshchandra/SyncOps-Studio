@@ -118,7 +118,7 @@ export default function Footer() {
 
       <div className="border-t border-slate-800/60">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 py-6 sm:flex-row sm:px-6">
-          <p className="text-xs text-slate-500">© 2026 SyncOps Studio. All rights reserved.</p>
+          <p className="text-xs text-slate-400">© 2026 SyncOps Studio. All rights reserved.</p>
           <p className="font-mono text-[11px] tracking-[0.18em] text-slate-600">
             BUILT FOR SIGNAL FIDELITY
           </p>

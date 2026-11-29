@@ -63,7 +63,7 @@ function Toggle({
     >
       <span>
         <span className="block text-sm font-semibold text-slate-200">{label}</span>
-        {hint && <span className="mt-0.5 block text-xs text-slate-500">{hint}</span>}
+        {hint && <span className="mt-0.5 block text-xs text-slate-400">{hint}</span>}
       </span>
       <span
         className={cx(
@@ -560,9 +560,9 @@ export default function SettingsTab() {
                       {historyOpen === m.id && (
                         <div className="mt-2.5">
                           {historyLoading && !historyMap[m.id] ? (
-                            <p className="text-xs text-slate-500">Loading history…</p>
+                            <p className="text-xs text-slate-400">Loading history…</p>
                           ) : (historyMap[m.id] ?? []).length === 0 ? (
-                            <p className="text-xs leading-relaxed text-slate-500">
+                            <p className="text-xs leading-relaxed text-slate-400">
                               No changes recorded yet. History starts with your next save —
                               from then on, every version of this method is kept here,
                               forever, and can be restored.

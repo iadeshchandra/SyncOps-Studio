@@ -414,7 +414,7 @@ export default function ProductsTab() {
               );
             })}
             {products.length === 0 && (
-              <p className="p-3 text-sm text-slate-500">
+              <p className="p-3 text-sm text-slate-400">
                 No products yet. Create the first one — it appears on /work once
                 published.
               </p>
@@ -427,7 +427,7 @@ export default function ProductsTab() {
           {!draft ? (
             <div className="glass flex flex-col items-center rounded-lg px-6 py-16 text-center">
               <p className="h-display text-base text-slate-300">No product selected</p>
-              <p className="mt-2 max-w-sm text-sm text-slate-500">
+              <p className="mt-2 max-w-sm text-sm text-slate-400">
                 Pick a product from the list, or create a new one to start writing
                 its marketing page.
               </p>
@@ -549,7 +549,7 @@ export default function ProductsTab() {
                             }
                           }}
                         />
-                        <p className="mt-2 text-xs text-slate-500">
+                        <p className="mt-2 text-xs text-slate-400">
                           Shown on the product card and at the top of the product page.
                           Compressed automatically — no hosting cost.
                         </p>

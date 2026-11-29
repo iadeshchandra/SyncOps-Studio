@@ -99,7 +99,7 @@ export default function Notes() {
           ) : articles.length === 0 ? (
             <div className="glass mt-10 rounded-lg px-6 py-16 text-center">
               <p className="h-display text-base text-slate-300">No notes published yet</p>
-              <p className="mx-auto mt-2 max-w-sm text-sm text-slate-500">
+              <p className="mx-auto mt-2 max-w-sm text-sm text-slate-400">
                 The first field note is being written. Check back soon.
               </p>
             </div>

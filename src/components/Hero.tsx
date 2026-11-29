@@ -175,7 +175,7 @@ export default function Hero() {
                   Audit My Tracking
                 </button>
               </div>
-              <p className="mt-3 text-xs leading-relaxed text-slate-500">
+              <p className="mt-3 text-xs leading-relaxed text-slate-400">
                 Free diagnostic, no sign-up — it runs the Tracking Auditor below on your
                 domain. Prefer proof first?{' '}
                 <Link to="/status" className="font-semibold text-slate-300 underline decoration-slate-600 underline-offset-4 transition-colors hover:text-emerald-300">

@@ -547,7 +547,7 @@ export default function ContentTab() {
           </div>
         ))}
         {proofQuotes.length === 0 && (
-          <p className="text-sm text-slate-500">No overrides — the landing page shows the built-in verified Fiverr proof.</p>
+          <p className="text-sm text-slate-400">No overrides — the landing page shows the built-in verified Fiverr proof.</p>
         )}
         <button
           className="btn-ghost w-full"

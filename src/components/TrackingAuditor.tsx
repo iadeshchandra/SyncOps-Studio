@@ -88,7 +88,7 @@ function SampleReport() {
             Overall score <span className="font-bold text-slate-100">58/100</span> · 2 critical ·
             2 warnings · 1 passing
           </p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-slate-400">
             A sample report, in the exact format your diagnostic produces.
           </p>
         </div>
@@ -103,7 +103,7 @@ function SampleReport() {
           </div>
         ))}
       </div>
-      <p className="mt-5 text-xs leading-relaxed text-slate-500">
+      <p className="mt-5 text-xs leading-relaxed text-slate-400">
         Sample findings for a fictional store. Run the diagnostic above — your report is
         simulated instantly on the same five patterns, then verified by hand if you ask for
         the full version by email.

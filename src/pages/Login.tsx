@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -63,6 +63,18 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+
+  // One-time confirmation after a self-service account deletion: the profile
+  // page leaves a session flag before deleting, so the redirect back here
+  // carries a clear "it is done" signal instead of silence.
+  useEffect(() => {
+    if (sessionStorage.getItem('syncops_account_deleted')) {
+      sessionStorage.removeItem('syncops_account_deleted');
+      setNotice(
+        'Your account was deleted. If you ever need your project records, contact the studio and we will help.',
+      );
+    }
+  }, []);
 
   const forgot = async () => {
     if (busy) return;

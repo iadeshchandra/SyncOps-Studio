@@ -134,7 +134,7 @@ export default function RevisionModal({ open, onClose, onSubmit }: Props) {
                 >
                   <t.icon className={cx('h-5 w-5', t.iconTone)} />
                   <p className="mt-2 text-sm font-bold text-slate-100">{t.title}</p>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-500">{t.desc}</p>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-400">{t.desc}</p>
                 </div>
               </label>
             ))}
