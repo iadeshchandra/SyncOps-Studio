@@ -122,7 +122,7 @@ export default function LostConversionsCalculator() {
         </p>
 
         <div className="mt-10 grid gap-6 lg:grid-cols-5">
-          <div className="glass rounded-xl p-6 lg:col-span-2">
+          <div className="glass rounded-lg p-6 lg:col-span-2">
             <h2 className="h-display text-lg">Your numbers</h2>
 
             <label htmlFor="lc-platform" className="label-dark mt-5 block">Main ad platform</label>
@@ -171,7 +171,7 @@ export default function LostConversionsCalculator() {
           </div>
 
           <div className="lg:col-span-3">
-            <div className="glass rounded-xl p-6">
+            <div className="glass rounded-lg p-6">
               <h2 className="h-display text-lg">The estimate</h2>
               {r.valid ? (
                 <>
@@ -243,7 +243,7 @@ export default function LostConversionsCalculator() {
               />
             )}
 
-            <div className="glass mt-6 rounded-xl p-6">
+            <div className="glass mt-6 rounded-lg p-6">
               <h2 className="h-display text-lg">The formula — nothing hidden</h2>
               <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-slate-400">
                 <li>Invisible conversions = orders × missed share ({missedPct}% above; platform presets start between 15–25%).</li>

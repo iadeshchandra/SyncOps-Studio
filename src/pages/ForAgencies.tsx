@@ -91,7 +91,7 @@ export default function ForAgencies() {
           </ul>
         </section>
 
-        <div className="mt-12 rounded-xl border border-slate-800/80 bg-slate-900/40 px-5 py-5">
+        <div className="mt-12 rounded-lg border border-slate-800/80 bg-slate-900/40 px-5 py-5">
           <p className="text-sm leading-relaxed text-slate-300">
             Start the way direct clients do —{' '}
             <button

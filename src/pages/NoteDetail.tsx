@@ -148,7 +148,7 @@ export default function NoteDetail() {
         </div>
 
         {(article.coverDataUrl || article.client || article.problem || article.fix || article.result) && (
-          <div className="mx-auto max-w-4xl px-4 pt-14 sm:px-6">
+          <div className="mx-auto max-w-4xl px-4 pt-12 sm:px-6">
             {article.coverDataUrl && (
               <img
                 src={article.coverDataUrl}
@@ -194,7 +194,7 @@ export default function NoteDetail() {
 
         {/* CTA row */}
         <div className="mx-auto max-w-4xl px-4 pb-20 sm:px-6">
-          <section className="glass relative overflow-hidden rounded-xl p-6 sm:p-8">
+          <section className="glass relative overflow-hidden rounded-lg p-6 sm:p-8">
             <div className="pointer-events-none absolute -top-24 right-0 h-64 w-64 rounded-full bg-emerald-500/10 blur-3xl" />
             <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
               <div className="max-w-md">

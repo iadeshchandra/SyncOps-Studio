@@ -114,7 +114,7 @@ export default function About() {
           </Link>
         </section>
 
-        <div className="mt-12 rounded-xl border border-slate-800/80 bg-slate-900/40 px-5 py-5">
+        <div className="mt-12 rounded-lg border border-slate-800/80 bg-slate-900/40 px-5 py-5">
           <p className="text-sm leading-relaxed text-slate-300">
             The record is public —{' '}
             <a

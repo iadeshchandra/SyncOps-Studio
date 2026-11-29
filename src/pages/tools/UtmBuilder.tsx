@@ -164,7 +164,7 @@ export default function UtmBuilder() {
               type="button"
               onClick={() => { markStarted(); setMode(m); }}
               className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
-                mode === m ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-700' : 'border border-slate-700 text-slate-300 hover:border-slate-500'
+                mode === m ? 'bg-emerald-500/15 text-emerald-200 border border-emerald-400/70' : 'border border-slate-700 text-slate-300 hover:border-slate-500'
               }`}
             >
               {m === 'single' ? 'Single link' : 'Bulk mode'}
@@ -173,7 +173,7 @@ export default function UtmBuilder() {
         </div>
 
         <div className="mt-6 grid gap-6 lg:grid-cols-5">
-          <div className="glass rounded-xl p-6 lg:col-span-2">
+          <div className="glass rounded-lg p-6 lg:col-span-2">
             <label htmlFor="utm-preset" className="label-dark block">Channel preset</label>
             <select id="utm-preset" className="input-dark" value={presetId} onChange={(e) => pickPreset(e.target.value)}>
               {UTM_PRESETS.map((p) => (
@@ -229,7 +229,7 @@ export default function UtmBuilder() {
 
           <div className="lg:col-span-3">
             {mode === 'single' ? (
-              <div className="glass rounded-xl p-6">
+              <div className="glass rounded-lg p-6">
                 <h2 className="h-display text-lg">Your link</h2>
                 <p className="mt-4 break-all rounded-lg border border-slate-800 bg-slate-900/60 p-4 font-mono text-sm text-cyan-200">
                   {singleUrl || 'Add a landing page URL to build your link.'}
@@ -262,7 +262,7 @@ export default function UtmBuilder() {
                 )}
               </div>
             ) : (
-              <div className="glass rounded-xl p-6">
+              <div className="glass rounded-lg p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <h2 className="h-display text-lg">{bulkRows.length} links</h2>
                   <div className="flex gap-2">
@@ -301,7 +301,7 @@ export default function UtmBuilder() {
               </div>
             )}
 
-            <div className="glass mt-6 rounded-xl p-6">
+            <div className="glass mt-6 rounded-lg p-6">
               <h2 className="h-display text-lg">The naming rules that keep GA4 clean</h2>
               <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-slate-400">
                 <li>Always lowercase: GA4 treats <em>Facebook</em> and <em>facebook</em> as two different sources.</li>

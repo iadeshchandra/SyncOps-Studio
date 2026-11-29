@@ -38,7 +38,7 @@ export default function FaqPage() {
           <FaqList items={allFaqs} />
         </div>
 
-        <div className="mt-12 rounded-xl border border-slate-800/80 bg-slate-900/40 px-5 py-4">
+        <div className="mt-12 rounded-lg border border-slate-800/80 bg-slate-900/40 px-5 py-4">
           <p className="text-sm leading-relaxed text-slate-300">
             Still deciding? Read{' '}
             <Link to="/process" className="font-semibold text-cyan-300 underline decoration-cyan-800 underline-offset-2 hover:text-cyan-200">

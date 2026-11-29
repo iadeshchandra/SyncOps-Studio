@@ -76,7 +76,7 @@ export default function Terms() {
           ))}
         </div>
 
-        <div className="mt-12 rounded-xl border border-slate-800/80 bg-slate-900/40 px-5 py-4">
+        <div className="mt-12 rounded-lg border border-slate-800/80 bg-slate-900/40 px-5 py-4">
           <p className="text-sm leading-relaxed text-slate-300">
             Questions about any of this? Email{' '}
             <a

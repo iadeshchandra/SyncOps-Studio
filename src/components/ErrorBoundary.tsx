@@ -51,7 +51,7 @@ export default class ErrorBoundary extends Component<{ children: ReactNode }, Er
     if (!this.state.hasError) return this.props.children;
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-950 px-4">
-        <div className="glass w-full max-w-md rounded-xl p-8 text-center">
+        <div className="glass w-full max-w-md rounded-lg p-8 text-center">
           <p className="eyebrow">SyncOps Studio</p>
           <h1 className="h-display mt-3 text-2xl">Something went wrong on this page</h1>
           <p className="mt-3 text-sm leading-relaxed text-slate-400">

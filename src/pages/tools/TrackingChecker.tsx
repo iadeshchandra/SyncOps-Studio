@@ -33,7 +33,7 @@ function FindingRow({ f }: { f: SignalFinding }) {
   const meta = STATE_META[f.state];
   const Icon = meta.icon;
   return (
-    <li className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+    <li className="rounded-lg border border-white/10 bg-white/[0.03] p-4">
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm font-bold text-white">{f.label}</span>
         <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${meta.cls}`}>
@@ -249,7 +249,7 @@ export default function TrackingChecker() {
           which are missing from public view, and which it honestly cannot judge.
         </p>
 
-        <div className="glass mt-10 rounded-xl p-6">
+        <div className="glass mt-10 rounded-lg p-6">
           <div className="flex flex-wrap gap-2" role="tablist" aria-label="Check method">
             {(
               [
@@ -266,7 +266,7 @@ export default function TrackingChecker() {
                 onClick={() => { markStarted(); setMode(m); setError(null); }}
                 className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
                   mode === m
-                    ? 'border border-cyan-700 bg-cyan-500/20 text-cyan-200'
+                    ? 'border border-emerald-400/70 bg-emerald-500/15 text-emerald-200'
                     : 'border border-slate-700 text-slate-300 hover:border-slate-500'
                 }`}
               >
@@ -374,7 +374,7 @@ export default function TrackingChecker() {
         </div>
 
         {outcome && outcome.shellOnly && (
-          <div className="mt-10 rounded-xl border border-amber-400/30 bg-amber-400/10 p-6">
+          <div className="mt-10 rounded-lg border border-amber-400/30 bg-amber-400/10 p-6">
             <h2 className="h-display text-xl text-amber-100">Your site loads its tracking with JavaScript</h2>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-200">
               We read your homepage's source, and it is an app shell — the tracking is injected by JavaScript after
@@ -395,10 +395,10 @@ export default function TrackingChecker() {
 
         {outcome && !outcome.shellOnly && (
           <div className="mt-10">
-            <div className="glass flex flex-col gap-5 rounded-xl p-6 sm:flex-row sm:items-center">
+            <div className="glass flex flex-col gap-5 rounded-lg p-6 sm:flex-row sm:items-center">
               {outcome.score ? (
                 <>
-                  <div className="flex h-24 w-24 shrink-0 flex-col items-center justify-center rounded-2xl border border-cyan-500/40 bg-slate-900/60">
+                  <div className="flex h-24 w-24 shrink-0 flex-col items-center justify-center rounded-lg border border-cyan-500/40 bg-slate-900/60">
                     <span className="font-mono text-4xl font-black text-slate-50">{outcome.score.grade}</span>
                     <span className="telemetry mt-1">{outcome.score.pct}/100</span>
                   </div>
@@ -444,12 +444,12 @@ export default function TrackingChecker() {
                 ),
             )}
 
-            <div className="mt-8 rounded-xl border border-amber-300/25 bg-amber-300/[0.06] p-5">
+            <div className="mt-8 rounded-lg border border-amber-300/25 bg-amber-300/[0.06] p-5">
               <p className="text-sm font-bold text-amber-200">What this check can and cannot see</p>
               <p className="mt-1.5 text-sm leading-relaxed text-slate-300">{CHECKER_HONEST_COPY}</p>
             </div>
 
-            <div className="glass mt-8 rounded-xl p-6">
+            <div className="glass mt-8 rounded-lg p-6">
               <h3 className="h-display text-lg">The full report, as a PDF</h3>
               <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-400">
                 Every finding above with its evidence and what fixing it looks like, in one branded document you can

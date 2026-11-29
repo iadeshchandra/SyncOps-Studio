@@ -49,7 +49,7 @@ export default function PwaNudges() {
 
   return (
     <div className="fixed bottom-4 left-4 z-[80] max-w-[calc(100vw-2rem)] sm:max-w-xs">
-      <div className="flex items-start gap-3 rounded-xl border border-slate-700 bg-slate-900/95 p-3.5 shadow-2xl backdrop-blur">
+      <div className="flex items-start gap-3 rounded-lg border border-slate-700 bg-slate-900/95 p-3.5 shadow-2xl backdrop-blur">
         {showUpdate ? (
           <>
             <RefreshCw className="mt-0.5 h-5 w-5 shrink-0 text-emerald-300" />

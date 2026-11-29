@@ -26,7 +26,7 @@ export default function Tools() {
               <Link
                 key={tool.slug}
                 to={`/tools/${tool.slug}`}
-                className="glass group rounded-xl p-6 transition-colors hover:border-cyan-700"
+                className="glass group flex flex-col rounded-lg p-6 transition-colors hover:border-cyan-700"
               >
                 <p className="flex items-center gap-2 text-emerald-400">
                   <Wrench className="h-4 w-4" />
@@ -34,12 +34,12 @@ export default function Tools() {
                 </p>
                 <h2 className="h-display mt-3 text-xl">{tool.name}</h2>
                 <p className="mt-2 text-sm leading-relaxed text-slate-400">{tool.blurb}</p>
-                <p className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-cyan-300">
+                <p className="mt-auto inline-flex items-center gap-1.5 pt-4 text-sm font-semibold text-cyan-300">
                   Open the tool <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                 </p>
               </Link>
             ) : (
-              <div key={tool.slug} className="glass rounded-xl p-6 opacity-70">
+              <div key={tool.slug} className="glass rounded-lg p-6 opacity-70">
                 <p className="telemetry text-slate-400">{tool.phase}</p>
                 <h2 className="h-display mt-3 text-xl text-slate-300">{tool.name}</h2>
                 <p className="mt-2 text-sm leading-relaxed text-slate-400">{tool.blurb}</p>

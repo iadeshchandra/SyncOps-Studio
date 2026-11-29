@@ -26,7 +26,7 @@ export default function ProtocolPipeline() {
             const Icon = ICONS[i % ICONS.length];
             return (
               <div key={step.title} className="glass card-hover relative rounded-lg p-6">
-                <div className="relative z-10 mb-5 flex h-16 w-16 items-center justify-center rounded-xl border border-slate-700/80 bg-slate-950">
+                <div className="relative z-10 mb-5 flex h-16 w-16 items-center justify-center rounded-lg border border-slate-700/80 bg-slate-950">
                   <Icon className="h-7 w-7 text-cyan-300" />
                 </div>
                 <p className="mb-2 font-mono text-[11px] tracking-[0.24em] text-slate-500">

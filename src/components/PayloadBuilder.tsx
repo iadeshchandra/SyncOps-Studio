@@ -202,7 +202,7 @@ export default function PayloadBuilder() {
     );
 
   return (
-    <div className="glass overflow-hidden rounded-xl">
+    <div className="glass overflow-hidden rounded-lg">
       <div className="flex items-center gap-3 border-b border-slate-800/70 px-5 py-4">
         <Braces className="h-5 w-5 text-cyan-400" />
         <div>

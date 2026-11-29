@@ -114,14 +114,14 @@ export default function DatalayerValidator() {
         <button
           type="button"
           onClick={() => { setInput(GOOD_SAMPLE); run(GOOD_SAMPLE); }}
-          className="rounded-full border border-emerald-400/40 px-4 py-2 text-sm font-semibold text-emerald-200 transition hover:bg-emerald-400/10"
+          className="rounded-md border border-emerald-400/40 px-4 py-2 text-sm font-semibold text-emerald-200 transition hover:bg-emerald-400/10"
         >
           Try a correct purchase
         </button>
         <button
           type="button"
           onClick={() => { setInput(BROKEN_SAMPLE); run(BROKEN_SAMPLE); }}
-          className="rounded-full border border-rose-400/40 px-4 py-2 text-sm font-semibold text-rose-200 transition hover:bg-rose-400/10"
+          className="rounded-md border border-rose-400/40 px-4 py-2 text-sm font-semibold text-rose-200 transition hover:bg-rose-400/10"
         >
           Try a broken one
         </button>
@@ -135,14 +135,14 @@ export default function DatalayerValidator() {
           rows={12}
           spellCheck={false}
           placeholder={'dataLayer.push({ event: "purchase", ecommerce: { … } })'}
-          className="mt-2 w-full rounded-2xl border border-white/10 bg-slate-900/70 p-4 font-mono text-[13px] leading-relaxed text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-emerald-400/50"
+          className="mt-2 w-full rounded-lg border border-white/10 bg-slate-900/70 p-4 font-mono text-[13px] leading-relaxed text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-emerald-400/50"
         />
       </label>
       <button
         type="button"
         onClick={() => run(input)}
         disabled={!input.trim()}
-        className="mt-4 rounded-full bg-emerald-400 px-6 py-3 text-sm font-bold text-slate-950 transition hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-40"
+        className="btn-primary mt-4"
       >
         Validate this event
       </button>
@@ -150,7 +150,7 @@ export default function DatalayerValidator() {
       {result && (
         <div className="mt-10">
           {result.parseError ? (
-            <div className="rounded-2xl border border-rose-400/30 bg-rose-400/10 p-5 text-sm leading-relaxed text-rose-100">
+            <div className="rounded-lg border border-rose-400/30 bg-rose-400/10 p-5 text-sm leading-relaxed text-rose-100">
               {result.parseError}
             </div>
           ) : (
@@ -170,14 +170,14 @@ export default function DatalayerValidator() {
 
               <div className="mt-6 space-y-6">
                 {result.events.map((ev, i) => (
-                  <div key={i} className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+                  <div key={i} className="rounded-lg border border-white/10 bg-white/[0.03] p-5">
                     <h2 className="font-mono text-sm font-bold text-white">{ev.name}</h2>
                     <ul className="mt-4 space-y-3">
                       {ev.findings.map((f, j) => {
                         const s = SEVERITY_STYLE[f.severity];
                         const Icon = s.icon;
                         return (
-                          <li key={j} className={`rounded-xl border p-4 ${s.classes}`}>
+                          <li key={j} className={`rounded-lg border p-4 ${s.classes}`}>
                             <p className="flex items-center gap-2 text-sm font-bold">
                               <Icon className="h-4 w-4 shrink-0" />
                               {s.label} — {f.title}

@@ -55,7 +55,7 @@ function ToolRow({ tool, onNavigate }: { tool: ToolMeta; onNavigate?: () => void
       </span>
     </>
   );
-  const cls = 'flex min-h-[44px] items-center gap-3 rounded-xl px-3 py-2.5';
+  const cls = 'flex min-h-[44px] items-center gap-3 rounded-lg px-3 py-2.5';
   if (tool.status !== 'live') {
     return <div className={cx(cls, 'cursor-default opacity-70')} aria-disabled="true">{inner}</div>;
   }
@@ -76,10 +76,10 @@ function HeroCard({ tool, onNavigate }: { tool: ToolMeta; onNavigate?: () => voi
     <Link
       to={`/tools/${tool.slug}`}
       onClick={onNavigate}
-      className="group rounded-2xl border border-emerald-400/25 bg-emerald-400/[0.06] p-4 transition-colors hover:border-emerald-400/50 hover:bg-emerald-400/[0.1]"
+      className="group rounded-lg border border-emerald-400/25 bg-emerald-400/[0.06] p-4 transition-colors hover:border-emerald-400/50 hover:bg-emerald-400/[0.1]"
     >
       <span className="flex items-center justify-between">
-        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-400/15 text-emerald-300">
+        <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-400/15 text-emerald-300">
           <Icon className="h-5 w-5" />
         </span>
         <ArrowRight className="h-4 w-4 text-emerald-300 opacity-0 transition-opacity group-hover:opacity-100" />
@@ -155,7 +155,7 @@ export function ToolsMenuDesktop() {
           <div
             role="menu"
             aria-label="Free tools"
-            className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-950/95 shadow-2xl shadow-black/60 backdrop-blur-xl"
+            className="overflow-hidden rounded-lg border border-slate-800 bg-slate-950/95 shadow-2xl shadow-black/60 backdrop-blur-xl"
           >
             <div className="grid grid-cols-2 gap-3 p-4">
               {heroes.map((t) => (

@@ -73,12 +73,12 @@ function SampleReport() {
       <div className="flex flex-wrap items-center gap-4">
         <div
           className={cx(
-            'flex h-20 w-20 shrink-0 flex-col items-center justify-center rounded-2xl border-2 bg-slate-950/80',
+            'flex h-[5.5rem] w-[5.5rem] shrink-0 flex-col items-center justify-center rounded-lg border-2 bg-slate-950/80',
             gradeStyle('C'),
           )}
         >
           <span className="font-mono text-3xl font-black">C</span>
-          <span className="mt-0.5 font-mono text-[9px] tracking-[0.2em] text-slate-500">
+          <span className="mt-0.5 whitespace-nowrap font-mono text-[8px] tracking-[0.12em] text-slate-500">
             SIGNAL HEALTH
           </span>
         </div>
@@ -242,7 +242,7 @@ export default function TrackingAuditor() {
                   className={cx(
                     'rounded-md border px-4 py-3 text-sm font-semibold transition-all',
                     platform === p
-                      ? 'border-cyan-400/70 bg-cyan-950/50 text-cyan-200'
+                      ? 'border-emerald-400/70 bg-emerald-500/15 text-emerald-200'
                       : 'border-slate-700 bg-slate-950/60 text-slate-400 hover:border-slate-500 hover:text-slate-200'
                   )}
                   aria-pressed={platform === p}
@@ -308,7 +308,7 @@ export default function TrackingAuditor() {
             <div className="flex flex-col items-center gap-6 sm:flex-row sm:gap-10">
               <div
                 className={cx(
-                  'flex h-32 w-32 shrink-0 flex-col items-center justify-center rounded-2xl border-2 bg-slate-950/80',
+                  'flex h-32 w-32 shrink-0 flex-col items-center justify-center rounded-lg border-2 bg-slate-950/80',
                   gradeStyle(result.grade)
                 )}
               >

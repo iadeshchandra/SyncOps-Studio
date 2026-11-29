@@ -14,9 +14,9 @@ export default function CaseStudiesPage() {
     <div className="min-h-screen bg-slate-950">
       <Header />
       <main>
-        <div className="mx-auto max-w-7xl px-4 pt-16 sm:px-6 lg:pt-24">
+        <div className="mx-auto max-w-7xl px-4 pt-12 sm:px-6">
           <p className="eyebrow mb-4">Case Studies</p>
-          <h1 className="h-display max-w-3xl text-4xl sm:text-5xl">
+          <h1 className="h-display max-w-3xl text-3xl sm:text-4xl">
             Documented repairs, not testimonials with charts
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-relaxed text-slate-400">
@@ -26,7 +26,7 @@ export default function CaseStudiesPage() {
           </p>
         </div>
 
-        <div className="mx-auto max-w-7xl px-4 pb-20 sm:px-6">
+        <div className="mx-auto mt-14 max-w-7xl px-4 pb-20 sm:px-6">
           <p className="eyebrow mb-4">Field reports</p>
           <h2 className="h-display text-2xl sm:text-3xl">From the repair bench</h2>
           {loading ? (

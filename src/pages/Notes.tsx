@@ -76,7 +76,7 @@ export default function Notes() {
           <p className="eyebrow mb-4">Field Notes</p>
           <div className="flex flex-wrap items-end justify-between gap-6">
             <div className="max-w-2xl">
-              <h1 className="h-display text-4xl sm:text-5xl">
+              <h1 className="h-display text-3xl sm:text-4xl">
                 Notes from the
                 <br />
                 measurement layer.

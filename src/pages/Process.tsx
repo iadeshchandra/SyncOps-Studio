@@ -76,16 +76,16 @@ export default function Process() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {STEPS.map((s, i) => (
-              <div key={s.title} className="glass card-hover rounded-lg p-6">
-                <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-xl border border-slate-700/80 bg-slate-950">
+              <div key={s.title} className="glass card-hover flex flex-col rounded-lg p-6">
+                <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-lg border border-slate-700/80 bg-slate-950">
                   <s.icon className="h-6 w-6 text-cyan-300" />
                 </div>
                 <p className="mb-2 font-mono text-[11px] tracking-[0.24em] text-slate-500">
                   STEP 0{i + 1}
                 </p>
                 <h2 className="text-base font-bold text-slate-50">{s.title}</h2>
-                <p className="mt-2 text-sm leading-relaxed text-slate-400">{s.body}</p>
-                <p className="mt-4 rounded-md border border-slate-800 bg-black/50 px-3 py-2 font-mono text-[11px] text-emerald-300/90">
+                <p className="mb-4 mt-2 text-sm leading-relaxed text-slate-400">{s.body}</p>
+                <p className="mt-auto rounded-md border border-slate-800 bg-black/50 px-3 py-2 font-mono text-[11px] text-emerald-300/90">
                   {s.mono}
                 </p>
               </div>
@@ -123,7 +123,7 @@ export default function Process() {
               <button
                 type="button"
                 onClick={() => openHireModal()}
-                className="mt-5 inline-flex items-center gap-1.5 rounded-md bg-cyan-400 px-4 py-2.5 text-sm font-bold text-slate-950 transition-colors hover:bg-cyan-300"
+                className="btn-primary mt-5"
               >
                 Start with the free audit path
               </button>

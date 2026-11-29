@@ -46,7 +46,7 @@ export default function Contact() {
           >
             <Mail className="h-6 w-6 text-cyan-300" />
             <h2 className="mt-3 font-bold text-slate-100">Email</h2>
-            <p className="mt-1 break-all text-sm text-slate-400">{email}</p>
+            <p className="mt-1 break-all text-[13px] leading-relaxed text-slate-300">{email}</p>
             <p className="mt-2 text-xs leading-relaxed text-slate-400">
               Best for project enquiries and anything with attachments.
             </p>
@@ -89,7 +89,7 @@ export default function Contact() {
           </div>
         </section>
 
-        <div className="mt-12 space-y-3 rounded-xl border border-slate-800/80 bg-slate-900/40 px-5 py-5 text-sm leading-relaxed text-slate-300">
+        <div className="mt-12 space-y-3 rounded-lg border border-slate-800/80 bg-slate-900/40 px-5 py-5 text-sm leading-relaxed text-slate-300">
           <p>
             <span className="font-semibold text-slate-100">Already a client?</span> Your
             portal is the fastest channel — the Architect Channel there is read first.{' '}

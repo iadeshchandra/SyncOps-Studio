@@ -80,7 +80,7 @@ export function HireModalRoot() {
   if (config.enableHireModal === false) {
     return (
       <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm">
-        <div className="glass w-full max-w-md rounded-2xl p-6 text-center">
+        <div className="glass w-full max-w-md rounded-lg p-6 text-center">
           <p className="eyebrow">intake_paused</p>
           <h3 className="h-display mt-2 text-xl">Project intake is briefly paused</h3>
           <p className="mt-3 text-sm leading-relaxed text-slate-400">
@@ -323,7 +323,7 @@ function HireModal({ prefill, onClose }: { prefill: HirePrefill; onClose: () => 
       aria-label="Hire SyncOps Studio"
     >
       <div
-        className="glass-strong flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-xl sm:rounded-xl"
+        className="glass-strong flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-lg sm:rounded-lg"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -515,7 +515,7 @@ function HireModal({ prefill, onClose }: { prefill: HirePrefill; onClose: () => 
                       className={cx(
                         'flex items-center gap-3 rounded-lg border px-4 py-3.5 text-left text-sm font-medium transition-all',
                         active
-                          ? 'border-cyan-400/70 bg-cyan-950/40 text-cyan-100'
+                          ? 'border-emerald-400/70 bg-emerald-950/40 text-emerald-100'
                           : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:border-slate-600 hover:text-slate-200'
                       )}
                       aria-pressed={active}
@@ -523,7 +523,7 @@ function HireModal({ prefill, onClose }: { prefill: HirePrefill; onClose: () => 
                       <span
                         className={cx(
                           'flex h-5 w-5 shrink-0 items-center justify-center rounded-md border',
-                          active ? 'border-cyan-400 bg-cyan-400' : 'border-slate-600'
+                          active ? 'border-emerald-400 bg-emerald-400' : 'border-slate-600'
                         )}
                       >
                         {active && <Check className="h-3.5 w-3.5 text-slate-950" />}

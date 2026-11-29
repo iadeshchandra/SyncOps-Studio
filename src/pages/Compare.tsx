@@ -173,12 +173,11 @@ export default function Compare() {
     <div className="min-h-screen bg-slate-950">
       <Header />
 
-      <main className="mx-auto max-w-7xl px-4 pb-20 pt-10 sm:px-6">
+      <main className="mx-auto max-w-7xl px-4 pb-20 pt-12 sm:px-6">
         {/* Hero */}
-        <section className="glass relative overflow-hidden rounded-xl p-6 sm:p-10">
-          <div className="pointer-events-none absolute -top-24 right-0 h-64 w-64 rounded-full bg-emerald-500/10 blur-3xl" />
+        <section>
           <p className="eyebrow">Compare</p>
-          <h1 className="h-display mt-3 max-w-3xl text-4xl sm:text-5xl">
+          <h1 className="h-display mt-3 max-w-3xl text-3xl sm:text-4xl">
             Done-for-you vs DIY server-side tracking
           </h1>
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-slate-400">
@@ -200,7 +199,7 @@ export default function Compare() {
 
         {/* Desktop table */}
         <section className="mt-8 hidden lg:block">
-          <div className="grid grid-cols-[180px_1.25fr_1fr_1fr] overflow-hidden rounded-xl border border-white/10">
+          <div className="grid grid-cols-[180px_1.25fr_1fr_1fr] overflow-hidden rounded-lg border border-white/10">
             {/* Header row */}
             <div className="border-b border-white/10 bg-white/[0.02] p-5">
               <p className="telemetry">side-by-side</p>
@@ -354,7 +353,7 @@ export default function Compare() {
         </section>
 
         {/* CTA */}
-        <section className="glass relative mt-10 overflow-hidden rounded-xl p-6 sm:p-10">
+        <section className="glass relative mt-10 overflow-hidden rounded-lg p-6 sm:p-10">
           <div className="pointer-events-none absolute -bottom-24 left-0 h-64 w-64 rounded-full bg-emerald-500/10 blur-3xl" />
           <h2 className="h-display max-w-2xl text-3xl sm:text-4xl">
             Not sure how much signal you are losing?

@@ -6,6 +6,7 @@ import { useConfigPageMeta } from '../lib/meta';
 import { useServiceLines } from '../lib/siteConfig';
 import { displayPrice } from '../data/services';
 import { useHireModal } from '../components/HireModal';
+import PackageCard from '../components/PackageCard';
 
 export default function Pricing() {
   const lines = useServiceLines();
@@ -43,27 +44,16 @@ export default function Pricing() {
             </div>
             <div className="mt-6 grid gap-6 lg:grid-cols-3">
               {line.packages.map((pkg) => (
-                <div key={pkg.id} className="glass card-hover flex flex-col rounded-lg p-6">
-                  <h3 className="font-bold text-slate-50">{pkg.name}</h3>
-                  <p className="mt-2 font-mono text-3xl font-black text-slate-50">{displayPrice(pkg)}</p>
-                  <p className="mt-2 text-sm leading-relaxed text-slate-400">{pkg.blurb}</p>
-                  <ul className="mt-4 flex-1 space-y-2">
-                    {pkg.features.slice(0, 3).map((f) => (
-                      <li key={f} className="flex gap-2 text-sm text-slate-300">
-                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
-                        {f}
-                      </li>
-                    ))}
-                  </ul>
-                  <button
-                    type="button"
-                    onClick={() => openHireModal({ packageId: pkg.id })}
-                    className="mt-6 inline-flex items-center justify-center gap-1.5 rounded-md bg-cyan-400 px-4 py-2.5 text-sm font-bold text-slate-950 transition-colors hover:bg-cyan-300"
-                  >
-                    Start with {pkg.name}
-                    <ArrowRight className="h-4 w-4" />
-                  </button>
-                </div>
+                <PackageCard
+                  key={pkg.id}
+                  name={pkg.name}
+                  blurb={pkg.blurb}
+                  price={displayPrice(pkg)}
+                  features={pkg.features}
+                  featureLimit={3}
+                  ctaLabel={`Start with ${pkg.name}`}
+                  onStart={() => openHireModal({ packageId: pkg.id })}
+                />
               ))}
             </div>
           </section>

@@ -103,7 +103,7 @@ export default function Footer() {
             </p>
             <p>
               <span className="text-slate-400">edge&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
-              <span className="text-cyan-300">edge</span> dispatch design
+              <span className="text-slate-300">edge dispatch design</span>
             </p>
           </div>
           <Link
@@ -119,7 +119,7 @@ export default function Footer() {
       <div className="border-t border-slate-800/60">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 py-6 sm:flex-row sm:px-6">
           <p className="text-xs text-slate-400">© 2026 SyncOps Studio. All rights reserved.</p>
-          <p className="font-mono text-[11px] tracking-[0.18em] text-slate-600">
+          <p className="font-mono text-[11px] tracking-[0.18em] text-slate-400">
             BUILT FOR SIGNAL FIDELITY
           </p>
         </div>

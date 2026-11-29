@@ -7,7 +7,7 @@ import { TOOLS_UPDATED_LABEL } from '../data/tools';
 export default function ToolCta({ servicePath, serviceLabel }: { servicePath: string; serviceLabel: string }) {
   return (
     <div className="mt-14">
-      <div className="glass flex flex-col items-start justify-between gap-4 rounded-xl p-6 sm:flex-row sm:items-center">
+      <div className="glass flex flex-col items-start justify-between gap-4 rounded-lg p-6 sm:flex-row sm:items-center">
         <div>
           <h2 className="h-display text-lg">Rather have this handled for you?</h2>
           <p className="mt-1 max-w-xl text-sm text-slate-400">

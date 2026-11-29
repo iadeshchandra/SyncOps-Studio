@@ -20,12 +20,12 @@ export default function Landing() {
       <main>
         <Hero />
 
-        <section className="border-t border-slate-800/60 bg-slate-900/20">
-          <TrackingAuditor />
-        </section>
-
         <section className="border-t border-slate-800/60">
           <CaseStudies />
+        </section>
+
+        <section className="border-t border-slate-800/60 bg-slate-900/20">
+          <TrackingAuditor />
         </section>
 
         

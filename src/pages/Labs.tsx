@@ -71,7 +71,7 @@ function MasterclassCard({ mc }: { mc: (typeof MASTERCLASSES)[number] }) {
   const [playing, setPlaying] = useState(false);
 
   return (
-    <article className="glass card-hover flex flex-col rounded-xl p-5">
+    <article className="glass card-hover flex flex-col rounded-lg p-5">
       <div className="flex items-start gap-4">
         <button
           type="button"
@@ -125,9 +125,9 @@ export default function Labs() {
     <div className="min-h-screen bg-slate-950">
       <Header />
 
-      <main className="mx-auto max-w-7xl px-4 pb-20 pt-10 sm:px-6">
+      <main className="mx-auto max-w-7xl px-4 pb-20 pt-12 sm:px-6">
         {/* Hero */}
-        <section className="relative overflow-hidden rounded-xl border border-slate-800/80 bg-slate-900/40 px-6 py-10 backdrop-blur-xl sm:px-10 sm:py-14">
+        <section className="relative overflow-hidden rounded-lg border border-slate-800/80 bg-slate-900/40 px-6 py-10 backdrop-blur-xl sm:px-10 sm:py-14">
           <div className="pointer-events-none absolute -top-32 left-1/3 h-72 w-72 rounded-full bg-indigo-500/10 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-32 right-1/4 h-72 w-72 rounded-full bg-cyan-400/10 blur-3xl" />
           <div className="relative">

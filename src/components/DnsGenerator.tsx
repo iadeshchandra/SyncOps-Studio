@@ -58,7 +58,7 @@ export default function DnsGenerator() {
   const digCmd = host ? `dig CNAME ${host} +short` : 'dig CNAME sgtm.yourstore.com +short';
 
   return (
-    <div className="glass flex h-full flex-col overflow-hidden rounded-xl">
+    <div className="glass flex h-full flex-col overflow-hidden rounded-lg">
       <div className="flex items-center gap-3 border-b border-slate-800/70 px-5 py-4">
         <Globe className="h-5 w-5 text-cyan-400" />
         <div>

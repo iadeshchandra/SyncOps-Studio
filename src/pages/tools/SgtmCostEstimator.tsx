@@ -95,7 +95,7 @@ export default function SgtmCostEstimator() {
                 }}
                 className={
                   mode === key
-                    ? 'rounded-md bg-emerald-500 px-4 py-2.5 text-sm font-bold text-slate-950'
+                    ? 'rounded-md border border-emerald-400/70 bg-emerald-500/15 px-4 py-2.5 text-sm font-bold text-emerald-200'
                     : 'rounded-md border border-slate-700 bg-slate-900/60 px-4 py-2.5 text-sm font-semibold text-slate-200 transition-colors hover:border-slate-500'
                 }
               >

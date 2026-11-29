@@ -1,5 +1,5 @@
 import { Link, Navigate, useParams } from 'react-router-dom';
-import { ArrowRight, ArrowUpRight, Check, Satellite, Radar, AppWindow, Bot } from 'lucide-react';
+import { ArrowUpRight, Satellite, Radar, AppWindow, Bot } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
@@ -7,6 +7,7 @@ import { usePageMeta } from '../lib/meta';
 import { useServiceLines } from '../lib/siteConfig';
 import { displayPrice } from '../data/services';
 import { useHireModal } from '../components/HireModal';
+import PackageCard from '../components/PackageCard';
 
 const ICONS: Record<string, LucideIcon> = { Satellite, Radar, AppWindow, Bot };
 
@@ -31,7 +32,7 @@ export default function ServiceDetail() {
       <main className="mx-auto max-w-7xl px-4 pb-20 pt-12 sm:px-6">
         <p className="eyebrow">services / {line.id}</p>
         <div className="mt-3 flex items-start gap-4">
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-slate-700/80 bg-slate-950">
+          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border border-slate-700/80 bg-slate-950">
             <Icon className="h-7 w-7 text-cyan-300" />
           </div>
           <div>
@@ -69,27 +70,15 @@ export default function ServiceDetail() {
         </p>
         <div className="mt-8 grid gap-6 lg:grid-cols-3">
           {line.packages.map((pkg) => (
-            <div key={pkg.id} className="glass card-hover flex flex-col rounded-lg p-6">
-              <h3 className="font-bold text-slate-50">{pkg.name}</h3>
-              <p className="mt-2 font-mono text-3xl font-black text-slate-50">{displayPrice(pkg)}</p>
-              <p className="mt-2 text-sm leading-relaxed text-slate-400">{pkg.blurb}</p>
-              <ul className="mt-5 flex-1 space-y-2.5">
-                {pkg.features.map((f) => (
-                  <li key={f} className="flex gap-2 text-sm leading-relaxed text-slate-300">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
-                    <span>{f}</span>
-                  </li>
-                ))}
-              </ul>
-              <button
-                type="button"
-                onClick={() => openHireModal({ packageId: pkg.id })}
-                className="mt-6 inline-flex items-center justify-center gap-1.5 rounded-md bg-cyan-400 px-4 py-2.5 text-sm font-bold text-slate-950 transition-colors hover:bg-cyan-300"
-              >
-                Start with {pkg.name}
-                <ArrowRight className="h-4 w-4" />
-              </button>
-            </div>
+            <PackageCard
+              key={pkg.id}
+              name={pkg.name}
+              blurb={pkg.blurb}
+              price={displayPrice(pkg)}
+              features={pkg.features}
+              ctaLabel={`Start with ${pkg.name}`}
+              onStart={() => openHireModal({ packageId: pkg.id })}
+            />
           ))}
         </div>
 
