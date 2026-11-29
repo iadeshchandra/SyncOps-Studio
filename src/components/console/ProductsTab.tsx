@@ -385,7 +385,7 @@ export default function ProductsTab() {
                   className={cx(
                     'w-full rounded-md border p-3 text-left transition-colors',
                     selected
-                      ? 'border-cyan-500/40 bg-cyan-500/10'
+                      ? 'border-emerald-500/40 bg-emerald-500/10'
                       : 'border-slate-800/80 bg-slate-950/60 hover:border-slate-700',
                   )}
                 >

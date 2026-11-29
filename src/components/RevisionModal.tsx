@@ -97,7 +97,7 @@ export default function RevisionModal({ open, onClose, onSubmit }: Props) {
       aria-label="Request scope revision"
     >
       <div
-        className="glass-strong w-full max-w-lg rounded-xl p-6 shadow-2xl"
+        className="glass-strong w-full max-w-lg rounded-lg p-6 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between">

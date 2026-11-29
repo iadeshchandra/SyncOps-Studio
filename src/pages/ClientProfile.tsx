@@ -122,7 +122,7 @@ export default function ClientProfilePage() {
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-950">
-        <Loader2 className="h-8 w-8 animate-spin text-cyan-400" />
+        <Loader2 className="h-8 w-8 animate-spin text-emerald-400" />
       </div>
     );
   }
@@ -248,7 +248,7 @@ export default function ClientProfilePage() {
   return (
     <div className="min-h-screen bg-slate-950">
       <div className="mx-auto max-w-3xl px-4 py-6 sm:px-6">
-        <header className="glass flex flex-wrap items-center gap-3 rounded-xl px-4 py-3.5 sm:px-5">
+        <header className="glass flex flex-wrap items-center gap-3 rounded-lg px-4 py-3.5 sm:px-5">
           <Link to="/client/dashboard" className="flex items-center gap-2.5" aria-label="Back to my account">
             <span className="flex h-8 w-8 items-center justify-center rounded-md bg-emerald-500/15 text-emerald-400">
               <Terminal className="h-4 w-4" />
@@ -279,7 +279,7 @@ export default function ClientProfilePage() {
           </p>
         </div>
 
-        <form onSubmit={submitProfile} className="glass mt-6 space-y-5 rounded-xl p-5 sm:p-6">
+        <form onSubmit={submitProfile} className="glass mt-6 space-y-5 rounded-lg p-5 sm:p-6">
           <div>
             <label htmlFor="pf-name" className="label-dark">Full name</label>
             <input id="pf-name" className="input-dark" value={fullName} onChange={(e) => setFullName(e.target.value)} autoComplete="name" />
@@ -409,7 +409,7 @@ export default function ClientProfilePage() {
         </form>
 
         {/* Sign-in & security */}
-        <section className="glass mt-6 rounded-xl p-5 sm:p-6">
+        <section className="glass mt-6 rounded-lg p-5 sm:p-6">
           <h2 className="flex items-center gap-2 text-base font-bold text-slate-100">
             <ShieldCheck className="h-4 w-4 text-emerald-400" /> Sign-in &amp; security
           </h2>
@@ -506,7 +506,7 @@ export default function ClientProfilePage() {
         </section>
 
         {/* Delete account */}
-        <section className="mt-6 rounded-xl border border-rose-900/60 bg-rose-950/20 p-5 sm:p-6">
+        <section className="mt-6 rounded-lg border border-rose-900/60 bg-rose-950/20 p-5 sm:p-6">
           <h2 className="flex items-center gap-2 text-base font-bold text-rose-200">
             <Trash2 className="h-4 w-4" /> Delete account
           </h2>

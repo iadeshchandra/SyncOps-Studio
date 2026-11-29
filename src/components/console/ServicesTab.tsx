@@ -324,7 +324,7 @@ export default function ServicesTab() {
             className={cx(
               'telemetry rounded px-1.5 py-0.5',
               overridden
-                ? 'bg-cyan-500/15 text-cyan-300'
+                ? 'bg-emerald-500/15 text-emerald-300'
                 : 'bg-slate-500/15 text-slate-400',
             )}
           >

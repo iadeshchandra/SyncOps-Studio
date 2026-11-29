@@ -86,7 +86,7 @@ export default function ArchitectChat({
   };
 
   return (
-    <div className={cx('glass flex flex-col overflow-hidden rounded-xl', heightClass)}>
+    <div className={cx('glass flex flex-col overflow-hidden rounded-lg', heightClass)}>
       {/* channel header */}
       <div className="flex items-center justify-between border-b border-slate-800/80 px-5 py-3.5">
         <div className="flex items-center gap-2">

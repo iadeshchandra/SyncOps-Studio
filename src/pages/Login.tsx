@@ -98,7 +98,7 @@ export default function Login() {
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-950">
-        <Loader2 className="h-8 w-8 animate-spin text-cyan-400" />
+        <Loader2 className="h-8 w-8 animate-spin text-emerald-400" />
       </div>
     );
   }
@@ -297,7 +297,7 @@ export default function Login() {
                 <button
                   type="button"
                   onClick={forgot}
-                  className="text-xs font-semibold text-cyan-300 underline-offset-2 hover:underline"
+                  className="text-xs font-semibold text-emerald-300 underline-offset-2 hover:underline"
                 >
                   Forgot password?
                 </button>

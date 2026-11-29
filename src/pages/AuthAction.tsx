@@ -122,10 +122,10 @@ export default function AuthAction() {
           <p className="h-display text-lg">SyncOps Studio</p>
         </div>
 
-        <div className="glass rounded-xl p-6">
+        <div className="glass rounded-lg p-6">
           {phase.kind === 'working' && (
             <div className="flex items-center gap-3 text-slate-300">
-              <Loader2 className="h-5 w-5 animate-spin text-cyan-400" />
+              <Loader2 className="h-5 w-5 animate-spin text-emerald-400" />
               <p className="text-sm">Checking your link…</p>
             </div>
           )}

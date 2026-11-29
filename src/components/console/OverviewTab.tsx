@@ -26,7 +26,7 @@ function Kpi({
   tone: string;
 }) {
   return (
-    <div className="glass card-hover rounded-xl p-5">
+    <div className="glass card-hover rounded-lg p-5">
       <div className="flex items-center gap-3">
         <span className={`rounded-md border p-2 ${tone}`}>
           <Icon className="h-4 w-4" />
@@ -90,7 +90,7 @@ function ClientErrorsCard() {
   }, []);
 
   return (
-    <div className="glass rounded-xl p-5">
+    <div className="glass rounded-lg p-5">
       <div className="flex items-center gap-3">
         <span className="rounded-md border border-rose-700/60 bg-rose-950/40 p-2 text-rose-300">
           <TriangleAlert className="h-4 w-4" />
@@ -157,14 +157,14 @@ export default function OverviewTab() {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-24">
-        <Loader2 className="h-8 w-8 animate-spin text-cyan-400" />
+        <Loader2 className="h-8 w-8 animate-spin text-emerald-400" />
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="glass rounded-xl border-rose-800/60 p-6 text-sm text-rose-300">
+      <div className="glass rounded-lg border-rose-800/60 p-6 text-sm text-rose-300">
         Could not load orders: {error}
       </div>
     );
@@ -186,7 +186,7 @@ export default function OverviewTab() {
         <h2 className="h-display mt-1 text-2xl">Studio at a glance</h2>
       </div>
 
-      <div className="glass rounded-xl p-5">
+      <div className="glass rounded-lg p-5">
         <div className="flex items-center gap-3">
           <span className="rounded-md border border-amber-700/60 bg-amber-950/40 p-2 text-amber-300">
             <BellRing className="h-4 w-4" />
@@ -248,7 +248,7 @@ export default function OverviewTab() {
       </div>
 
       {stale.length > 0 && (
-        <div className="glass rounded-xl border-amber-800/60 p-5">
+        <div className="glass rounded-lg border-amber-800/60 p-5">
           <div className="flex items-center gap-2">
             <TriangleAlert className="h-4 w-4 text-amber-400" />
             <p className="eyebrow !text-amber-400/90">attention_queue</p>
@@ -269,7 +269,7 @@ export default function OverviewTab() {
         </div>
       )}
 
-      <div className="glass rounded-xl p-5">
+      <div className="glass rounded-lg p-5">
         <p className="eyebrow">recent_orders</p>
         {orders.length === 0 ? (
           <p className="mt-3 text-sm text-slate-400">

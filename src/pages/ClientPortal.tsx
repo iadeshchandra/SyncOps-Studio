@@ -95,12 +95,12 @@ const REV_STATUS_TONE = {
 function Skeleton() {
   return (
     <div className="mx-auto max-w-7xl animate-pulse px-4 py-8 sm:px-6">
-      <div className="h-14 rounded-xl bg-slate-900/70" />
+      <div className="h-14 rounded-lg bg-slate-900/70" />
       <div className="mt-6 grid gap-6 lg:grid-cols-[380px_1fr]">
-        <div className="h-96 rounded-xl bg-slate-900/70" />
+        <div className="h-96 rounded-lg bg-slate-900/70" />
         <div className="space-y-6">
-          <div className="h-36 rounded-xl bg-slate-900/70" />
-          <div className="h-64 rounded-xl bg-slate-900/70" />
+          <div className="h-36 rounded-lg bg-slate-900/70" />
+          <div className="h-64 rounded-lg bg-slate-900/70" />
         </div>
       </div>
     </div>
@@ -410,8 +410,8 @@ export default function ClientPortal() {
   if (noProjects) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-950 px-4">
-        <div className="glass max-w-md rounded-xl p-8 text-center">
-          <Package className="mx-auto h-10 w-10 text-cyan-400" />
+        <div className="glass max-w-md rounded-lg p-8 text-center">
+          <Package className="mx-auto h-10 w-10 text-emerald-300" />
           <h2 className="h-display mt-4 text-xl">No projects yet</h2>
           <p className="mt-2 text-sm leading-relaxed text-slate-400">
             This account doesn&apos;t have a project with the studio yet. When you start one, its
@@ -434,7 +434,7 @@ export default function ClientPortal() {
   if (!order || orderError) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-950 px-4">
-        <div className="glass max-w-md rounded-xl p-8 text-center">
+        <div className="glass max-w-md rounded-lg p-8 text-center">
           <AlertTriangle className="mx-auto h-10 w-10 text-rose-400" />
           <h2 className="h-display mt-4 text-xl">We couldn&apos;t open this project</h2>
           <p className="mt-2 text-sm leading-relaxed text-slate-400">
@@ -477,7 +477,7 @@ export default function ClientPortal() {
         )}
 
         {/* top bar */}
-        <header className="glass flex flex-wrap items-center gap-3 rounded-xl px-4 py-3.5 sm:px-5">
+        <header className="glass flex flex-wrap items-center gap-3 rounded-lg px-4 py-3.5 sm:px-5">
           <Link to="/" className="flex items-center gap-2.5" aria-label="SyncOps Studio home">
             <span className="flex h-8 w-8 items-center justify-center rounded-md bg-emerald-500/15 text-emerald-400">
               <Terminal className="h-4 w-4" />
@@ -525,7 +525,7 @@ export default function ClientPortal() {
           <div className="space-y-6">
             <MilestoneTracker stageIndex={order.stageIndex} />
 
-            <div className="glass rounded-xl p-6">
+            <div className="glass rounded-lg p-6">
               <p className="eyebrow mb-1">project_meta</p>
               <h3 className="h-display text-lg">Project Details</h3>
               <dl className="mt-4 space-y-3.5">
@@ -538,7 +538,7 @@ export default function ClientPortal() {
                   </dd>
                 </div>
                 <div className="flex items-center gap-3">
-                  <Globe className="h-4 w-4 shrink-0 text-cyan-400" />
+                  <Globe className="h-4 w-4 shrink-0 text-emerald-400" />
                   <dt className="sr-only">Brand</dt>
                   <dd className="font-mono text-sm text-slate-200">{order.brandUrl}</dd>
                 </div>
@@ -641,7 +641,7 @@ export default function ClientPortal() {
                                     href={m.link}
                                     target="_blank"
                                     rel="noreferrer"
-                                    className="mt-2.5 inline-flex items-center gap-1.5 rounded-md bg-emerald-600 px-3.5 py-2 text-sm font-bold text-white transition-colors hover:bg-emerald-500"
+                                    className="btn-primary mt-2.5 gap-1.5"
                                   >
                                     Pay via {m.label} link <ExternalLink className="h-3.5 w-3.5" />
                                   </a>
@@ -812,7 +812,7 @@ export default function ClientPortal() {
             </div>
 
             {(order.activity ?? []).length > 0 && (
-              <div className="glass rounded-xl p-6">
+              <div className="glass rounded-lg p-6">
                 <p className="eyebrow mb-1 flex items-center gap-2">
                   <History className="h-3.5 w-3.5 text-cyan-400" /> order_activity
                 </p>
@@ -839,10 +839,10 @@ export default function ClientPortal() {
             <SlaTimer deadlineAt={order.deadlineAt} />
 
             {(order.status === 'intake' || checklistProgress(order).done < checklistProgress(order).total) && (
-              <div className="glass rounded-xl p-6">
+              <div className="glass rounded-lg p-6">
                 <p className="eyebrow mb-1">before_we_start</p>
                 <h3 className="h-display flex items-center gap-2 text-lg">
-                  <ListChecks className="h-5 w-5 text-cyan-300" /> Access & requirements
+                  <ListChecks className="h-5 w-5 text-emerald-300" /> Access & requirements
                 </h3>
                 <p className="mt-2 text-sm leading-relaxed text-slate-400">
                   Your project starts as soon as access is in and your payment is verified — without
@@ -943,7 +943,7 @@ export default function ClientPortal() {
             )}
 
             {order.status === 'completed' && reviewLoaded && (
-              <div className="glass rounded-xl p-6">
+              <div className="glass rounded-lg p-6">
                 <p className="eyebrow mb-1">project_complete</p>
                 <h3 className="h-display text-lg">
                   {review ? 'Thank you for your review' : 'How was the studio’s work?'}
@@ -1040,7 +1040,7 @@ export default function ClientPortal() {
                   Genuinely urgent — an ad account down, a launch today? Email{' '}
                   <a
                     href={`mailto:iadeshchandra@gmail.com?subject=${encodeURIComponent(`Urgent — ${order.ref}`)}`}
-                    className="font-semibold text-cyan-300 underline decoration-cyan-800 underline-offset-2"
+                    className="font-semibold text-emerald-300 underline decoration-emerald-800 underline-offset-2"
                   >
                     iadeshchandra@gmail.com
                   </a>{' '}
@@ -1051,7 +1051,7 @@ export default function ClientPortal() {
             )}
 
             {tab === 'deliveries' && (
-              <div className="glass rounded-xl p-6">
+              <div className="glass rounded-lg p-6">
                 <p className="eyebrow mb-1">deliveries</p>
                 <h3 className="h-display text-lg">Deliveries</h3>
                 <p className="mt-1.5 text-sm text-slate-400">
@@ -1067,7 +1067,7 @@ export default function ClientPortal() {
                 <div className="mt-5 space-y-3">
                   {delivLoading && (
                     <div className="flex items-center justify-center py-8">
-                      <Loader2 className="h-6 w-6 animate-spin text-cyan-400" />
+                      <Loader2 className="h-6 w-6 animate-spin text-emerald-400" />
                     </div>
                   )}
                   {!delivLoading && deliveries.length === 0 && (
@@ -1089,7 +1089,7 @@ export default function ClientPortal() {
                       {d.links.length > 0 && (
                         <div className="mt-2.5 space-y-1.5">
                           {d.links.map((l) => (
-                            <a key={l} href={l} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-sm text-cyan-300 underline-offset-4 hover:underline">
+                            <a key={l} href={l} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-sm text-emerald-300 underline-offset-4 hover:underline">
                               <ExternalLink className="h-3.5 w-3.5 shrink-0" /> <span className="break-all">{l}</span>
                             </a>
                           ))}
@@ -1136,7 +1136,7 @@ export default function ClientPortal() {
 
             {tab === 'vault' && (
               <div className="space-y-6">
-                <div className="glass rounded-xl p-6">
+                <div className="glass rounded-lg p-6">
                   <OrderFiles orderId={order.id} by="client" />
                 </div>
                 <VaultPanel order={order} />
@@ -1144,7 +1144,7 @@ export default function ClientPortal() {
             )}
 
             {tab === 'revisions' && (
-              <div className="glass rounded-xl p-6">
+              <div className="glass rounded-lg p-6">
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="eyebrow mb-1">scope_revisions</p>
@@ -1159,7 +1159,7 @@ export default function ClientPortal() {
                 <div className="mt-5 space-y-3">
                   {revLoading && (
                     <div className="flex items-center justify-center py-8">
-                      <Loader2 className="h-6 w-6 animate-spin text-cyan-400" />
+                      <Loader2 className="h-6 w-6 animate-spin text-emerald-400" />
                     </div>
                   )}
                   {!revLoading && revisions.length === 0 && (

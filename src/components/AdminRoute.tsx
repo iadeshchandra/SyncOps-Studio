@@ -22,7 +22,7 @@ export function AdminRoute({ children }: { children: ReactNode }) {
   if (authLoading || adminLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-950">
-        <Loader2 className="h-8 w-8 animate-spin text-cyan-400" />
+        <Loader2 className="h-8 w-8 animate-spin text-emerald-400" />
       </div>
     );
   }
@@ -113,7 +113,7 @@ function OwnerGate() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-950 px-4">
       <div className="glass w-full max-w-md rounded-lg p-8">
-        <Lock className="mx-auto h-10 w-10 text-cyan-400" />
+        <Lock className="mx-auto h-10 w-10 text-emerald-300" />
         <p className="eyebrow mt-4 text-center">owner_access</p>
         <h1 className="h-display mt-2 text-center text-xl">Studio Console</h1>
         <p className="mt-3 text-center text-sm leading-relaxed text-slate-400">
@@ -128,7 +128,7 @@ function OwnerGate() {
             placeholder="Email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-slate-100 placeholder:text-slate-400 focus:border-cyan-400 focus:outline-none"
+            className="w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-slate-100 placeholder:text-slate-400 focus:border-emerald-400 focus:outline-none"
           />
           <input
             type="password"
@@ -137,7 +137,7 @@ function OwnerGate() {
             placeholder="Password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-slate-100 placeholder:text-slate-400 focus:border-cyan-400 focus:outline-none"
+            className="w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-slate-100 placeholder:text-slate-400 focus:border-emerald-400 focus:outline-none"
           />
           {error && <p className="text-sm text-rose-400">{error}</p>}
           {notice && <p className="text-sm text-emerald-400">{notice}</p>}

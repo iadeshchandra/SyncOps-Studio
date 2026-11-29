@@ -48,7 +48,7 @@ export default function ProjectsTab() {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-24">
-        <Loader2 className="h-8 w-8 animate-spin text-cyan-400" />
+        <Loader2 className="h-8 w-8 animate-spin text-emerald-400" />
       </div>
     );
   }
@@ -64,11 +64,11 @@ export default function ProjectsTab() {
       </div>
 
       {error && (
-        <div className="glass rounded-xl border-rose-800/60 p-4 text-sm text-rose-300">{error}</div>
+        <div className="glass rounded-lg border-rose-800/60 p-4 text-sm text-rose-300">{error}</div>
       )}
 
       {orders.length === 0 ? (
-        <div className="glass flex flex-col items-center rounded-xl px-6 py-16 text-center">
+        <div className="glass flex flex-col items-center rounded-lg px-6 py-16 text-center">
           <Inbox className="h-10 w-10 text-slate-600" />
           <p className="h-display mt-4 text-lg">No active projects</p>
           <p className="mt-2 max-w-sm text-sm text-slate-400">
@@ -78,7 +78,7 @@ export default function ProjectsTab() {
       ) : (
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
           {orders.map((o) => (
-            <div key={o.id} className="glass flex flex-col gap-4 rounded-xl p-5">
+            <div key={o.id} className="glass flex flex-col gap-4 rounded-lg p-5">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <h3 className="h-display truncate text-lg">{o.clientName}</h3>

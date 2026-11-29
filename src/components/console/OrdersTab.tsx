@@ -495,7 +495,7 @@ export default function OrdersTab() {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-24">
-        <Loader2 className="h-8 w-8 animate-spin text-cyan-400" />
+        <Loader2 className="h-8 w-8 animate-spin text-emerald-400" />
       </div>
     );
   }
@@ -533,10 +533,10 @@ export default function OrdersTab() {
       </div>
 
       {error && (
-        <div className="glass rounded-xl border-rose-800/60 p-4 text-sm text-rose-300">{error}</div>
+        <div className="glass rounded-lg border-rose-800/60 p-4 text-sm text-rose-300">{error}</div>
       )}
       {notice && (
-        <div className="glass rounded-xl border-amber-800/60 p-4 text-sm text-amber-300">
+        <div className="glass rounded-lg border-amber-800/60 p-4 text-sm text-amber-300">
           {notice}
         </div>
       )}
@@ -585,7 +585,7 @@ export default function OrdersTab() {
             key={o.id}
             type="button"
             onClick={() => setSelected(o)}
-            className="glass rounded-xl p-4 text-left transition-colors hover:bg-slate-800/30"
+            className="glass rounded-lg p-4 text-left transition-colors hover:bg-slate-800/30"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
@@ -614,7 +614,7 @@ export default function OrdersTab() {
           </button>
         ))}
         {visibleOrders.length === 0 && (
-          <div className="glass rounded-xl px-4 py-10 text-center text-sm text-slate-400">
+          <div className="glass rounded-lg px-4 py-10 text-center text-sm text-slate-400">
             {orders.length === 0
               ? 'No orders yet. New Hire Modal intakes will appear here.'
               : 'No orders match this search or filter.'}
@@ -622,7 +622,7 @@ export default function OrdersTab() {
         )}
       </div>
 
-      <div className="glass hidden overflow-x-auto rounded-xl md:block">
+      <div className="glass hidden overflow-x-auto rounded-lg md:block">
         <table className="w-full min-w-[860px] text-left text-sm">
           <thead>
             <tr className="border-b border-slate-800/80">
@@ -686,7 +686,7 @@ export default function OrdersTab() {
           onClick={() => !nBusy && setShowNew(false)}
         >
           <div
-            className="glass-strong w-full max-w-lg rounded-xl p-6"
+            className="glass-strong w-full max-w-lg rounded-lg p-6"
             onClick={(e) => e.stopPropagation()}
           >
             <p className="eyebrow">new_order</p>
@@ -763,7 +763,7 @@ export default function OrdersTab() {
           onClick={() => !saving && setSelected(null)}
         >
           <div
-            className="glass-strong max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-xl p-6"
+            className="glass-strong max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-lg p-6"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-4">

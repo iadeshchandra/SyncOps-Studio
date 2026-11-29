@@ -39,7 +39,7 @@ function VerifyEmailBanner() {
   const [busy, setBusy] = useState(false);
   if (!user || user.emailVerified !== false) return null;
   return (
-    <div className="mb-6 flex flex-wrap items-center gap-3 rounded-xl border border-amber-700/50 bg-amber-950/30 px-4 py-3">
+    <div className="mb-6 flex flex-wrap items-center gap-3 rounded-lg border border-amber-700/50 bg-amber-950/30 px-4 py-3">
       <ShieldAlert className="h-5 w-5 shrink-0 text-amber-400" />
       <p className="min-w-0 flex-1 text-sm text-amber-100">
         <span className="font-bold">Verify your email to unlock your projects.</span>{' '}
@@ -136,7 +136,7 @@ export default function ClientDashboard() {
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-950">
-        <Loader2 className="h-8 w-8 animate-spin text-cyan-400" />
+        <Loader2 className="h-8 w-8 animate-spin text-emerald-400" />
       </div>
     );
   }
@@ -148,7 +148,7 @@ export default function ClientDashboard() {
     <div className="min-h-screen bg-slate-950">
       <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
         <VerifyEmailBanner />
-        <header className="glass flex flex-wrap items-center gap-3 rounded-xl px-4 py-3.5 sm:px-5">
+        <header className="glass flex flex-wrap items-center gap-3 rounded-lg px-4 py-3.5 sm:px-5">
           <Link to="/" className="flex items-center gap-2.5" aria-label="SyncOps Studio home">
             <span className="flex h-8 w-8 items-center justify-center rounded-md bg-emerald-500/15 text-emerald-400">
               <Terminal className="h-4 w-4" />
@@ -187,7 +187,7 @@ export default function ClientDashboard() {
             const needsPhoneForIntake =
               !profile?.phone && rows.some((r) => r.order.status === 'intake');
             return (
-              <div className="glass mt-6 rounded-xl p-5">
+              <div className="glass mt-6 rounded-lg p-5">
                 <p className="font-semibold text-slate-100">
                   Complete your profile — {prog.done} of {prog.total} done
                 </p>
@@ -205,7 +205,7 @@ export default function ClientDashboard() {
                     <Link
                       key={g.id}
                       to="/client/profile"
-                      className="rounded-md border border-slate-700 bg-slate-900/60 px-3 py-1.5 text-xs font-semibold text-slate-200 transition-colors hover:border-cyan-600"
+                      className="rounded-md border border-slate-700 bg-slate-900/60 px-3 py-1.5 text-xs font-semibold text-slate-200 transition-colors hover:border-emerald-600"
                     >
                       Add: {g.label}
                     </Link>
@@ -216,21 +216,21 @@ export default function ClientDashboard() {
           })()}
 
         {failed && user?.emailVerified === false ? (
-          <div className="glass mt-6 rounded-xl p-5 text-sm text-slate-300">
+          <div className="glass mt-6 rounded-lg p-5 text-sm text-slate-300">
             Your projects unlock here as soon as your email is verified — one click on the
             link we sent you (the banner above can resend it). This pause is deliberate: it
             keeps anyone who registers with your address from ever seeing your projects.
           </div>
         ) : failed ? (
-          <div className="glass mt-6 rounded-xl border-rose-800/60 p-5 text-sm text-rose-300">
+          <div className="glass mt-6 rounded-lg border-rose-800/60 p-5 text-sm text-rose-300">
             We couldn&apos;t load your projects just now. Please refresh, or email the studio at
             iadeshchandra@gmail.com.
           </div>
         ) : null}
 
         {!failed && rows.length === 0 && (
-          <div className="glass mt-6 rounded-xl p-8 text-center">
-            <Package className="mx-auto h-10 w-10 text-cyan-400" />
+          <div className="glass mt-6 rounded-lg p-8 text-center">
+            <Package className="mx-auto h-10 w-10 text-emerald-300" />
             <h2 className="h-display mt-4 text-xl">No projects yet</h2>
             <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-slate-400">
               This account doesn&apos;t have a project with the studio yet. When you start one, it
@@ -243,7 +243,7 @@ export default function ClientDashboard() {
         )}
 
         {awaitingReview.length > 0 && (
-          <div className="mt-6 rounded-xl border border-amber-700/50 bg-amber-950/30 p-5">
+          <div className="mt-6 rounded-lg border border-amber-700/50 bg-amber-950/30 p-5">
             <p className="flex items-center gap-2 font-semibold text-amber-200">
               <PackageCheck className="h-5 w-5" /> A delivery is waiting for your review
             </p>
@@ -277,7 +277,7 @@ export default function ClientDashboard() {
                 <Link
                   key={r.order.id}
                   to={`/client/portal/${r.order.id}`}
-                  className="glass card-hover rounded-xl p-5"
+                  className="glass card-hover rounded-lg p-5"
                 >
                   <div className="flex flex-wrap items-center gap-2">
                     <span
@@ -337,7 +337,7 @@ export default function ClientDashboard() {
                 <Link
                   key={r.order.id}
                   to={`/client/portal/${r.order.id}?tab=chat`}
-                  className="glass flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl px-4 py-3 transition-colors hover:border-slate-600"
+                  className="glass flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-4 py-3 transition-colors hover:border-slate-600"
                 >
                   <span className="font-semibold text-slate-100">
                     {r.order.packageName || r.order.packageId}
@@ -360,7 +360,7 @@ export default function ClientDashboard() {
           </>
         )}
 
-        <div className="glass mt-8 flex flex-wrap items-center gap-3 rounded-xl p-5">
+        <div className="glass mt-8 flex flex-wrap items-center gap-3 rounded-lg p-5">
           <div>
             <p className="font-semibold text-slate-100">{user?.email}</p>
             <p className="telemetry">your studio account — projects, messages and deliveries</p>
@@ -370,12 +370,12 @@ export default function ClientDashboard() {
           </Link>
         </div>
 
-        <div className="mt-4 rounded-xl border border-slate-800/80 bg-slate-900/40 px-5 py-4">
+        <div className="mt-4 rounded-lg border border-slate-800/80 bg-slate-900/40 px-5 py-4">
           <p className="text-sm font-semibold text-slate-200">Your data</p>
           <p className="mt-1 text-sm leading-relaxed text-slate-400">
             Your projects, messages, files and reviews belong to you. Ask for an export or for
             deletion at any time — deletion removes them within 30 days. The{' '}
-            <Link to="/terms" className="text-cyan-300 underline decoration-cyan-800 underline-offset-2">
+            <Link to="/terms" className="text-emerald-300 underline decoration-emerald-800 underline-offset-2">
               Terms &amp; Refunds
             </Link>{' '}
             spell out the details.

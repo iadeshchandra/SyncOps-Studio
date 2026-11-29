@@ -75,7 +75,7 @@ export default function ClientsTab() {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-24">
-        <Loader2 className="h-8 w-8 animate-spin text-cyan-400" />
+        <Loader2 className="h-8 w-8 animate-spin text-emerald-400" />
       </div>
     );
   }
@@ -91,7 +91,7 @@ export default function ClientsTab() {
       </div>
 
       {error && (
-        <div className="glass rounded-xl border-rose-800/60 p-4 text-sm text-rose-300">{error}</div>
+        <div className="glass rounded-lg border-rose-800/60 p-4 text-sm text-rose-300">{error}</div>
       )}
 
       <div className="grid gap-3 md:hidden">
@@ -100,7 +100,7 @@ export default function ClientsTab() {
             key={c.email}
             type="button"
             onClick={() => setSelected(c)}
-            className="glass rounded-xl p-4 text-left transition-colors hover:bg-slate-800/30"
+            className="glass rounded-lg p-4 text-left transition-colors hover:bg-slate-800/30"
           >
             <p className="truncate font-semibold text-slate-100">{c.name}</p>
             <p className="telemetry truncate">{c.email}</p>
@@ -120,13 +120,13 @@ export default function ClientsTab() {
           </button>
         ))}
         {clients.length === 0 && (
-          <div className="glass rounded-xl px-4 py-10 text-center text-sm text-slate-400">
+          <div className="glass rounded-lg px-4 py-10 text-center text-sm text-slate-400">
             No clients yet. Clients appear here automatically from their first order.
           </div>
         )}
       </div>
 
-      <div className="glass hidden overflow-x-auto rounded-xl md:block">
+      <div className="glass hidden overflow-x-auto rounded-lg md:block">
         <table className="w-full min-w-[760px] text-left text-sm">
           <thead>
             <tr className="border-b border-slate-800/80">
@@ -177,7 +177,7 @@ export default function ClientsTab() {
           onClick={() => setSelected(null)}
         >
           <div
-            className="glass-strong max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl p-6"
+            className="glass-strong max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-lg p-6"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-4">
