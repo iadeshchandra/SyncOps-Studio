@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { Terminal } from 'lucide-react';
+import { Terminal, Store, Server, Fingerprint } from 'lucide-react';
+import CountUp from './CountUp';
 import { demoHex } from '../lib/format';
 import { useSiteConfig } from '../lib/siteConfig';
 
@@ -186,7 +187,7 @@ export default function Hero() {
             <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2">
               {config.heroStats.map((s) => (
                 <div key={s.label}>
-                  <p className="font-mono text-xl font-bold text-slate-100">{s.value}</p>
+                  <p className="font-mono text-xl font-bold text-slate-100"><CountUp value={s.value} /></p>
                   <p className="telemetry">{s.label}</p>
                 </div>
               ))}
@@ -196,6 +197,57 @@ export default function Hero() {
         </div>
       </div>
 
+
+      <div className="relative border-t border-slate-800/60">
+        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <div className="flex items-center gap-3 rounded-lg border border-slate-800 bg-slate-900/60 px-4 py-3">
+              <span className="icon-chip h-9 w-9"><Store className="h-4 w-4" /></span>
+              <span>
+                <span className="block text-sm font-semibold text-slate-100">Your store</span>
+                <span className="block text-[11px] text-slate-400">a purchase happens</span>
+              </span>
+            </div>
+            <span className="relative hidden h-px w-12 bg-slate-700 sm:block" aria-hidden="true">
+              <span className="absolute -top-[3px] left-0 h-1.5 w-1.5 rounded-full bg-emerald-400 animate-flow" />
+            </span>
+            <div className="flex items-center gap-3 rounded-lg border border-slate-800 bg-slate-900/60 px-4 py-3">
+              <span className="icon-chip h-9 w-9"><Server className="h-4 w-4" /></span>
+              <span>
+                <span className="block text-sm font-semibold text-slate-100">Server container</span>
+                <span className="block text-[11px] text-slate-400">first-party · on your domain</span>
+              </span>
+            </div>
+            <span className="relative hidden h-px w-12 bg-slate-700 sm:block" aria-hidden="true">
+              <span className="absolute -top-[3px] left-0 h-1.5 w-1.5 rounded-full bg-emerald-400 animate-flow" style={{ animationDelay: '0.8s' }} />
+            </span>
+            <div className="flex items-center gap-3 rounded-lg border border-slate-800 bg-slate-900/60 px-4 py-3">
+              <span className="icon-chip h-9 w-9"><Fingerprint className="h-4 w-4" /></span>
+              <span>
+                <span className="block text-sm font-semibold text-slate-100">Dedup core</span>
+                <span className="block text-[11px] text-slate-400">event_id · SHA-256 identity</span>
+              </span>
+            </div>
+            <span className="relative hidden h-px w-12 bg-slate-700 sm:block" aria-hidden="true">
+              <span className="absolute -top-[3px] left-0 h-1.5 w-1.5 rounded-full bg-emerald-400 animate-flow" style={{ animationDelay: '1.6s' }} />
+            </span>
+            <div className="flex items-center gap-3 rounded-lg border border-emerald-400/30 bg-emerald-500/5 px-4 py-3">
+              <span className="flex gap-1.5">
+                <span className="rounded-md bg-slate-900 px-2 py-1 font-mono text-[10px] font-bold tracking-wide text-slate-200 ring-1 ring-slate-700">META</span>
+                <span className="rounded-md bg-slate-900 px-2 py-1 font-mono text-[10px] font-bold tracking-wide text-slate-200 ring-1 ring-slate-700">GOOGLE</span>
+                <span className="rounded-md bg-slate-900 px-2 py-1 font-mono text-[10px] font-bold tracking-wide text-slate-200 ring-1 ring-slate-700">TIKTOK</span>
+              </span>
+              <span>
+                <span className="block text-sm font-semibold text-slate-100">Every platform</span>
+                <span className="block text-[11px] text-slate-400">optimising on truth · EMQ 9.0+</span>
+              </span>
+            </div>
+          </div>
+          <p className="mt-5 text-center font-mono text-[10px] uppercase tracking-[0.24em] text-slate-400">
+            How a purchase travels — one event, matched to a real person
+          </p>
+        </div>
+      </div>
       <div className="relative border-y border-slate-800/80 bg-black/40">
         <div className="overflow-hidden py-3.5">
           <div className="flex w-max animate-ticker items-center gap-8 whitespace-nowrap">

@@ -4,7 +4,6 @@ import type { LucideIcon } from 'lucide-react';
 import { useServiceLines } from '../lib/siteConfig';
 import { displayPrice } from '../data/services';
 import { useHireModal } from './HireModal';
-import { cx } from '../lib/format';
 
 const ICONS: Record<string, LucideIcon> = {
   Satellite,
@@ -27,22 +26,11 @@ export default function ServicesSection() {
       </p>
 
       <div className="mt-12 grid gap-6 md:grid-cols-2 xl:grid-cols-4">
-        {serviceLines.map((line, i) => {
+        {serviceLines.map((line) => {
           const Icon = ICONS[line.icon] ?? Satellite;
-          const accents = [
-            'border-emerald-500/40 bg-emerald-950/50 text-emerald-300',
-            'border-cyan-500/40 bg-cyan-950/50 text-cyan-300',
-            'border-indigo-500/40 bg-indigo-950/50 text-indigo-300',
-            'border-amber-500/40 bg-amber-950/50 text-amber-300',
-          ];
           return (
             <div key={line.id} className="glass card-hover flex flex-col rounded-lg p-6 sm:p-8">
-              <span
-                className={cx(
-                  'inline-flex h-12 w-12 items-center justify-center rounded-lg border',
-                  accents[i % accents.length]
-                )}
-              >
+              <span className="icon-chip h-12 w-12">
                 <Icon className="h-6 w-6" />
               </span>
               <h3 className="h-display mt-5 text-xl">{line.name}</h3>

@@ -3,6 +3,7 @@ import { useConfigPageMeta } from '../lib/meta';
 import { Link } from 'react-router-dom';
 import { ArrowRight, NotebookPen } from 'lucide-react';
 import Header from '../components/Header';
+import ArticleCover from '../components/ArticleCover';
 import Footer from '../components/Footer';
 import { formatArticleDate, useArticles, type Article } from '../lib/articles';
 
@@ -13,9 +14,7 @@ function ArticleCard({ article }: { article: Article }) {
         className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-500/70 via-emerald-400/30 to-transparent"
         aria-hidden="true"
       />
-      {article.coverDataUrl && (
-        <img src={article.coverDataUrl} alt={article.title} className="mt-2 aspect-[16/9] w-full rounded-md object-cover" />
-      )}
+      <ArticleCover article={article} />
       <div className="flex items-center justify-between gap-3">
         <span className="telemetry text-emerald-400">{formatArticleDate(article.publishedAt)}</span>
         <span className="telemetry text-slate-600">FIELD NOTE</span>

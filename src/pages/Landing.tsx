@@ -8,6 +8,7 @@ import ServicesSection from '../components/ServicesSection';
 import PricingGrid from '../components/PricingGrid';
 import FaqSection from '../components/FaqSection';
 import WorkStrip from '../components/WorkStrip';
+import Reveal from '../components/Reveal';
 import Footer from '../components/Footer';
 import { useConfigPageMeta } from '../lib/meta';
 
@@ -21,11 +22,11 @@ export default function Landing() {
         <Hero />
 
         <section className="border-t border-slate-800/60">
-          <CaseStudies />
+          <Reveal><CaseStudies /></Reveal>
         </section>
 
         <section className="border-t border-slate-800/60 bg-slate-900/20">
-          <TrackingAuditor />
+          <Reveal><TrackingAuditor /></Reveal>
         </section>
 
         
@@ -36,28 +37,28 @@ export default function Landing() {
 
         <section className="border-t border-slate-800/60 bg-slate-900/20">
           <div id="services" className="scroll-mt-24">
-            <ServicesSection />
+            <Reveal><ServicesSection /></Reveal>
           </div>
         </section>
 
         <section className="border-t border-slate-800/60">
-          <PricingGrid />
+          <Reveal><PricingGrid /></Reveal>
         </section>
 
         <section className="border-t border-slate-800/60 bg-slate-900/20">
-          <ProtocolPipeline />
+          <Reveal><ProtocolPipeline /></Reveal>
         </section>
 
         <section className="border-t border-slate-800/60">
-          <RoasCalculator />
+          <Reveal><RoasCalculator /></Reveal>
         </section>
 
         <section className="border-t border-slate-800/60">
-          <FaqSection />
+          <Reveal><FaqSection /></Reveal>
         </section>
 
         <section className="border-t border-slate-800/60">
-          <WorkStrip />
+          <Reveal><WorkStrip /></Reveal>
         </section>
       </main>
       <Footer />

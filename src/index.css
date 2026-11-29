@@ -9,6 +9,7 @@
   --animate-pulse-dot: pulse-dot 2.2s ease-in-out infinite;
   --animate-scan: scan 8s linear infinite;
   --animate-float-slow: float-slow 9s ease-in-out infinite;
+  --animate-flow: flow 2.4s linear infinite;
 }
 
 @keyframes ticker {
@@ -26,6 +27,12 @@
 @keyframes scan {
   from { top: -12%; }
   to { top: 112%; }
+}
+@keyframes flow {
+  0% { transform: translateX(-2px); opacity: 0; }
+  18% { opacity: 1; }
+  82% { opacity: 1; }
+  100% { transform: translateX(44px); opacity: 0; }
 }
 @keyframes float-slow {
   0%, 100% { transform: translateY(0px); }
@@ -88,6 +95,12 @@ body {
 }
 
 /* ---- SyncOps shared primitives (use these everywhere) ---- */
+
+/* The one icon chip (Phase B, 2026-11-30): every feature/service icon sits
+   in this emerald chip — size is set where it is used (h-9/h-10/h-12). */
+.icon-chip {
+  @apply inline-flex items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-300 ring-1 ring-emerald-400/25;
+}
 .glass {
   @apply bg-slate-900/60 backdrop-blur-xl border border-slate-800/80;
 }

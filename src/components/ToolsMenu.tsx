@@ -39,7 +39,7 @@ function ToolRow({ tool, onNavigate }: { tool: ToolMeta; onNavigate?: () => void
   const Icon = iconFor(tool);
   const inner = (
     <>
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-800 bg-slate-900/70 text-slate-300">
+      <span className="icon-chip h-9 w-9 shrink-0">
         <Icon className="h-4 w-4" />
       </span>
       <span className="min-w-0">
@@ -79,7 +79,7 @@ function HeroCard({ tool, onNavigate }: { tool: ToolMeta; onNavigate?: () => voi
       className="group rounded-lg border border-emerald-400/25 bg-emerald-400/[0.06] p-4 transition-colors hover:border-emerald-400/50 hover:bg-emerald-400/[0.1]"
     >
       <span className="flex items-center justify-between">
-        <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-400/15 text-emerald-300">
+        <span className="icon-chip h-10 w-10">
           <Icon className="h-5 w-5" />
         </span>
         <ArrowRight className="h-4 w-4 text-emerald-300 opacity-0 transition-opacity group-hover:opacity-100" />

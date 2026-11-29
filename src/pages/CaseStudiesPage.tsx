@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import Header from '../components/Header';
+import ArticleCover from '../components/ArticleCover';
 import Footer from '../components/Footer';
 import { useConfigPageMeta } from '../lib/meta';
 import { formatArticleDate, useArticles } from '../lib/articles';
@@ -54,9 +55,7 @@ export default function CaseStudiesPage() {
                     className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-500/70 via-emerald-400/30 to-transparent"
                     aria-hidden="true"
                   />
-                  {a.coverDataUrl && (
-                    <img src={a.coverDataUrl} alt={a.title} className="mt-2 aspect-[16/9] w-full rounded-md object-cover" />
-                  )}
+                  <ArticleCover article={a} />
                   <div className="flex items-center justify-between gap-3">
                     <span className="telemetry text-emerald-400">{formatArticleDate(a.publishedAt)}</span>
                     <span className="telemetry text-slate-400">CASE STUDY</span>

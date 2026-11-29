@@ -132,6 +132,7 @@ export const ACCENT_STYLES: Record<ProductAccent, AccentStyles> = {
 export const DEFAULT_PRODUCTS: Product[] = [
   {
     id: 'sanatani-bandhan',
+    coverDataUrl: '/products/sanatani-bandhan.webp',
     name: 'Sanatani Bandhan',
     tagline: 'The operating system for Dharmic institutions',
     status: 'live',
