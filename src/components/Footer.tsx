@@ -83,29 +83,26 @@ export default function Footer() {
           <Link to="/client/login" className="block py-1 text-sm text-slate-400 transition-colors hover:text-slate-100">
             Client login
           </Link>
-          <Link to="/login" className="block py-1 text-sm text-slate-400 transition-colors hover:text-slate-100">
-            Studio login
-          </Link>
         </div>
 
         <div>
           <p className="eyebrow mb-4">Contact</p>
           <div className="space-y-2 font-mono text-xs text-slate-400">
             <p>
-              <span className="text-slate-600">email&nbsp;&nbsp;&nbsp;</span>
+              <span className="text-slate-400">email&nbsp;&nbsp;&nbsp;</span>
               <a href={`mailto:${config.contactEmail}`} className="transition-colors hover:text-slate-100">
                 {config.contactEmail}
               </a>
             </p>
             <p>
-              <span className="text-slate-600">response&nbsp;</span>{config.responseSla}
+              <span className="text-slate-400">response&nbsp;</span>{config.responseSla}
             </p>
             <p>
-              <span className="text-slate-600">uptime&nbsp;&nbsp;&nbsp;</span>
+              <span className="text-slate-400">uptime&nbsp;&nbsp;&nbsp;</span>
               <span className="text-emerald-400">99.99% target</span>
             </p>
             <p>
-              <span className="text-slate-600">edge&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+              <span className="text-slate-400">edge&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
               <span className="text-cyan-300">edge</span> dispatch design
             </p>
           </div>

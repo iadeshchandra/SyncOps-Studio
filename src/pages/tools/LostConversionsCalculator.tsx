@@ -136,7 +136,7 @@ export default function LostConversionsCalculator() {
                 <option key={p.id} value={p.id}>{p.label}</option>
               ))}
             </select>
-            <p className="mt-2 text-xs leading-relaxed text-slate-500">{preset.note}</p>
+            <p className="mt-2 text-xs leading-relaxed text-slate-400">{preset.note}</p>
 
             <label htmlFor="lc-orders" className="label-dark mt-5 block">Orders per month</label>
             <input
@@ -165,7 +165,7 @@ export default function LostConversionsCalculator() {
               className="w-full accent-cyan-400"
               onChange={(e) => { markStarted(); setMissedPct(Number(e.target.value)); }}
             />
-            <p className="mt-1 flex justify-between text-xs text-slate-500">
+            <p className="mt-1 flex justify-between text-xs text-slate-400">
               <span>5% — light loss</span><span>40% — Safari-heavy store</span>
             </p>
           </div>

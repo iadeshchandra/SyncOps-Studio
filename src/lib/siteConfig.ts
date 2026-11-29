@@ -97,7 +97,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   heroTitle: 'Reclaim the 30% of ad signal Safari, iOS and ad blockers steal.',
   heroHighlight: '30%',
   heroSubtitle:
-    'SyncOps Studio engineers first-party data infrastructure for 7–9 figure brands — server-side tagging and Conversion API architecture that defeats Safari ITP, iOS 14.5+ and ad blockers with 9.0+ Event Match Quality.',
+    'SyncOps Studio builds server-side tracking for growing stores and brands — the infrastructure that carries your sales past Safari, iOS and ad blockers to Meta, Google and TikTok, matched to real people at 9.0+ Event Match Quality, so your ads optimise on the truth.',
   pipelineSteps: null,
   proofStats: null,
   faqs: null,

@@ -40,9 +40,9 @@ export default function Tools() {
               </Link>
             ) : (
               <div key={tool.slug} className="glass rounded-xl p-6 opacity-70">
-                <p className="telemetry text-slate-500">{tool.phase}</p>
+                <p className="telemetry text-slate-400">{tool.phase}</p>
                 <h2 className="h-display mt-3 text-xl text-slate-300">{tool.name}</h2>
-                <p className="mt-2 text-sm leading-relaxed text-slate-500">{tool.blurb}</p>
+                <p className="mt-2 text-sm leading-relaxed text-slate-400">{tool.blurb}</p>
               </div>
             ),
           )}

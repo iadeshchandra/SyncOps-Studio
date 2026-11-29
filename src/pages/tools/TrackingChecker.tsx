@@ -292,7 +292,7 @@ export default function TrackingChecker() {
                   Run the Lite check
                 </button>
               </div>
-              <p className="mt-2 text-xs leading-relaxed text-slate-500">
+              <p className="mt-2 text-xs leading-relaxed text-slate-400">
                 One read of your public homepage, nothing stored. Some sites block outside readers — if yours does,
                 the GTM ID and paste options below still work.
               </p>
@@ -316,7 +316,7 @@ export default function TrackingChecker() {
                   Read my container
                 </button>
               </div>
-              <p className="mt-2 text-xs leading-relaxed text-slate-500">
+              <p className="mt-2 text-xs leading-relaxed text-slate-400">
                 Your published container is a public file — every visitor downloads it. Find the ID in Google Tag
                 Manager, top of the workspace screen.
               </p>
@@ -348,7 +348,7 @@ export default function TrackingChecker() {
           {running && steps.length > 0 && (
             <ol className="mt-5 space-y-2">
               {steps.map((s, i) => (
-                <li key={s} className={`flex items-center gap-2 text-sm ${i <= step ? 'text-slate-200' : 'text-slate-500'}`}>
+                <li key={s} className={`flex items-center gap-2 text-sm ${i <= step ? 'text-slate-200' : 'text-slate-400'}`}>
                   {i < step ? (
                     <CheckCircle2 className="h-4 w-4 text-emerald-400" />
                   ) : i === step ? (
@@ -408,7 +408,7 @@ export default function TrackingChecker() {
                       {outcome.score.found} of {outcome.score.evaluable} core signals found in public code. This
                       scores only what could actually be checked — it is not a grade of your whole tracking setup.
                     </p>
-                    <p className="mt-2 text-xs text-slate-500">Read: {outcome.sourcesRead.join(' · ')}</p>
+                    <p className="mt-2 text-xs text-slate-400">Read: {outcome.sourcesRead.join(' · ')}</p>
                   </div>
                 </>
               ) : (

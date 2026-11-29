@@ -189,7 +189,7 @@ export default function Login() {
               </span>
             ))}
           </div>
-          <p className="telemetry mt-4">uptime: 99.99% · nodes: 6/6 online · edge_latency: 12ms</p>
+          <p className="telemetry mt-4">uptime: 99.99% target · nodes: 6/6 · demonstration telemetry</p>
         </div>
       </div>
 
@@ -276,6 +276,9 @@ export default function Login() {
                 autoComplete={tab === 'signin' ? 'current-password' : 'new-password'}
               />
             </div>
+              {tab === 'signup' && (
+                <p className="mt-1.5 text-xs text-slate-400">Minimum 12 characters — a short phrase you can remember works best.</p>
+              )}
 
             {tab === 'signin' && (
               <div className="-mt-1 text-right">

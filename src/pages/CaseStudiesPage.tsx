@@ -2,7 +2,6 @@ import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
-import CaseStudies from '../components/CaseStudies';
 import { useConfigPageMeta } from '../lib/meta';
 import { formatArticleDate, useArticles } from '../lib/articles';
 
@@ -27,17 +26,25 @@ export default function CaseStudiesPage() {
           </p>
         </div>
 
-        <CaseStudies />
-
         <div className="mx-auto max-w-7xl px-4 pb-20 sm:px-6">
           <p className="eyebrow mb-4">Field reports</p>
           <h2 className="h-display text-2xl sm:text-3xl">From the repair bench</h2>
           {loading ? (
-            <p className="mt-6 text-sm text-slate-500">Loading reports…</p>
+            <div className="mt-8 grid gap-6 md:grid-cols-2" aria-label="Loading reports">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="glass animate-pulse rounded-lg p-6 sm:p-8">
+                  <div className="h-3 w-24 rounded bg-slate-800" />
+                  <div className="mt-4 h-6 w-3/4 rounded bg-slate-800" />
+                  <div className="mt-3 h-4 w-full rounded bg-slate-800" />
+                  <div className="mt-2 h-4 w-2/3 rounded bg-slate-800" />
+                </div>
+              ))}
+            </div>
           ) : cases.length === 0 ? (
             <p className="mt-6 max-w-2xl text-sm leading-relaxed text-slate-400">
               The written reports are being prepared for publication. In the meantime the
-              review record above is the proof — every word of it public on Fiverr.
+              studio's review record is the proof — every word of it public on Fiverr and
+              collected on the Reviews page.
             </p>
           ) : (
             <div className="mt-8 grid gap-6 md:grid-cols-2">
@@ -48,11 +55,11 @@ export default function CaseStudiesPage() {
                     aria-hidden="true"
                   />
                   {a.coverDataUrl && (
-                    <img src={a.coverDataUrl} alt="" className="mt-2 aspect-[16/9] w-full rounded-md object-cover" />
+                    <img src={a.coverDataUrl} alt={a.title} className="mt-2 aspect-[16/9] w-full rounded-md object-cover" />
                   )}
                   <div className="flex items-center justify-between gap-3">
                     <span className="telemetry text-emerald-400">{formatArticleDate(a.publishedAt)}</span>
-                    <span className="telemetry text-slate-600">CASE STUDY</span>
+                    <span className="telemetry text-slate-400">CASE STUDY</span>
                   </div>
                   <h3 className="h-display mt-4 text-2xl">{a.title}</h3>
                   <p className="mt-3 flex-1 text-sm leading-relaxed text-slate-400">{a.excerpt}</p>

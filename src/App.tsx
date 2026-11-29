@@ -37,6 +37,7 @@ const LostConversionsCalculator = lazy(() => import('./pages/tools/LostConversio
 const UtmBuilder = lazy(() => import('./pages/tools/UtmBuilder'));
 const DatalayerValidator = lazy(() => import('./pages/tools/DatalayerValidator'));
 const TrackingChecker = lazy(() => import('./pages/tools/TrackingChecker'));
+const NotFound = lazy(() => import('./pages/NotFound'));
 const StudioConsole = lazy(() => import('./pages/StudioConsole'));
 const About = lazy(() => import('./pages/About'));
 const Contact = lazy(() => import('./pages/Contact'));
@@ -169,7 +170,7 @@ export default function App() {
                   </AdminRoute>
                 }
               />
-              <Route path="*" element={<Navigate to="/" replace />} />
+              <Route path="*" element={<NotFound />} />
             </Routes>
             </Suspense>
           </SiteGate>

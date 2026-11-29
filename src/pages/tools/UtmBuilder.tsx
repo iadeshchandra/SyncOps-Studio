@@ -180,7 +180,7 @@ export default function UtmBuilder() {
                 <option key={p.id} value={p.id}>{p.label}</option>
               ))}
             </select>
-            <p className="mt-2 text-xs leading-relaxed text-slate-500">{preset.hint}</p>
+            <p className="mt-2 text-xs leading-relaxed text-slate-400">{preset.hint}</p>
 
             {mode === 'single' ? (
               <>

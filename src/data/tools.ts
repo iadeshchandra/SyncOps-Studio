@@ -142,7 +142,7 @@ export interface UtmPreset {
 }
 
 export const UTM_PRESETS: UtmPreset[] = [
-  { id: 'meta-feed', label: 'Meta — Feed / Stories', source: 'facebook', medium: 'paid_social', hint: 'Use instagram as the source for Instagram-only placements.' },
+  { id: 'meta-feed', label: 'Meta — Feed / Stories', source: 'facebook', medium: 'paid_social', hint: 'For Instagram-only placements, use the Meta — Instagram preset so the source stays instagram.' },
   { id: 'meta-ig', label: 'Meta — Instagram', source: 'instagram', medium: 'paid_social', hint: 'Keep the campaign name identical to the Meta campaign for clean GA4 matching.' },
   { id: 'google-search', label: 'Google Ads — Search', source: 'google', medium: 'cpc', hint: 'GA4 expects medium cpc for paid search; do not invent variants.' },
   { id: 'google-pmax', label: 'Google Ads — Performance Max', source: 'google', medium: 'cpc', hint: 'PMax auto-tagging covers most cases; UTMs help inside GA4 reports.' },

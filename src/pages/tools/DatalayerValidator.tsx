@@ -191,7 +191,7 @@ export default function DatalayerValidator() {
                 ))}
               </div>
 
-              <p className="mt-6 text-sm leading-relaxed text-slate-500">
+              <p className="mt-6 text-sm leading-relaxed text-slate-400">
                 What this proves, honestly: the event <em>as pasted</em> matches the specification. It cannot prove the
                 event actually fires on your live checkout, fires only once, or reaches GA4 and the ad platforms — that
                 takes a live test order, which is exactly what our audits do.

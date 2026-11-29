@@ -2,10 +2,10 @@ import { useState } from 'react';
 import type { MouseEvent, ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
-import { cx } from '../lib/format';
 import { useSiteConfig } from '../lib/siteConfig';
 import { NAV_LINKS } from '../data/content';
 import { ToolsMenuDesktop, ToolsMenuMobile } from './ToolsMenu';
+import { useHireModal } from './HireModal';
 
 const JUMPS = [
   { label: 'Auditor', to: '#auditor' },
@@ -76,6 +76,7 @@ function LogoMark() {
 
 export default function Header() {
   const [open, setOpen] = useState(false);
+  const { openHireModal } = useHireModal();
   const { config } = useSiteConfig();
   const navLinks = config.navLinks ?? NAV_LINKS;
   const close = () => setOpen(false);
@@ -94,11 +95,6 @@ export default function Header() {
         </Link>
 
         <nav className="hidden items-center gap-6 lg:flex" aria-label="Primary">
-          {JUMPS.map((j) => (
-            <JumpLink key={j.to} to={j.to} className={navLinkCls}>
-              {j.label}
-            </JumpLink>
-          ))}
           <ToolsMenuDesktop />
           {navLinks.map((l) => (
             <Link key={l.to} to={l.to} className={navLinkCls}>
@@ -108,8 +104,10 @@ export default function Header() {
         </nav>
 
         <div className="hidden items-center gap-3 lg:flex">
-          <Link
-            to="/status"
+          <button
+            type="button"
+            onClick={() => openHireModal()}
+            title="Start a project"
             className="flex items-center gap-2 rounded-md border border-slate-800/80 bg-slate-900/60 px-3 py-1.5 transition-colors hover:border-emerald-700/60"
           >
             <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse-dot" />
@@ -119,7 +117,7 @@ export default function Header() {
             <span className="font-mono text-[10px] tracking-[0.14em] text-emerald-300 xl:hidden">
               LIVE
             </span>
-          </Link>
+          </button>
           <JumpLink
             to="#auditor"
             className="inline-flex items-center justify-center rounded-md bg-emerald-500 px-4 py-2 text-[13px] font-bold text-slate-950 transition-all hover:bg-emerald-400 hover:shadow-[0_0_24px_rgba(52,211,153,0.35)]"
@@ -153,7 +151,7 @@ export default function Header() {
                 key={j.to}
                 to={j.to}
                 onNavigate={close}
-                className="block rounded-md px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-900 hover:text-white"
+                className="block rounded-md px-3 py-3 text-sm font-medium text-slate-300 hover:bg-slate-900 hover:text-white"
               >
                 {j.label}
               </JumpLink>
@@ -164,38 +162,42 @@ export default function Header() {
                 key={l.to}
                 to={l.to}
                 onClick={close}
-                className="block rounded-md px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-900 hover:text-white"
+                className="block rounded-md px-3 py-3 text-sm font-medium text-slate-300 hover:bg-slate-900 hover:text-white"
               >
                 {l.label}
               </Link>
             ))}
-            <Link
-              to="/status"
-              onClick={close}
-              className={cx(
-                'flex items-center gap-2 rounded-md px-3 py-2.5 font-mono text-xs tracking-[0.14em] text-emerald-300',
-                'hover:bg-slate-900'
-              )}
+            <button
+              type="button"
+              onClick={() => { close(); openHireModal(); }}
+              className="flex w-full items-center gap-2 rounded-md px-3 py-3 text-left font-mono text-xs tracking-[0.14em] text-emerald-300 hover:bg-slate-900"
             >
               <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse-dot" />
-              ACCEPTING NEW PROJECTS
-            </Link>
+              ACCEPTING NEW PROJECTS — START ONE
+            </button>
             <div className="flex gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => { close(); openHireModal(); }}
+                className="flex-1 rounded-md bg-emerald-500 px-4 py-3 text-center text-sm font-bold text-slate-950"
+              >
+                Start a project
+              </button>
               <JumpLink
                 to="#auditor"
                 onNavigate={close}
-                className="flex-1 rounded-md bg-emerald-500 px-4 py-2.5 text-center text-sm font-bold text-slate-950"
+                className="flex-1 rounded-md border border-slate-700 bg-slate-900/60 px-4 py-3 text-center text-sm font-semibold text-slate-200"
               >
                 Audit My Tracking
               </JumpLink>
-              <Link
-                to="/client/login"
-                onClick={close}
-                className="flex-1 rounded-md border border-slate-700 bg-slate-900/60 px-4 py-2.5 text-center text-sm font-semibold text-slate-200"
-              >
-                Client Portal
-              </Link>
             </div>
+            <Link
+              to="/client/login"
+              onClick={close}
+              className="block rounded-md px-3 py-3 text-center text-sm font-medium text-slate-400 hover:bg-slate-900 hover:text-white"
+            >
+              Client Portal
+            </Link>
           </nav>
         </div>
       )}

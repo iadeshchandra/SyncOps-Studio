@@ -14,7 +14,7 @@ function ArticleCard({ article }: { article: Article }) {
         aria-hidden="true"
       />
       {article.coverDataUrl && (
-        <img src={article.coverDataUrl} alt="" className="mt-2 aspect-[16/9] w-full rounded-md object-cover" />
+        <img src={article.coverDataUrl} alt={article.title} className="mt-2 aspect-[16/9] w-full rounded-md object-cover" />
       )}
       <div className="flex items-center justify-between gap-3">
         <span className="telemetry text-emerald-400">{formatArticleDate(article.publishedAt)}</span>

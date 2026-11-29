@@ -199,7 +199,7 @@ function HireModal({ prefill, onClose }: { prefill: HirePrefill; onClose: () => 
     setScope((prev) => (prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]));
 
   const validateStep = (s: number): string => {
-    if (s === 0 && !packageId) return 'Select a service line and package to continue.';
+    if (s === 0 && !packageId) return 'Select a package to continue.';
     if (s === 2) {
       const u = storeUrl.trim();
       if (!u || !u.includes('.')) return 'Enter your store URL, e.g. brand.com.';
@@ -454,7 +454,7 @@ function HireModal({ prefill, onClose }: { prefill: HirePrefill; onClose: () => 
               </div>
 
               <div className="space-y-3">
-                <p className="label-dark">Select your package</p>
+                <p className="label-dark">Select your package <span className="text-rose-300" aria-hidden="true">*</span></p>
                 {modalPackages.map((p) => (
                 <button
                   key={p.id}
@@ -633,7 +633,7 @@ function HireModal({ prefill, onClose }: { prefill: HirePrefill; onClose: () => 
 
               <div>
                 <label htmlFor="hire-name" className="label-dark">
-                  Your name
+                  Your name <span className="text-rose-300" aria-hidden="true">*</span>
                 </label>
                 <input
                   id="hire-name"
