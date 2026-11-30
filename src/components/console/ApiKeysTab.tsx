@@ -11,6 +11,12 @@ export interface KeyEntry {
   value: string;
   enabled: boolean;
   createdAt: number;
+  /** Persisted live-test health (Test live button): when the provider was
+   * last asked directly, and what it said. Optional — older entries simply
+   * have never been live-tested. */
+  lastCheckedAt?: number;
+  lastCheckOk?: boolean;
+  lastCheckNote?: string;
 }
 
 const LS_KEY = 'syncops_apikeys';
@@ -64,6 +70,46 @@ const PROVIDER_PRESETS = [
 function maskValue(v: string): string {
   if (v.length <= 6) return '••••••••';
   return `${v.slice(0, 4)}••••••••${v.slice(-2)}`;
+}
+
+/** Keys the console can live-test: those named for Gemini or the Assistant
+ * (the same predicate the Studio Assistant uses to find its key). */
+function isGeminiKey(k: KeyEntry): boolean {
+  return /gemini|assistant/i.test(k.name);
+}
+
+/** Documented Gemini free-tier limits — a static reference line, never a
+ * usage reading. Date-stamped like the tools data file; live usage lives in
+ * Google AI Studio. */
+const GEMINI_LIMITS_CHECKED = '30 Nov 2026';
+const GEMINI_FREE_TIER =
+  '10 requests/min · 250 requests/day · 250,000 tokens/min on Flash models.';
+
+/**
+ * The real health check: one minimal call to Google's own API (a 1-item
+ * model list — no generation quota spent) with the key in a header. The key
+ * goes only to Google, is never logged or displayed, and the verdict is
+ * Google's own response, in plain words.
+ */
+async function probeGeminiKey(value: string): Promise<{ ok: boolean; note: string }> {
+  let res: Response;
+  try {
+    res = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1', {
+      headers: { 'x-goog-api-key': value },
+    });
+  } catch {
+    return { ok: false, note: 'Could not reach Google — a network problem; the key was not judged.' };
+  }
+  if (res.ok) return { ok: true, note: 'Google accepted the key.' };
+  let reason = `HTTP ${res.status}`;
+  try {
+    const data = (await res.json()) as { error?: { message?: string } };
+    if (data.error?.message) reason = data.error.message.slice(0, 140);
+  } catch {
+    /* keep the status as the reason */
+  }
+  if (res.status === 429) return { ok: false, note: `Free-tier quota reached — ${reason}` };
+  return { ok: false, note: reason };
 }
 
 export default function ApiKeysTab() {
@@ -161,10 +207,86 @@ export default function ApiKeysTab() {
     } else {
       setTestResults((r) => ({
         ...r,
-        [k.id]: { ok: true, message: 'Stored — format valid. Key never leaves this console.' },
+        [k.id]: {
+          ok: true,
+          message:
+            'Format looks right — local check only; this does not verify the key with its provider.',
+        },
       }));
     }
   };
+
+  const [liveTesting, setLiveTesting] = useState<string | null>(null);
+
+  /** Ask the provider directly, then persist the verdict on the entry. */
+  const testLive = async (k: KeyEntry) => {
+    if (!k.enabled) {
+      setTestResults((r) => ({ ...r, [k.id]: { ok: false, message: 'Key is disabled — enable it first.' } }));
+      return;
+    }
+    setLiveTesting(k.id);
+    try {
+      const r = await probeGeminiKey(k.value);
+      const checked: KeyEntry = {
+        ...k,
+        lastCheckedAt: Date.now(),
+        lastCheckOk: r.ok,
+        lastCheckNote: r.note,
+      };
+      await save(
+        keys.map((x) => (x.id === k.id ? checked : x)),
+        'apikeys.healthcheck',
+        `${k.name} — ${r.ok ? 'working' : 'rejected'}`,
+      );
+      setTestResults((prev) => ({
+        ...prev,
+        [k.id]: {
+          ok: r.ok,
+          message: r.ok
+            ? 'Live test passed — Google accepted this key just now.'
+            : `Live test failed — ${r.note}`,
+        },
+      }));
+    } finally {
+      setLiveTesting(null);
+    }
+  };
+
+  /** Persisted health + the documented-limits line, shared by both layouts. */
+  const renderHealth = (k: KeyEntry) => (
+    <div className="mt-2 space-y-1 text-xs">
+      {k.lastCheckedAt ? (
+        <p className={cx('flex items-center gap-1', k.lastCheckOk ? 'text-emerald-400' : 'text-rose-400')}>
+          {k.lastCheckOk ? <CheckCircle2 className="h-3 w-3" /> : <XCircle className="h-3 w-3" />}
+          Last checked{' '}
+          {new Date(k.lastCheckedAt).toLocaleString('en-GB', {
+            day: 'numeric',
+            month: 'short',
+            hour: '2-digit',
+            minute: '2-digit',
+          })}{' '}
+          — {k.lastCheckOk ? 'working' : `rejected: ${k.lastCheckNote ?? 'the provider refused the key'}`}
+        </p>
+      ) : isGeminiKey(k) ? (
+        <p className="text-slate-500">Not live-tested yet — “Test live” asks Google directly.</p>
+      ) : (
+        <p className="text-slate-500">No live test for this provider — format check only.</p>
+      )}
+      {isGeminiKey(k) && (
+        <p className="leading-relaxed text-slate-500">
+          Free tier (documented, checked {GEMINI_LIMITS_CHECKED}): {GEMINI_FREE_TIER} Live usage:{' '}
+          <a
+            href="https://aistudio.google.com"
+            target="_blank"
+            rel="noreferrer"
+            className="text-slate-300 underline decoration-slate-600 underline-offset-2 transition-colors hover:text-emerald-300"
+          >
+            aistudio.google.com
+          </a>
+        </p>
+      )}
+    </div>
+  );
 
   const presetNote = PROVIDER_PRESETS.find((p) => p.label === preset)?.note;
 
@@ -245,8 +367,17 @@ export default function ApiKeysTab() {
                     className="rounded border border-slate-700 px-2.5 py-1 text-xs font-medium text-slate-300 transition-colors hover:border-cyan-500/60 hover:text-cyan-300"
                     onClick={() => testKey(k)}
                   >
-                    Test
+                    Check format
                   </button>
+                  {isGeminiKey(k) && (
+                    <button
+                      className="rounded border border-slate-700 px-2.5 py-1 text-xs font-medium text-slate-300 transition-colors hover:border-emerald-500/60 hover:text-emerald-300 disabled:opacity-50"
+                      onClick={() => void testLive(k)}
+                      disabled={liveTesting === k.id || busy}
+                    >
+                      {liveTesting === k.id ? 'Testing…' : 'Test live'}
+                    </button>
+                  )}
                   <button
                     className="rounded border border-slate-700 px-2.5 py-1 text-xs font-medium text-slate-300 transition-colors hover:border-amber-500/60 hover:text-amber-300"
                     onClick={() => void toggleEnabled(k)}
@@ -294,6 +425,7 @@ export default function ApiKeysTab() {
                     {testResults[k.id].message}
                   </p>
                 )}
+                {renderHealth(k)}
               </div>
             ))
           )}
@@ -374,8 +506,17 @@ export default function ApiKeysTab() {
                           className="rounded border border-slate-700 px-2.5 py-1 text-xs font-medium text-slate-300 transition-colors hover:border-cyan-500/60 hover:text-cyan-300"
                           onClick={() => testKey(k)}
                         >
-                          Test
+                          Check format
                         </button>
+                        {isGeminiKey(k) && (
+                          <button
+                            className="rounded border border-slate-700 px-2.5 py-1 text-xs font-medium text-slate-300 transition-colors hover:border-emerald-500/60 hover:text-emerald-300 disabled:opacity-50"
+                            onClick={() => void testLive(k)}
+                            disabled={liveTesting === k.id || busy}
+                          >
+                            {liveTesting === k.id ? 'Testing…' : 'Test live'}
+                          </button>
+                        )}
                         <button
                           className="rounded border border-slate-700 px-2.5 py-1 text-xs font-medium text-slate-300 transition-colors hover:border-amber-500/60 hover:text-amber-300"
                           onClick={() => void toggleEnabled(k)}
@@ -423,6 +564,7 @@ export default function ApiKeysTab() {
                           {testResults[k.id].message}
                         </p>
                       )}
+                      {renderHealth(k)}
                     </td>
                   </tr>
                 ))

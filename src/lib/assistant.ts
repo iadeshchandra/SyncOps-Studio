@@ -51,7 +51,9 @@ export async function loadGeminiKey(): Promise<string | null> {
     const data = snap.data() as { keys?: StoredKey[] } | undefined;
     keys = data?.keys ?? [];
   }
-  const hit = keys.find((k) => /gemini/i.test(k.name) && k.enabled !== false && k.value.trim());
+  const hit = keys.find(
+    (k) => /gemini|assistant/i.test(k.name) && k.enabled !== false && k.value.trim(),
+  );
   return hit ? hit.value.trim() : null;
 }
 
@@ -290,7 +292,7 @@ export async function askAssistant(
   }
   if (res.status === 400 || res.status === 401 || res.status === 403) {
     throw new AssistantError(
-      'Google rejected the Gemini key. Check the key in the API Keys tab (it must be an enabled key whose name contains "Gemini").',
+      'Google rejected the Gemini key. Check the key in the API Keys tab (it must be an enabled key named for Gemini or the Assistant).',
     );
   }
   if (res.status === 429) {
