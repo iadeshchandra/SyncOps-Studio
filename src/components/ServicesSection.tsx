@@ -20,7 +20,7 @@ export default function ServicesSection() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:py-28">
       <p className="eyebrow mb-4">Studio Services</p>
-      <h2 className="h-display text-3xl sm:text-4xl">Four ways to work with us</h2>
+      <h2 className="h-display text-3xl sm:text-4xl">Five ways to work with us</h2>
       <p className="mt-4 max-w-2xl text-slate-400">
         Build it, measure it, or recover the signal you are losing — every engagement ships
         with a live project portal and an SLA-backed handover.
