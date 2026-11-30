@@ -32,10 +32,42 @@
     <meta name="twitter:image" content="https://syncopsstudio.web.app/og-image.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" /></noscript>
   </head>
   <body style="background-color:#020617">
-    <div id="root"></div>
+    <div id="root"><div id="shell" hidden aria-hidden="true" style="min-height:100vh;background:#020617;color:#e2e8f0;font-family:ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif">
+      <style>
+        #shell .wrap{max-width:80rem;margin:0 auto;padding:0 1rem}
+        @media(min-width:640px){#shell .wrap{padding:0 1.5rem}}
+        #shell header{display:flex;align-items:center;gap:.5rem;height:4.5rem}
+        #shell .wm{font-weight:700;color:#f8fafc;font-size:1.05rem;letter-spacing:-.01em}
+        #shell .wm b{color:#34d399;font-weight:700}
+        #shell .hero{padding:4.5rem 0 3rem;max-width:42rem}
+        #shell .eyebrow{font-family:ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:.28em;color:#22d3ee;text-transform:uppercase}
+        #shell h1{margin:.9rem 0 0;font-size:2.25rem;line-height:1.05;font-weight:900;letter-spacing:-.02em;color:#f8fafc}
+        @media(min-width:640px){#shell h1{font-size:3rem}}
+        #shell h1 .rose{background:linear-gradient(90deg,#fda4af,#f43f5e);-webkit-background-clip:text;background-clip:text;color:transparent}
+        #shell .sub{margin-top:1.1rem;font-size:1rem;line-height:1.65;color:#94a3b8}
+        #shell .stats{display:flex;gap:2.2rem;margin-top:2.4rem;border-top:1px solid rgba(30,41,59,.6);padding-top:1.25rem}
+        #shell .stats b{display:block;font-size:1.3rem;color:#f8fafc;font-weight:800}
+        #shell .stats span{font-size:.72rem;color:#94a3b8}
+      </style>
+      <div class="wrap">
+        <header><svg width="26" height="26" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#0f172a"/><path d="M9 21l5-10 4 7 2-3 3 6" stroke="#34d399" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="wm">SyncOps <b>Studio</b></span></header>
+        <div class="hero">
+          <p class="eyebrow">First-party data infrastructure</p>
+          <h1>Reclaim the <span class="rose">30%</span> of ad signal Safari, iOS and ad blockers steal.</h1>
+          <p class="sub">SyncOps Studio builds server-side tracking for growing stores and brands — the infrastructure that carries your sales past Safari, iOS and ad blockers to Meta, Google and TikTok, matched to real people at 9.0+ Event Match Quality, so your ads optimise on the truth.</p>
+          <div class="stats">
+            <div><b>240+</b><span>businesses served</span></div>
+            <div><b>4.9/5</b><span>average client rating</span></div>
+            <div><b>323</b><span>verified Fiverr reviews</span></div>
+          </div>
+        </div>
+      </div>
+    </div></div>
+    <script>if(location.pathname==='/'||location.pathname==='/index.html'){var sh=document.getElementById('shell');if(sh)sh.hidden=false;}</script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
