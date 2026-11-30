@@ -64,6 +64,8 @@ export async function getClientApiKey(name: string): Promise<string | null> {
 const PROVIDER_PRESETS = [
   { label: 'Google Gemini', hint: 'geminiApiKey', note: 'Powers the Studio Assistant in this console (Gemini free tier).' },
   { label: 'Brevo', hint: 'brevoFormUrl', note: 'Public form endpoint for the lead auto-reply — the working slot is the Brevo card below; paste the URL there, not here.' },
+  { label: 'Brevo Relay URL', hint: 'brevoRelayUrl', note: 'The Cloudflare Worker relay address for one-tap follow-up sends.' },
+  { label: 'Brevo Relay Token', hint: 'brevoRelayToken', note: 'Shared secret the console presents to the relay. SERVER-ONLY — never client-safe.' },
   { label: 'Custom', hint: 'myApiKey', note: 'Any third-party integration.' },
   { label: 'YouTube Data', hint: 'youtubeApiKey', note: 'Enables live-darshan detection on client sites.' },
   { label: 'Meta Graph', hint: 'metaGraphToken', note: 'Server-side Graph API dispatch probes.' },

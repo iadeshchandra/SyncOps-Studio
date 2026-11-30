@@ -15,6 +15,14 @@ export interface Lead {
   /** Owner-set fulfilment marker: the promised report/follow-up was sent.
    *  Never settable by the public create (rules) — owner update only. */
   reportSent?: boolean;
+  /** When reportSent was marked (ms epoch; 0/absent = not sent). */
+  reportSentAt?: number;
+  /** Follow-up email state (Layers 2+3, written only by the console's
+   *  relay send): when the last follow-up went, how many ever went, and
+   *  the Brevo message id of the most recent one. */
+  followUpSentAt?: number;
+  followUpCount?: number;
+  lastFollowUpMessageId?: string;
 }
 
 const LOCAL_KEY = 'syncops_leads';
@@ -92,14 +100,53 @@ export async function setLeadReportSent(leadId: string, sent: boolean): Promise<
   const liveDb = await getDb();
   if (!isDemoMode && liveDb) {
     const { doc, updateDoc } = await firestoreSdk();
-    await updateDoc(doc(liveDb, 'leads', leadId), { reportSent: sent });
+    await updateDoc(doc(liveDb, 'leads', leadId), {
+      reportSent: sent,
+      reportSentAt: sent ? Date.now() : 0,
+    });
   } else {
     writeJSON(
       LOCAL_KEY,
-      readJSON<Lead[]>(LOCAL_KEY, []).map((l) => (l.id === leadId ? { ...l, reportSent: sent } : l)),
+      readJSON<Lead[]>(LOCAL_KEY, []).map((l) =>
+        l.id === leadId ? { ...l, reportSent: sent, reportSentAt: sent ? Date.now() : 0 } : l,
+      ),
     );
   }
   await logAudit(sent ? 'leads.reportSent' : 'leads.reportUnsent', leadId);
+}
+
+/** Record a relay-sent follow-up on the lead: stamps the time, counts it,
+ *  keeps the Brevo message id, and marks the lead read (it has been
+ *  answered). Called by the brief only after Brevo confirms the send. */
+export async function markLeadFollowUpSent(leadId: string, messageId: string): Promise<void> {
+  const now = Date.now();
+  const liveDb = await getDb();
+  if (!isDemoMode && liveDb) {
+    const { doc, getDoc, updateDoc } = await firestoreSdk();
+    const snap = await getDoc(doc(liveDb, 'leads', leadId));
+    const prev = snap.exists() ? ((snap.data() as Lead).followUpCount ?? 0) : 0;
+    await updateDoc(doc(liveDb, 'leads', leadId), {
+      followUpSentAt: now,
+      followUpCount: prev + 1,
+      lastFollowUpMessageId: messageId,
+      read: true,
+    });
+  } else {
+    writeJSON(
+      LOCAL_KEY,
+      readJSON<Lead[]>(LOCAL_KEY, []).map((l) =>
+        l.id === leadId
+          ? {
+              ...l,
+              followUpSentAt: now,
+              followUpCount: (l.followUpCount ?? 0) + 1,
+              lastFollowUpMessageId: messageId,
+              read: true,
+            }
+          : l,
+      ),
+    );
+  }
 }
 
 export async function deleteLead(leadId: string): Promise<void> {

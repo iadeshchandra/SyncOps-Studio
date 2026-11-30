@@ -22,9 +22,11 @@ import {
   approveBriefItem,
   computeBrief,
   dismissBriefItem,
+  recordFollowUpSent,
   type BriefItem,
   type BriefResult,
 } from '../../lib/brief';
+import { loadRelayConfig, sendFollowUpViaRelay } from '../../lib/followup';
 import type { ServiceLine } from '../../data/services';
 import { useServiceLines } from '../../lib/siteConfig';
 import { copyText } from '../../lib/report';
@@ -75,6 +77,12 @@ function BriefSection({
   const [busyId, setBusyId] = useState<string | null>(null);
   const [draftOpen, setDraftOpen] = useState<string | null>(null);
   const [draftCopied, setDraftCopied] = useState<string | null>(null);
+  // Layer 2 send state: the owner's edits to a sendable draft, the last
+  // send error per item (Brevo's own words via the relay), and the
+  // session's what/why lines for completed sends.
+  const [edits, setEdits] = useState<Record<string, { subject: string; body: string }>>({});
+  const [sendErrors, setSendErrors] = useState<Record<string, string>>({});
+  const [sentLines, setSentLines] = useState<string[]>([]);
 
   const run = async () => {
     setPhase('loading');
@@ -94,6 +102,42 @@ function BriefSection({
   }, []);
 
   const approve = async (item: BriefItem) => {
+    if (item.send && item.action.kind === 'sendFollowUp') {
+      // One-touch send: console → relay → Brevo. The item resolves
+      // only on Brevo's confirmation (via the relay); any failure
+      // surfaces Brevo's own error text and the item stays.
+      setBusyId(item.id);
+      setSendErrors((e) => ({ ...e, [item.id]: '' }));
+      try {
+        const cfg = await loadRelayConfig();
+        if (!cfg) {
+          throw new Error(
+            'The relay is not set up yet — add the two relay entries (Worker URL + relay token) in the API Keys tab first.',
+          );
+        }
+        const draft = edits[item.id] ?? { subject: item.send.subject, body: item.send.body };
+        const { messageId } = await sendFollowUpViaRelay(cfg, {
+          to: item.send.leadEmail,
+          subject: draft.subject,
+          body: draft.body,
+          leadRef: item.action.leadId,
+        });
+        await recordFollowUpSent(item, messageId);
+        setSentLines((l) => [
+          `Sent to ${item.send!.leadEmail} — why: ${item.send!.decision} · Brevo message ${messageId} · ${new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`,
+          ...l,
+        ]);
+        setGone((s) => new Set(s).add(item.id));
+      } catch (err) {
+        setSendErrors((e) => ({
+          ...e,
+          [item.id]: err instanceof Error ? err.message : 'The send failed.',
+        }));
+      } finally {
+        setBusyId(null);
+      }
+      return;
+    }
     setBusyId(item.id);
     try {
       await approveBriefItem(item);
@@ -104,6 +148,22 @@ function BriefSection({
       }
     } catch {
       /* the item stays — the owner can retry */
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const markHandled = async (item: BriefItem) => {
+    if (item.action.kind !== 'sendFollowUp') return;
+    setBusyId(item.id);
+    try {
+      await approveBriefItem({
+        ...item,
+        action: { kind: 'markLeadRead', leadId: item.action.leadId },
+      });
+      setGone((s) => new Set(s).add(item.id));
+    } catch {
+      /* the item stays */
     } finally {
       setBusyId(null);
     }
@@ -173,6 +233,15 @@ function BriefSection({
               </>
             )}
           </p>
+          {sentLines.length > 0 && (
+            <div className="mt-2 space-y-1">
+              {sentLines.map((line, i) => (
+                <p key={i} className="rounded-md border border-emerald-400/25 bg-emerald-400/5 px-2.5 py-1.5 text-[11px] leading-relaxed text-emerald-200">
+                  {line}
+                </p>
+              ))}
+            </div>
+          )}
           <div className="mt-2.5 space-y-2.5">
             {visible.map((item) => (
               <div key={item.id} className="glass rounded-lg p-3.5">
@@ -184,7 +253,48 @@ function BriefSection({
                 </div>
                 <p className="mt-2 text-sm font-medium leading-snug text-slate-100">{item.title}</p>
                 <p className="mt-1 text-xs leading-relaxed text-slate-400">{item.detail}</p>
-                {item.prepared && (
+                {item.send && (
+                  <div className="mt-2 rounded-md border border-slate-800 bg-slate-900/70 p-2.5">
+                    <p className="text-[11px] leading-relaxed text-slate-300">
+                      <span className="font-semibold text-emerald-300">Decision: </span>
+                      {item.send.decision}
+                    </p>
+                    <input
+                      className="field mt-2 !py-1.5 text-xs"
+                      value={edits[item.id]?.subject ?? item.send.subject}
+                      onChange={(e) =>
+                        setEdits((prev) => ({
+                          ...prev,
+                          [item.id]: {
+                            subject: e.target.value,
+                            body: prev[item.id]?.body ?? item.send!.body,
+                          },
+                        }))
+                      }
+                      aria-label="Email subject"
+                    />
+                    <textarea
+                      className="field mt-1.5 min-h-[118px] text-xs leading-relaxed"
+                      value={edits[item.id]?.body ?? item.send.body}
+                      onChange={(e) =>
+                        setEdits((prev) => ({
+                          ...prev,
+                          [item.id]: {
+                            subject: prev[item.id]?.subject ?? item.send!.subject,
+                            body: e.target.value,
+                          },
+                        }))
+                      }
+                      aria-label="Email body"
+                    />
+                    {sendErrors[item.id] && (
+                      <p className="mt-1.5 text-[11px] leading-relaxed text-rose-300">
+                        {sendErrors[item.id]}
+                      </p>
+                    )}
+                  </div>
+                )}
+                {item.prepared && !item.send && (
                   <div className="mt-2">
                     <button
                       type="button"
@@ -231,6 +341,16 @@ function BriefSection({
                       </span>
                     )}
                   </button>
+                  {item.send && (
+                    <button
+                      type="button"
+                      disabled={busyId === item.id}
+                      onClick={() => void markHandled(item)}
+                      className="rounded-md border border-slate-700/80 px-3 py-1.5 text-xs text-slate-300 transition hover:border-slate-500 hover:text-slate-100"
+                    >
+                      Mark handled instead
+                    </button>
+                  )}
                   <button
                     type="button"
                     disabled={busyId === item.id}

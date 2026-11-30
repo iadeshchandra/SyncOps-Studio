@@ -1,8 +1,8 @@
 import { firestoreSdk, getDb, isDemoMode } from './firebase';
 import { logAudit } from './admin';
 import { listAttention, listOrders, orderRef } from './portal';
-import { listLeads, markLeadRead } from './leads';
-import type { ServiceLine } from '../data/services';
+import { listLeads, markLeadFollowUpSent, markLeadRead } from './leads';
+import type { ServiceLine, ServicePackage } from '../data/services';
 import { displayPrice } from '../data/services';
 
 // The Proactive Brief (Studio Assistant, Phase 2) — the owner's words for
@@ -30,6 +30,7 @@ export type BriefWatcher = 'operations' | 'money' | 'qa' | 'security' | 'content
 
 export type BriefAction =
   | { kind: 'markLeadRead'; leadId: string }
+  | { kind: 'sendFollowUp'; leadId: string }
   | { kind: 'openTab'; tab: string }
   | { kind: 'acknowledge' };
 
@@ -45,6 +46,9 @@ export interface BriefItem {
   provenance: string;
   /** Prepared work attached to the item (a written draft, a staged step). */
   prepared?: string;
+  /** A sendable follow-up: the decision (strategy + why, in one line),
+   *  and the editable draft the owner's tap sends through the relay. */
+  send?: { leadEmail: string; subject: string; body: string; decision: string };
   approveLabel: string;
   action: BriefAction;
 }
@@ -107,7 +111,30 @@ async function saveBriefState(patch: Partial<BriefState>): Promise<void> {
   }
 }
 
-function leadDraft(lead: { email: string; domain: string; score: number; grade: string; createdAt: number; source?: string }, lines: ServiceLine[]): string {
+type LeadFacts = {
+  email: string;
+  domain: string;
+  score: number;
+  grade: string;
+  createdAt: number;
+  source?: string;
+  reportSent?: boolean;
+  reportSentAt?: number;
+};
+
+const CLOSING = ['Best regards,', '[Your name]', 'SyncOps Studio'];
+
+/** The follow-up drafts, split into subject + body so the brief can offer
+ *  them as an editable, sendable email (Layer 2) as well as readable
+ *  prepared work. Two flavours: 'cover' — the auditor's promised hand
+ *  report itself, which the owner sends personally (it carries the report
+ *  file, so it never goes through the relay); 'followup' — the sendable
+ *  follow-up for every other case. */
+function draftParts(
+  lead: LeadFacts,
+  lines: ServiceLine[],
+  mode: 'cover' | 'followup',
+): { subject: string; body: string } {
   const analytics = lines.find((l) => l.id === 'analytics');
   const anchor = analytics?.packages?.[0];
   const date = new Date(lead.createdAt).toLocaleDateString('en-GB', {
@@ -115,46 +142,120 @@ function leadDraft(lead: { email: string; domain: string; score: number; grade: 
     month: 'short',
     year: 'numeric',
   });
+  if (mode === 'cover') {
+    return {
+      subject: `Your full tracking report for ${lead.domain}`,
+      body: [
+        'Hi [Name],',
+        '',
+        `As promised, the full report for ${lead.domain} — checked by hand, beyond the instant estimate (which scored ${lead.score}, grade ${lead.grade}). [Attach the report file before sending.]`,
+        '',
+        'The short version: the estimate models the five failure patterns we check first on a real engagement; the report shows which of them your store actually has.',
+        '',
+        anchor
+          ? `If you'd like the fixes done for you, our ${analytics?.name ?? 'Analytics & Pixel Setup'} work starts with ${anchor.name} at ${displayPrice(anchor)}.`
+          : 'If you would like the fixes done for you, we work at a fixed scope and price.',
+        '',
+        'Happy to walk you through it, with no obligation.',
+        '',
+        ...CLOSING,
+      ].join('\n'),
+    };
+  }
   if (lead.source === 'auditor') {
-    // The Auditor's promise is the hand-verified full report itself, so
-    // the prepared draft is the cover note that delivers it.
-    return [
-      `Subject: Your full tracking report for ${lead.domain}`,
-      '',
+    return {
+      subject: `Following up — your ${lead.domain} report`,
+      body: [
+        'Hi [Name],',
+        '',
+        `A short follow-up on the hand report for ${lead.domain} — your instant estimate scored ${lead.score} (grade ${lead.grade}), and the report shows which of the five failure patterns your store actually has.`,
+        '',
+        anchor
+          ? `If you'd like those fixed for you, our ${analytics?.name ?? 'Analytics & Pixel Setup'} work starts with ${anchor.name} at ${displayPrice(anchor)} — a fixed scope, no open-ended billing.`
+          : 'If you would like the fixes done for you, we work at a fixed scope and price.',
+        '',
+        'Happy to walk you through the report, with no obligation.',
+        '',
+        ...CLOSING,
+      ].join('\n'),
+    };
+  }
+  return {
+    subject: `Following up on your tracking check for ${lead.domain}`,
+    body: [
       'Hi [Name],',
       '',
-      `As promised, the full report for ${lead.domain} — checked by hand, beyond the instant estimate (which scored ${lead.score}, grade ${lead.grade}). [Attach the report file before sending.]`,
-      '',
-      'The short version: the estimate models the five failure patterns we check first on a real engagement; the report shows which of them your store actually has.',
+      `You ran a free tracking check for ${lead.domain} on ${date} — it scored ${lead.score} (grade ${lead.grade}), which usually means some of your ad platforms are not seeing every sale.`,
       '',
       anchor
-        ? `If you'd like the fixes done for you, our ${analytics?.name ?? 'Analytics & Pixel Setup'} work starts with ${anchor.name} at ${displayPrice(anchor)}.`
-        : 'If you would like the fixes done for you, we work at a fixed scope and price.',
+        ? `If it helps, our ${analytics?.name ?? 'Analytics & Pixel Setup'} work starts with ${anchor.name} at ${displayPrice(anchor)} — a fixed scope that fixes exactly the signals your check flagged.`
+        : 'We fix exactly the signals your check flagged, at a fixed scope and price.',
       '',
-      'Happy to walk you through it, with no obligation.',
+      'Happy to walk you through what the score means, with no obligation.',
       '',
-      'Best regards,',
-      '[Your name]',
-      'SyncOps Studio',
-    ].join('\n');
+      ...CLOSING,
+    ].join('\n'),
+  };
+}
+
+/** The DECISION behind a follow-up (Layer 2): which offer, which size,
+ *  and why it fits THIS lead — read from the lead's own facts and the
+ *  published price book only. A discount or a custom price is never
+ *  drafted as fact; where the facts are too thin, it says so. */
+function decideFollowUp(lead: LeadFacts, lines: ServiceLine[]): string {
+  const analytics = lines.find((l) => l.id === 'analytics');
+  const entry = analytics?.packages?.[0];
+  const next = analytics?.packages?.[1] ?? entry;
+  const offer = (p?: ServicePackage) =>
+    p ? `${p.name} at ${displayPrice(p)}` : 'the entry fix at its published price';
+  if (!lead.domain || typeof lead.score !== 'number') {
+    return 'Not enough signal in this lead to choose a strategy — the draft stays neutral and the offer choice is yours.';
   }
-  return [
-    `Subject: Following up on your tracking check for ${lead.domain}`,
-    '',
-    'Hi [Name],',
-    '',
-    `You ran a free tracking check for ${lead.domain} on ${date} — it scored ${lead.score} (grade ${lead.grade}), which usually means some of your ad platforms are not seeing every sale.`,
-    '',
-    anchor
-      ? `If it helps, our ${analytics?.name ?? 'Analytics & Pixel Setup'} work starts with ${anchor.name} at ${displayPrice(anchor)} — a fixed scope that fixes exactly the signals your check flagged.`
-      : 'We fix exactly the signals your check flagged, at a fixed scope and price.',
-    '',
-    'Happy to walk you through what the score means, with no obligation.',
-    '',
-    'Best regards,',
-    '[Your name]',
-    'SyncOps Studio',
-  ].join('\n');
+  if (lead.source === 'auditor' && lead.reportSent) {
+    return `The hand report is already with them — this follow-up checks it landed and carries one offer: ${offer(entry)}, the entry fix for the patterns the report flagged.`;
+  }
+  if (lead.score < 50) {
+    return `Cold signal — score ${lead.score} (grade ${lead.grade}) means core tracking is missing. The draft leads with the worst gap and offers the entry fix: ${offer(entry)}. Smallest step, biggest missing piece.`;
+  }
+  if (lead.score < 75) {
+    return `Middle signal — score ${lead.score} (grade ${lead.grade}): some signals land, some don't. The draft names what's missing and offers ${offer(entry)} as the complete fix.`;
+  }
+  return `Warm signal — score ${lead.score} (grade ${lead.grade}): the basics already work, so the draft skips them and offers the next tier: ${offer(next)} — for closing the gap that remains.`;
+}
+
+/** The Layer 3 nudge drafts — shorter than the follow-up by design. */
+function nudgeParts(
+  lead: LeadFacts,
+  kind: 'report' | 'followup',
+): { subject: string; body: string; decision: string } {
+  if (kind === 'report') {
+    return {
+      subject: `A quick note on your ${lead.domain} report`,
+      body: [
+        'Hi [Name],',
+        '',
+        `Just checking the hand report for ${lead.domain} reached you well. If any part of it needs explaining, I am happy to walk you through it — the findings are easier to act on with the reasoning behind them.`,
+        '',
+        'No obligation either way.',
+        '',
+        ...CLOSING,
+      ].join('\n'),
+      decision:
+        'The report is already with them — this nudge sells nothing new. It confirms the report landed and offers a walkthrough while the findings are still fresh.',
+    };
+  }
+  return {
+    subject: `Closing the loop — ${lead.domain}`,
+    body: [
+      'Hi [Name],',
+      '',
+      `Last note from me on ${lead.domain}. The offer in my earlier email stands whenever you're ready — and if the timing isn't right, no hard feelings, and no more emails from me on this.`,
+      '',
+      ...CLOSING,
+    ].join('\n'),
+    decision:
+      'One follow-up is already out and silence is the only answer so far. This is the final nudge — shorter, and it closes the loop politely instead of chasing.',
+  };
 }
 
 interface KeyHealth {
@@ -262,30 +363,110 @@ export async function computeBrief(lines: ServiceLine[]): Promise<BriefResult> {
     /* watcher skips */
   }
 
-  // — Operations: leads unanswered for more than 24 hours, each with a
-  // follow-up draft already written from the lead's real facts.
+  // — Operations: leads. Three shapes, one discipline — drafts are
+  // written from the lead's real facts, every send is the owner's tap,
+  // and the state on the lead record decides what may be raised.
   try {
     const leads = await listLeads();
     for (const lead of leads) {
-      if (lead.read) continue;
-      if (takenAt - lead.createdAt < DAY) continue;
-      const days = Math.floor((takenAt - lead.createdAt) / DAY);
-      push({
-        id: `lead:${lead.id}`,
-        hash: `${lead.createdAt}`,
-        watcher: 'operations',
-        title: `Lead unanswered for ${days} day${days === 1 ? '' : 's'} — ${lead.domain}`,
-        detail:
-          lead.source === 'auditor'
-            ? `${lead.email} ran the homepage tracking auditor on ${new Date(lead.createdAt).toLocaleDateString('en-GB')} and scored ${lead.score} (grade ${lead.grade}) — and asked for the full report by email. Nobody has followed up yet.`
-            : lead.source === 'tracking-checker'
-              ? `${lead.email} ran the free tracking checker on ${new Date(lead.createdAt).toLocaleDateString('en-GB')} and scored ${lead.score} (grade ${lead.grade}). Nobody has followed up yet.`
-              : `${lead.email} ran a free tracking check on ${new Date(lead.createdAt).toLocaleDateString('en-GB')} and scored ${lead.score} (grade ${lead.grade}). Nobody has followed up yet.`,
-        provenance: `Leads · ${lead.email} · ${new Date(lead.createdAt).toLocaleString('en-GB')}`,
-        prepared: leadDraft(lead, lines),
-        approveLabel: 'Mark handled',
-        action: { kind: 'markLeadRead', leadId: lead.id },
-      });
+      const ageDays = Math.floor((takenAt - lead.createdAt) / DAY);
+      const leadDate = new Date(lead.createdAt).toLocaleDateString('en-GB');
+      const sourceDetail =
+        lead.source === 'auditor'
+          ? `${lead.email} ran the homepage tracking auditor on ${leadDate} and scored ${lead.score} (grade ${lead.grade}) — and asked for the full report by email. Nobody has followed up yet.`
+          : lead.source === 'tracking-checker'
+            ? `${lead.email} ran the free tracking checker on ${leadDate} and scored ${lead.score} (grade ${lead.grade}). Nobody has followed up yet.`
+            : `${lead.email} ran a free tracking check on ${leadDate} and scored ${lead.score} (grade ${lead.grade}). Nobody has followed up yet.`;
+
+      // First touch, cover-note shape: an auditor lead whose promised
+      // hand report has NOT gone out yet. The report carries a file, so
+      // the owner sends it personally — this item is handled, not sent.
+      if (!lead.read && takenAt - lead.createdAt >= DAY && lead.source === 'auditor' && !lead.reportSent) {
+        const parts = draftParts(lead, lines, 'cover');
+        push({
+          id: `lead:${lead.id}`,
+          hash: `${lead.createdAt}`,
+          watcher: 'operations',
+          title: `Lead unanswered for ${ageDays} day${ageDays === 1 ? '' : 's'} — ${lead.domain}`,
+          detail: sourceDetail,
+          provenance: `Leads · ${lead.email} · ${new Date(lead.createdAt).toLocaleString('en-GB')}`,
+          prepared: `Subject: ${parts.subject}\n\n${parts.body}`,
+          approveLabel: 'Mark handled',
+          action: { kind: 'markLeadRead', leadId: lead.id },
+        });
+        continue;
+      }
+
+      // First touch, sendable shape: every other unanswered lead gets a
+      // follow-up with a DECISION (strategy + why) and an editable
+      // draft; the owner's tap sends it through the relay.
+      if (!lead.read && takenAt - lead.createdAt >= DAY) {
+        const parts = draftParts(lead, lines, 'followup');
+        push({
+          id: `lead:${lead.id}`,
+          hash: `${lead.createdAt}`,
+          watcher: 'operations',
+          title: `Lead unanswered for ${ageDays} day${ageDays === 1 ? '' : 's'} — ${lead.domain}`,
+          detail: sourceDetail,
+          provenance: `Leads · ${lead.email} · ${new Date(lead.createdAt).toLocaleString('en-GB')}`,
+          prepared: `Subject: ${parts.subject}\n\n${parts.body}`,
+          send: {
+            leadEmail: lead.email,
+            subject: parts.subject,
+            body: parts.body,
+            decision: decideFollowUp(lead, lines),
+          },
+          approveLabel: 'Send follow-up',
+          action: { kind: 'sendFollowUp', leadId: lead.id },
+        });
+        continue;
+      }
+
+      // Nudge A (Layer 3): the report went out, the lead was handled,
+      // and no follow-up followed within 3 days.
+      if (
+        lead.read &&
+        lead.reportSent &&
+        lead.reportSentAt &&
+        !lead.followUpSentAt &&
+        takenAt - lead.reportSentAt >= 3 * DAY
+      ) {
+        const days = Math.floor((takenAt - lead.reportSentAt) / DAY);
+        const parts = nudgeParts(lead, 'report');
+        push({
+          id: `lead-nudge-a:${lead.id}`,
+          hash: `nudgeA:${lead.reportSentAt}`,
+          watcher: 'operations',
+          title: `Report sent ${days} days ago, no follow-up yet — ${lead.domain}`,
+          detail: `${lead.email} received the hand report for ${lead.domain} on ${new Date(lead.reportSentAt).toLocaleDateString('en-GB')}. Nothing has followed it yet — a short nudge keeps the thread warm while the report is still fresh.`,
+          provenance: `Leads · ${lead.email} · report sent ${new Date(lead.reportSentAt).toLocaleString('en-GB')}`,
+          prepared: `Subject: ${parts.subject}\n\n${parts.body}`,
+          send: { leadEmail: lead.email, subject: parts.subject, body: parts.body, decision: parts.decision },
+          approveLabel: 'Send the nudge',
+          action: { kind: 'sendFollowUp', leadId: lead.id },
+        });
+        continue;
+      }
+
+      // Nudge B (Layer 3): exactly one follow-up is out and five quiet
+      // days have passed — the last, shorter nudge. The count cap is
+      // what stops the sequence from ever chasing.
+      if (lead.followUpSentAt && (lead.followUpCount ?? 0) === 1 && takenAt - lead.followUpSentAt >= 5 * DAY) {
+        const days = Math.floor((takenAt - lead.followUpSentAt) / DAY);
+        const parts = nudgeParts(lead, 'followup');
+        push({
+          id: `lead-nudge-b:${lead.id}`,
+          hash: `nudgeB:${lead.followUpSentAt}`,
+          watcher: 'operations',
+          title: `Follow-up sent ${days} days ago, no reply recorded — ${lead.domain}`,
+          detail: `${lead.email} got the follow-up for ${lead.domain} on ${new Date(lead.followUpSentAt).toLocaleDateString('en-GB')} and no reply has been recorded. This is the last nudge in the sequence — short, and it closes the loop politely.`,
+          provenance: `Leads · ${lead.email} · follow-up sent ${new Date(lead.followUpSentAt).toLocaleString('en-GB')}`,
+          prepared: `Subject: ${parts.subject}\n\n${parts.body}`,
+          send: { leadEmail: lead.email, subject: parts.subject, body: parts.body, decision: parts.decision },
+          approveLabel: 'Send the last nudge',
+          action: { kind: 'sendFollowUp', leadId: lead.id },
+        });
+      }
     }
   } catch {
     /* watcher skips */
@@ -416,6 +597,12 @@ export async function computeBrief(lines: ServiceLine[]): Promise<BriefResult> {
  * navigate (the caller handles the tab switch) and are not dismissed —
  * the underlying state has not changed yet. */
 export async function approveBriefItem(item: BriefItem): Promise<void> {
+  if (item.action.kind === 'sendFollowUp') {
+    // Sends run through the panel (it holds the owner's edited draft and
+    // the relay call); this guard keeps the generic path from ever
+    // treating a send as a plain approval.
+    throw new Error('sendFollowUp items are sent by the panel, not approveBriefItem.');
+  }
   if (item.action.kind === 'markLeadRead') {
     await markLeadRead(item.action.leadId);
     await recordDismissal(item);
@@ -441,4 +628,20 @@ async function recordDismissal(item: BriefItem): Promise<void> {
   const dismissed = { ...(state.dismissed ?? {}) };
   dismissed[item.id] = { at: Date.now(), hash: item.hash };
   await saveBriefState({ dismissed });
+}
+
+/** Complete a relay send the panel performed: stamp the lead's follow-up
+ *  state, resolve the brief item (dismissal fingerprint), and write the
+ *  WHAT/WHY record — brief.approve plus brevo.send carrying the
+ *  recipient, the message id and the decision reasoning. Called ONLY
+ *  after Brevo has confirmed the send through the relay. */
+export async function recordFollowUpSent(item: BriefItem, messageId: string): Promise<void> {
+  if (item.action.kind !== 'sendFollowUp' || !item.send) return;
+  await markLeadFollowUpSent(item.action.leadId, messageId);
+  await recordDismissal(item);
+  await logAudit('brief.approve', `${item.id} — ${item.title}`);
+  await logAudit(
+    'brevo.send',
+    `${item.send.leadEmail} · message ${messageId} · why: ${item.send.decision}`,
+  );
 }
