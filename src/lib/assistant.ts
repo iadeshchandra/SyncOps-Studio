@@ -24,7 +24,12 @@ import { agreedUsdIn } from './pricing';
 import { fmtUSD } from './format';
 import type { ServiceLine } from '../data/services';
 
-const GEMINI_MODEL = 'gemini-2.5-flash';
+/** Preferred models, best first. The assistant does not trust this list —
+ * it asks Google which models THIS key can actually call (the same models
+ * endpoint the API Keys health check uses) and picks the first preference
+ * the key really has. Hardcoding one name broke the first live proof with
+ * HTTP 404: the key was valid, the model name was not offered to it. */
+const MODEL_PREFERENCES = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-latest'];
 const KEYS_LS = 'syncops_apikeys'; // mirrors ApiKeysTab's demo-mode store
 
 interface StoredKey {
@@ -255,6 +260,39 @@ export interface ChatTurn {
 
 export class AssistantError extends Error {}
 
+let modelCache: Promise<string> | null = null;
+
+/** Resolve, once per session, a model this key can generate with. */
+function resolveModel(key: string): Promise<string> {
+  if (!modelCache) {
+    modelCache = (async () => {
+      const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models', {
+        headers: { 'x-goog-api-key': key },
+      });
+      if (!res.ok) throw new AssistantError(`Could not list Gemini models (HTTP ${res.status}).`);
+      const data = (await res.json()) as {
+        models?: { name?: string; supportedGenerationMethods?: string[] }[];
+      };
+      const capable = (data.models ?? [])
+        .filter((m) => (m.supportedGenerationMethods ?? []).includes('generateContent'))
+        .map((m) => (m.name ?? '').replace(/^models\//, ''))
+        .filter(Boolean);
+      for (const pref of MODEL_PREFERENCES) {
+        if (capable.includes(pref)) return pref;
+      }
+      const anyFlash = capable.find((n) => n.includes('flash'));
+      if (anyFlash) return anyFlash;
+      if (capable.length) return capable[0];
+      throw new AssistantError('This Gemini key has no model that can generate answers.');
+    })();
+    // A failed resolution must not poison the session — allow a retry.
+    modelCache.catch(() => {
+      modelCache = null;
+    });
+  }
+  return modelCache;
+}
+
 /** Ask Gemini with the fresh snapshot attached to the owner's question. */
 export async function askAssistant(
   key: string,
@@ -273,10 +311,11 @@ export async function askAssistant(
       ],
     },
   ];
+  const model = await resolveModel(key);
   let res: Response;
   try {
     res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
@@ -301,7 +340,16 @@ export async function askAssistant(
     );
   }
   if (!res.ok) {
-    throw new AssistantError(`Gemini returned an error (HTTP ${res.status}). Try again in a moment.`);
+    let detail = '';
+    try {
+      const errData = (await res.json()) as { error?: { message?: string } };
+      if (errData.error?.message) detail = ` ${errData.error.message.slice(0, 160)}`;
+    } catch {
+      /* keep the plain status */
+    }
+    throw new AssistantError(
+      `Gemini returned an error (HTTP ${res.status}).${detail} Try again in a moment.`,
+    );
   }
   const data = (await res.json()) as {
     candidates?: { content?: { parts?: { text?: string }[] } }[];
