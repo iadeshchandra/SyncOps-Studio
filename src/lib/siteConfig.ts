@@ -71,6 +71,16 @@ export interface SiteConfig {
   services: ServiceLine[] | null;
   enableLabs?: boolean;
   enableHireModal?: boolean;
+  /** IFTTT Webhooks key for lead alerts. Deliberately in the PUBLIC config:
+   *  anonymous visitors' browsers send the ping, so the key must be
+   *  client-readable. Blast radius is notification spam only (see
+   *  src/lib/leadAlert.ts). Rotated from the console's API Keys desk. */
+  leadAlertKey?: string;
+  /** Brevo public form endpoint for the lead auto-reply. Public by
+   *  Brevo's own design (the sibforms serve URL); stored in the public
+   *  config so the owner rotates it from the API Keys desk (see
+   *  src/lib/brevo.ts). */
+  brevoFormUrl?: string;
 }
 
 export const DEFAULT_SITE_CONFIG: SiteConfig = {
@@ -274,6 +284,17 @@ export function useServiceLines(): ServiceLine[] {
     }));
   }
   return SERVICE_LINES;
+}
+
+/** The saved IFTTT lead-alert key ('' when alerts are off). Read from the
+ *  live store, so a key saved in the console takes effect immediately. */
+export function getLeadAlertKey(): string {
+  return state.config.leadAlertKey ?? '';
+}
+
+/** The saved Brevo form endpoint ('' when the auto-reply is off). */
+export function getBrevoFormUrl(): string {
+  return state.config.brevoFormUrl ?? '';
 }
 
 /** Shared reactive config for every component. Safe to call anywhere — no provider needed. */

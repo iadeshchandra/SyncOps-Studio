@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, Eye, EyeOff, KeyRound, Loader2, Plus, RefreshCw, Trash2, XCircle } from 'lucide-react';
+import { BellRing, CheckCircle2, Eye, EyeOff, KeyRound, Loader2, Plus, RefreshCw, Send, Trash2, XCircle } from 'lucide-react';
 import { firestoreSdk, getDb, isDemoMode } from '../../lib/firebase';
 import { logAudit } from '../../lib/admin';
 import { cx } from '../../lib/format';
+import { saveSiteConfig, useSiteConfig } from '../../lib/siteConfig';
+import { LEAD_ALERT_EVENT, pingLeadAlert } from '../../lib/leadAlert';
+import { getBrevoFormUrl } from '../../lib/siteConfig';
 
 export interface KeyEntry {
   id: string;
@@ -60,6 +63,7 @@ export async function getClientApiKey(name: string): Promise<string | null> {
 
 const PROVIDER_PRESETS = [
   { label: 'Google Gemini', hint: 'geminiApiKey', note: 'Powers the Studio Assistant in this console (Gemini free tier).' },
+  { label: 'Brevo', hint: 'brevoFormUrl', note: 'Public form endpoint for the lead auto-reply — the working slot is the Brevo card below; paste the URL there, not here.' },
   { label: 'Custom', hint: 'myApiKey', note: 'Any third-party integration.' },
   { label: 'YouTube Data', hint: 'youtubeApiKey', note: 'Enables live-darshan detection on client sites.' },
   { label: 'Meta Graph', hint: 'metaGraphToken', note: 'Server-side Graph API dispatch probes.' },
@@ -110,6 +114,163 @@ async function probeGeminiKey(value: string): Promise<{ ok: boolean; note: strin
   }
   if (res.status === 429) return { ok: false, note: `Free-tier quota reached — ${reason}` };
   return { ok: false, note: reason };
+}
+
+
+function LeadAlertCard() {
+  const { config } = useSiteConfig();
+  const savedKey = (config.leadAlertKey ?? '').trim();
+  const [draft, setDraft] = useState('');
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const save = async (value: string) => {
+    setBusy(true);
+    try {
+      await saveSiteConfig({ leadAlertKey: value });
+      setDraft('');
+      setNote(
+        value
+          ? 'Saved. From the next new lead on, your phone gets the alert (the IFTTT applet must be live).'
+          : 'Lead alerts are off — the key was removed.',
+      );
+    } catch {
+      setNote('Could not save just now — check the connection and try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const test = () => {
+    pingLeadAlert('Test alert', 'console-test', 'Sent from the API Keys desk');
+    setNote('Test ping sent. If the applet is live, your phone buzzes within a minute or so.');
+  };
+
+  return (
+    <section className="glass rounded-lg p-5">
+      <div className="flex items-start gap-3">
+        <span className="icon-chip">
+          <BellRing className="h-4 w-4" />
+        </span>
+        <div>
+          <h3 className="h-display text-base">Lead alerts to your phone — IFTTT</h3>
+          <p className="mt-1 text-sm text-slate-400">
+            When a new lead lands (homepage auditor or Tracking Checker), the visitor's browser
+            pings IFTTT and the IFTTT app notifies your phone. That is why this one key lives in
+            the site's <em>public</em> config instead of the owner-only desk above: anonymous
+            visitors' browsers must be able to send the ping. Anyone who digs the key out can
+            only spam you with fake lead alerts — it opens nothing else, and no client email is
+            ever sent to IFTTT. Rotate it any time: paste a new key here and update the applet.
+          </p>
+        </div>
+      </div>
+      <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+        <label className="block">
+          <span className="telemetry">IFTTT WEBHOOKS KEY</span>
+          <input
+            className="field mt-1.5"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder={savedKey ? 'Key saved — paste a new one to rotate' : 'Paste your IFTTT Webhooks key'}
+          />
+        </label>
+        <div className="flex flex-wrap gap-2">
+          <button className="btn-primary" disabled={busy || !draft.trim()} onClick={() => void save(draft.trim())}>
+            {busy ? 'Saving…' : 'Save key'}
+          </button>
+          <button className="btn-ghost" disabled={!savedKey} onClick={test}>
+            Send test ping
+          </button>
+          {savedKey && (
+            <button className="btn-ghost" disabled={busy} onClick={() => void save('')}>
+              Remove
+            </button>
+          )}
+        </div>
+      </div>
+      <p className="mt-3 text-xs text-slate-400">
+        Status: {savedKey ? 'a key is saved — alerts are armed.' : 'no key saved — alerts are off.'}{' '}
+        Applet event name (enter it exactly in IFTTT):{' '}
+        <span className="font-mono text-cyan-300">{LEAD_ALERT_EVENT}</span>
+      </p>
+      {note && <p className="mt-2 text-sm text-emerald-300">{note}</p>}
+    </section>
+  );
+}
+
+
+function BrevoCard() {
+  const { config } = useSiteConfig();
+  const savedUrl = (config.brevoFormUrl ?? '').trim();
+  const [draft, setDraft] = useState('');
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const save = async (value: string) => {
+    setBusy(true);
+    try {
+      await saveSiteConfig({ brevoFormUrl: value });
+      setDraft('');
+      setNote(
+        value
+          ? 'Saved. From the next new lead on, Brevo also gets the lead and sends the acknowledgment.'
+          : 'Auto-reply is off — the endpoint was removed.',
+      );
+    } catch {
+      setNote('Could not save just now — check the connection and try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="glass rounded-lg p-5">
+      <div className="flex items-start gap-3">
+        <span className="icon-chip">
+          <Send className="h-4 w-4" />
+        </span>
+        <div>
+          <h3 className="h-display text-base">Lead auto-reply — Brevo</h3>
+          <p className="mt-1 text-sm text-slate-400">
+            Every saved lead is also posted to Brevo's public form endpoint, and an automation
+            replies within seconds: "your full report is being prepared — by hand." The endpoint
+            is the form's own action URL (Contacts → Forms → Embed) — public by Brevo's design,
+            and it can only subscribe contacts to the leads list. The acknowledgment never claims
+            the report is attached or sent — the report itself still goes from this console, and
+            the lead's "Report sent" mark stays the truth. There is no test button on purpose: a
+            test would subscribe a fake address to your list. The proof leads Muse sends after
+            setup are the test.
+          </p>
+        </div>
+      </div>
+      <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+        <label className="block">
+          <span className="telemetry">BREVO FORM ENDPOINT URL</span>
+          <input
+            className="field mt-1.5"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder={savedUrl ? 'Endpoint saved — paste a new one to rotate' : 'https://….sibforms.com/serve/…'}
+          />
+        </label>
+        <div className="flex flex-wrap gap-2">
+          <button className="btn-primary" disabled={busy || !draft.trim()} onClick={() => void save(draft.trim())}>
+            {busy ? 'Saving…' : 'Save endpoint'}
+          </button>
+          {savedUrl && (
+            <button className="btn-ghost" disabled={busy} onClick={() => void save('')}>
+              Remove
+            </button>
+          )}
+        </div>
+      </div>
+      <p className="mt-3 text-xs text-slate-400">
+        Status: {savedUrl ? 'an endpoint is saved — auto-reply armed.' : 'no endpoint saved — auto-reply off.'}
+        {savedUrl ? <> Active endpoint: <span className="font-mono text-cyan-300">{getBrevoFormUrl().slice(0, 72)}…</span></> : null}
+      </p>
+      {note && <p className="mt-2 text-sm text-emerald-300">{note}</p>}
+    </section>
+  );
 }
 
 export default function ApiKeysTab() {
@@ -307,6 +468,10 @@ export default function ApiKeysTab() {
           </button>
         </div>
       </div>
+
+      <LeadAlertCard />
+
+      <BrevoCard />
 
       {/* Key table */}
       <section className="glass overflow-hidden rounded-lg">

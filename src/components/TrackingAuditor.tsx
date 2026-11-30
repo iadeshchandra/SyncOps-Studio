@@ -4,6 +4,8 @@ import { auditDomain } from '../lib/auditor';
 import type { AuditResult, Platform } from '../lib/auditor';
 import { saveLead } from '../lib/leads';
 import { trackEvent } from '../lib/measurement';
+import { pingLeadAlert } from '../lib/leadAlert';
+import { postLeadToBrevo } from '../lib/brevo';
 import { cx } from '../lib/format';
 import { useHireModal } from './HireModal';
 
@@ -201,6 +203,8 @@ export default function TrackingAuditor() {
       source: 'auditor',
     });
     if (saved) trackEvent('lead_captured', { source: 'auditor', grade: result.grade });
+    if (saved) pingLeadAlert('Homepage auditor', domain.trim().toLowerCase(), `Score ${result.score} · grade ${result.grade}`);
+    if (saved) postLeadToBrevo({ email, source: 'auditor', domain: domain.trim().toLowerCase(), score: result.score, grade: result.grade });
     setLeadState(saved ? 'sent' : 'error');
   };
 

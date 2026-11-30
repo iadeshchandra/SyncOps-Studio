@@ -18,6 +18,8 @@ import {
   type SignalFinding,
 } from '../../lib/trackingChecker';
 import { saveLead } from '../../lib/leads';
+import { pingLeadAlert } from '../../lib/leadAlert';
+import { postLeadToBrevo } from '../../lib/brevo';
 import { copyText, downloadCsv, downloadPdf, plainSummary, reportFileStem, type ToolReport } from '../../lib/report';
 
 const TOOL = 'tracking-checker';
@@ -216,6 +218,8 @@ export default function TrackingChecker() {
       source: 'tracking-checker',
     });
     if (saved) trackEvent('lead_captured', { tool: TOOL, source: 'tracking-checker' });
+    if (saved) pingLeadAlert('Tracking Checker', target, `Score ${outcome.score?.pct ?? 0} · grade ${outcome.score?.grade ?? '—'}`);
+    if (saved) postLeadToBrevo({ email: em, source: 'tracking-checker', domain: target, score: outcome.score?.pct ?? 0, grade: outcome.score?.grade ?? '—' });
     await downloadPdf(rep);
     trackEvent('report_exported', { tool: TOOL, format: 'pdf' });
     setGateState('done');
