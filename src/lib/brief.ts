@@ -122,7 +122,7 @@ type LeadFacts = {
   reportSentAt?: number;
 };
 
-const CLOSING = ['Best regards,', '[Your name]', 'SyncOps Studio'];
+const CLOSING = ['Best regards,', 'Adesh Chandra', 'SyncOps Studio'];
 
 /** The follow-up drafts, split into subject + body so the brief can offer
  *  them as an editable, sendable email (Layer 2) as well as readable
@@ -146,7 +146,7 @@ function draftParts(
     return {
       subject: `Your full tracking report for ${lead.domain}`,
       body: [
-        'Hi [Name],',
+        'Hi there,',
         '',
         `As promised, the full report for ${lead.domain} — checked by hand, beyond the instant estimate (which scored ${lead.score}, grade ${lead.grade}). [Attach the report file before sending.]`,
         '',
@@ -166,7 +166,7 @@ function draftParts(
     return {
       subject: `Following up — your ${lead.domain} report`,
       body: [
-        'Hi [Name],',
+        'Hi there,',
         '',
         `A short follow-up on the hand report for ${lead.domain} — your instant estimate scored ${lead.score} (grade ${lead.grade}), and the report shows which of the five failure patterns your store actually has.`,
         '',
@@ -183,7 +183,7 @@ function draftParts(
   return {
     subject: `Following up on your tracking check for ${lead.domain}`,
     body: [
-      'Hi [Name],',
+      'Hi there,',
       '',
       `You ran a free tracking check for ${lead.domain} on ${date} — it scored ${lead.score} (grade ${lead.grade}), which usually means some of your ad platforms are not seeing every sale.`,
       '',
@@ -232,7 +232,7 @@ function nudgeParts(
     return {
       subject: `A quick note on your ${lead.domain} report`,
       body: [
-        'Hi [Name],',
+        'Hi there,',
         '',
         `Just checking the hand report for ${lead.domain} reached you well. If any part of it needs explaining, I am happy to walk you through it — the findings are easier to act on with the reasoning behind them.`,
         '',
@@ -247,7 +247,7 @@ function nudgeParts(
   return {
     subject: `Closing the loop — ${lead.domain}`,
     body: [
-      'Hi [Name],',
+      'Hi there,',
       '',
       `Last note from me on ${lead.domain}. The offer in my earlier email stands whenever you're ready — and if the timing isn't right, no hard feelings, and no more emails from me on this.`,
       '',
