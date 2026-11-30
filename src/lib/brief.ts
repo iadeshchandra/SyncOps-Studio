@@ -107,7 +107,7 @@ async function saveBriefState(patch: Partial<BriefState>): Promise<void> {
   }
 }
 
-function leadDraft(lead: { email: string; domain: string; score: number; grade: string; createdAt: number }, lines: ServiceLine[]): string {
+function leadDraft(lead: { email: string; domain: string; score: number; grade: string; createdAt: number; source?: string }, lines: ServiceLine[]): string {
   const analytics = lines.find((l) => l.id === 'analytics');
   const anchor = analytics?.packages?.[0];
   const date = new Date(lead.createdAt).toLocaleDateString('en-GB', {
@@ -115,6 +115,29 @@ function leadDraft(lead: { email: string; domain: string; score: number; grade: 
     month: 'short',
     year: 'numeric',
   });
+  if (lead.source === 'auditor') {
+    // The Auditor's promise is the hand-verified full report itself, so
+    // the prepared draft is the cover note that delivers it.
+    return [
+      `Subject: Your full tracking report for ${lead.domain}`,
+      '',
+      'Hi [Name],',
+      '',
+      `As promised, the full report for ${lead.domain} — checked by hand, beyond the instant estimate (which scored ${lead.score}, grade ${lead.grade}). [Attach the report file before sending.]`,
+      '',
+      'The short version: the estimate models the five failure patterns we check first on a real engagement; the report shows which of them your store actually has.',
+      '',
+      anchor
+        ? `If you'd like the fixes done for you, our ${analytics?.name ?? 'Analytics & Pixel Setup'} work starts with ${anchor.name} at ${displayPrice(anchor)}.`
+        : 'If you would like the fixes done for you, we work at a fixed scope and price.',
+      '',
+      'Happy to walk you through it, with no obligation.',
+      '',
+      'Best regards,',
+      '[Your name]',
+      'SyncOps Studio',
+    ].join('\n');
+  }
   return [
     `Subject: Following up on your tracking check for ${lead.domain}`,
     '',
@@ -252,7 +275,12 @@ export async function computeBrief(lines: ServiceLine[]): Promise<BriefResult> {
         hash: `${lead.createdAt}`,
         watcher: 'operations',
         title: `Lead unanswered for ${days} day${days === 1 ? '' : 's'} — ${lead.domain}`,
-        detail: `${lead.email} ran the free tracking checker on ${new Date(lead.createdAt).toLocaleDateString('en-GB')} and scored ${lead.score} (grade ${lead.grade}). Nobody has followed up yet.`,
+        detail:
+          lead.source === 'auditor'
+            ? `${lead.email} ran the homepage tracking auditor on ${new Date(lead.createdAt).toLocaleDateString('en-GB')} and scored ${lead.score} (grade ${lead.grade}) — and asked for the full report by email. Nobody has followed up yet.`
+            : lead.source === 'tracking-checker'
+              ? `${lead.email} ran the free tracking checker on ${new Date(lead.createdAt).toLocaleDateString('en-GB')} and scored ${lead.score} (grade ${lead.grade}). Nobody has followed up yet.`
+              : `${lead.email} ran a free tracking check on ${new Date(lead.createdAt).toLocaleDateString('en-GB')} and scored ${lead.score} (grade ${lead.grade}). Nobody has followed up yet.`,
         provenance: `Leads · ${lead.email} · ${new Date(lead.createdAt).toLocaleString('en-GB')}`,
         prepared: leadDraft(lead, lines),
         approveLabel: 'Mark handled',

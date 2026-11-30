@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Loader2, RefreshCw, MailOpen, Trash2 } from 'lucide-react';
-import { listLeads, deleteLead, type Lead } from '../../lib/leads';
+import { Loader2, RefreshCw, MailOpen, MailCheck, Trash2 } from 'lucide-react';
+import { listLeads, deleteLead, setLeadReportSent, type Lead } from '../../lib/leads';
 
 function formatTs(ts: number): string {
   const d = new Date(ts);
@@ -11,6 +11,12 @@ function formatTs(ts: number): string {
     minute: '2-digit',
     hour12: false,
   });
+}
+
+function sourceLabel(l: Lead): string {
+  if (l.source === 'auditor') return 'Homepage auditor';
+  if (l.source === 'tracking-checker') return 'Tracking Checker';
+  return 'Web (early)';
 }
 
 function gradeStyle(grade: string): string {
@@ -46,6 +52,12 @@ export default function LeadsTab() {
   // In-app two-step delete (window.confirm is auto-dismissed in some
   // browsers, which silently vetoed the delete there).
   const [armedDeleteId, setArmedDeleteId] = useState<string | null>(null);
+  const toggleReportSent = async (l: Lead) => {
+    const next = !l.reportSent;
+    await setLeadReportSent(l.id, next);
+    setLeads((prev) => prev.map((x) => (x.id === l.id ? { ...x, reportSent: next } : x)));
+  };
+
   const remove = async (id: string) => {
     await deleteLead(id);
     setArmedDeleteId(null);
@@ -58,8 +70,8 @@ export default function LeadsTab() {
         <div>
           <h2 className="h-display text-lg">Leads</h2>
           <p className="mt-1 text-sm text-slate-400">
-            Audit report requests from the landing page — newest first. Reply personally; that's
-            the whole play.
+            From the homepage auditor and the Tracking Checker — newest first. The chip on each
+            lead names the promise it carries; reply personally, that's the whole play.
           </p>
         </div>
         <button className="btn-ghost" onClick={() => void refresh()} disabled={loading}>
@@ -113,6 +125,22 @@ export default function LeadsTab() {
                   <p className="break-all font-mono text-xs text-slate-300">{l.domain}</p>
                   <p className="telemetry whitespace-nowrap">{formatTs(l.createdAt)}</p>
                 </div>
+                <div className="mt-2 flex items-center justify-between gap-3">
+                  <span className="inline-flex items-center rounded border border-slate-700/60 bg-slate-900/60 px-2 py-0.5 font-mono text-[11px] text-slate-300">
+                    {sourceLabel(l)}
+                  </span>
+                  {l.source === 'auditor' && (
+                    <button
+                      className={`inline-flex items-center gap-1 text-xs font-medium transition-colors ${
+                        l.reportSent ? 'text-emerald-300' : 'text-slate-400 hover:text-slate-200'
+                      }`}
+                      onClick={() => void toggleReportSent(l)}
+                    >
+                      <MailCheck className="h-3.5 w-3.5" />
+                      {l.reportSent ? 'Report sent' : 'Mark report sent'}
+                    </button>
+                  )}
+                </div>
                 <div className="mt-1 text-right">
                   <button
                     className="inline-flex items-center gap-1 text-xs font-medium text-rose-400/80 transition-colors hover:text-rose-300"
@@ -149,7 +177,12 @@ export default function LeadsTab() {
                         {l.email}
                       </a>
                     </td>
-                    <td className="px-4 py-3 font-mono text-xs text-slate-300">{l.domain}</td>
+                    <td className="px-4 py-3">
+                      <span className="font-mono text-xs text-slate-300">{l.domain}</span>
+                      <span className="mt-1 block w-fit rounded border border-slate-700/60 bg-slate-900/60 px-1.5 py-0.5 font-mono text-[10px] text-slate-400">
+                        {sourceLabel(l)}
+                      </span>
+                    </td>
                     <td className="px-4 py-3">
                       <span
                         className={`inline-flex items-center rounded border px-2 py-0.5 font-mono text-[11px] font-bold ${gradeStyle(l.grade)}`}
@@ -159,6 +192,17 @@ export default function LeadsTab() {
                     </td>
                     <td className="telemetry whitespace-nowrap px-4 py-3">{formatTs(l.createdAt)}</td>
                     <td className="px-4 py-3 text-right">
+                      {l.source === 'auditor' && (
+                        <button
+                          className={`mr-3 inline-flex items-center gap-1 text-xs font-medium transition-colors ${
+                            l.reportSent ? 'text-emerald-300' : 'text-slate-400 hover:text-slate-200'
+                          }`}
+                          onClick={() => void toggleReportSent(l)}
+                        >
+                          <MailCheck className="h-3.5 w-3.5" />
+                          {l.reportSent ? 'Report sent' : 'Mark report sent'}
+                        </button>
+                      )}
                       <button
                         className="inline-flex items-center gap-1 text-xs font-medium text-rose-400/80 transition-colors hover:text-rose-300"
                         onClick={() =>

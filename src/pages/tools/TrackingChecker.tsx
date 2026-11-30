@@ -213,7 +213,9 @@ export default function TrackingChecker() {
       domain: target,
       score: outcome.score?.pct ?? 0,
       grade: outcome.score?.grade ?? '—',
+      source: 'tracking-checker',
     });
+    if (saved) trackEvent('lead_captured', { tool: TOOL, source: 'tracking-checker' });
     await downloadPdf(rep);
     trackEvent('report_exported', { tool: TOOL, format: 'pdf' });
     setGateState('done');

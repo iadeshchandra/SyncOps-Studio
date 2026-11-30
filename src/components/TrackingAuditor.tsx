@@ -3,6 +3,7 @@ import { CircleCheck, TriangleAlert, XCircle, ScanLine, ArrowRight, AlertCircle,
 import { auditDomain } from '../lib/auditor';
 import type { AuditResult, Platform } from '../lib/auditor';
 import { saveLead } from '../lib/leads';
+import { trackEvent } from '../lib/measurement';
 import { cx } from '../lib/format';
 import { useHireModal } from './HireModal';
 
@@ -197,7 +198,9 @@ export default function TrackingAuditor() {
       domain: domain.trim().toLowerCase(),
       score: result.score,
       grade: result.grade,
+      source: 'auditor',
     });
+    if (saved) trackEvent('lead_captured', { source: 'auditor', grade: result.grade });
     setLeadState(saved ? 'sent' : 'error');
   };
 

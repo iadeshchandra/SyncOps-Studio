@@ -9,6 +9,12 @@ export interface Lead {
   grade: string;
   createdAt: number;
   read?: boolean;
+  /** Which magnet captured this lead: 'auditor' | 'tracking-checker'.
+   *  Absent on leads captured before source tracking (2026-11-30). */
+  source?: string;
+  /** Owner-set fulfilment marker: the promised report/follow-up was sent.
+   *  Never settable by the public create (rules) — owner update only. */
+  reportSent?: boolean;
 }
 
 const LOCAL_KEY = 'syncops_leads';
@@ -30,7 +36,7 @@ function writeJSON(key: string, value: unknown): void {
   }
 }
 
-/** Save a lead from the Tracking Auditor's report form. Never throws;
+/** Save a lead from a public capture form (Auditor / Tracking Checker). Never throws;
  *  resolves true only when the lead was actually persisted. */
 export async function saveLead(input: Omit<Lead, 'id' | 'createdAt'>): Promise<boolean> {
   try {
@@ -80,6 +86,20 @@ export async function markLeadRead(leadId: string): Promise<void> {
     );
   }
   await logAudit('leads.markRead', leadId);
+}
+
+export async function setLeadReportSent(leadId: string, sent: boolean): Promise<void> {
+  const liveDb = await getDb();
+  if (!isDemoMode && liveDb) {
+    const { doc, updateDoc } = await firestoreSdk();
+    await updateDoc(doc(liveDb, 'leads', leadId), { reportSent: sent });
+  } else {
+    writeJSON(
+      LOCAL_KEY,
+      readJSON<Lead[]>(LOCAL_KEY, []).map((l) => (l.id === leadId ? { ...l, reportSent: sent } : l)),
+    );
+  }
+  await logAudit(sent ? 'leads.reportSent' : 'leads.reportUnsent', leadId);
 }
 
 export async function deleteLead(leadId: string): Promise<void> {
