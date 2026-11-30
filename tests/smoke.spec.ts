@@ -30,19 +30,14 @@ async function clickPastHydration(
 }
 
 /**
- * Assert a field still holds the value a fill gave it. A fill that lands
- * before hydration is reset to the field's default when React takes
- * over (run #91: the UTM base URL reverted to the sample store while
- * the later fills stuck). Re-fill once if the value did not survive.
+ * Form journeys are judged on their OUTPUT, never on input values: a
+ * fill that lands before hydration sets the DOM value (so an input
+ * check passes) but never reaches React state, and hydration then
+ * resets the field to its default. Run #92 proved this the hard way —
+ * every input check passed while the built link still showed defaults.
+ * So each form test fills, checks the derived output on a short window,
+ * and fills once more if the output does not reflect the values.
  */
-async function expectValueStuck(field: Locator, value: string): Promise<void> {
-  try {
-    await expect(field).toHaveValue(value, { timeout: 3_000 });
-  } catch {
-    await field.fill(value);
-    await expect(field).toHaveValue(value);
-  }
-}
 
 /** Fail the test if the page throws an uncaught error while it runs. */
 function watchForPageErrors(page: Page): () => void {
@@ -90,37 +85,46 @@ test('tools hub lists all six tools', async ({ page }) => {
 test('UTM builder produces the exact expected URL', async ({ page }) => {
   const done = watchForPageErrors(page);
   await page.goto('/tools/utm-builder');
-  await page.locator('#utm-base').fill('https://example.com/page');
-  await page.locator('#utm-source').fill('facebook');
-  await page.locator('#utm-medium').fill('cpc');
-  await page.locator('#utm-campaign').fill('spring_sale');
-  await expectValueStuck(page.locator('#utm-base'), 'https://example.com/page');
-  await expectValueStuck(page.locator('#utm-source'), 'facebook');
-  await expectValueStuck(page.locator('#utm-medium'), 'cpc');
-  await expectValueStuck(page.locator('#utm-campaign'), 'spring_sale');
+  // Every value differs from the tool's defaults (your-store.com /
+  // facebook / paid_social / spring_sale) so a lost fill can never hide
+  // behind a default that happens to match.
+  const expected =
+    'https://example.com/page?utm_source=newsletter&utm_medium=email&utm_campaign=winter_launch';
+  const fillAll = async () => {
+    await page.locator('#utm-base').fill('https://example.com/page');
+    await page.locator('#utm-source').fill('newsletter');
+    await page.locator('#utm-medium').fill('email');
+    await page.locator('#utm-campaign').fill('winter_launch');
+  };
   const panel = page.locator('div', { has: page.getByRole('heading', { name: 'Your link' }) }).last();
-  await expect(panel).toContainText(
-    'https://example.com/page?utm_source=facebook&utm_medium=cpc&utm_campaign=spring_sale',
-  );
+  await fillAll();
+  try {
+    await expect(panel).toContainText(expected, { timeout: 5_000 });
+  } catch {
+    await fillAll();
+    await expect(panel).toContainText(expected, { timeout: 30_000 });
+  }
   done();
 });
 
 test('lost-conversions calculator returns the verified band', async ({ page }) => {
   const done = watchForPageErrors(page);
   await page.goto('/tools/lost-conversions-calculator');
-  await page.getByLabel('Orders per month').fill('1000');
-  await page.getByLabel('Average order value (USD)').fill('50');
-  await page.getByLabel('Main ad platform').selectOption('meta');
-  await expectValueStuck(page.getByLabel('Orders per month'), '1000');
-  await expectValueStuck(page.getByLabel('Average order value (USD)'), '50');
-  try {
-    await expect(page.getByLabel('Main ad platform')).toHaveValue('meta', { timeout: 3_000 });
-  } catch {
+  const fillAll = async () => {
+    await page.getByLabel('Orders per month').fill('1000');
+    await page.getByLabel('Average order value (USD)').fill('50');
     await page.getByLabel('Main ad platform').selectOption('meta');
-  }
+  };
   // Engine-verified: 1000 orders × $50 on Meta → $3,750–$6,250 recoverable / month.
-  await expect(page.getByText('3,750')).toBeVisible();
-  await expect(page.getByText('6,250')).toBeVisible();
+  await fillAll();
+  try {
+    await expect(page.getByText('3,750')).toBeVisible({ timeout: 5_000 });
+    await expect(page.getByText('6,250')).toBeVisible();
+  } catch {
+    await fillAll();
+    await expect(page.getByText('3,750')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText('6,250')).toBeVisible();
+  }
   done();
 });
 
