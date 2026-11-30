@@ -351,8 +351,10 @@ export async function askAssistant(
       winnerModel = model;
       break;
     }
-    if (res.status === 404) {
-      // Listed for the key but refused at generation time — try the next.
+    if (res.status === 404 || res.status === 429 || res.status >= 500) {
+      // 404: listed for the key but refused at generation time.
+      // 429 / 5xx: this model is quota-hit or overloaded right now —
+      // quotas and load are per model, so the next candidate may answer.
       try {
         const errData = (await res.clone().json()) as { error?: { message?: string } };
         if (errData.error?.message) lastDetail = errData.error.message.slice(0, 300);
@@ -373,11 +375,6 @@ export async function askAssistant(
   if (res.status === 400 || res.status === 401 || res.status === 403) {
     throw new AssistantError(
       'Google rejected the Gemini key. Check the key in the API Keys tab (it must be an enabled key named for Gemini or the Assistant).',
-    );
-  }
-  if (res.status === 429) {
-    throw new AssistantError(
-      'The Gemini free tier rate limit was hit. Wait a minute and ask again — nothing is broken.',
     );
   }
   if (!res.ok) {
