@@ -29,7 +29,7 @@ import type { ServiceLine } from '../data/services';
  * endpoint the API Keys health check uses) and picks the first preference
  * the key really has. Hardcoding one name broke the first live proof with
  * HTTP 404: the key was valid, the model name was not offered to it. */
-const MODEL_PREFERENCES = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-latest'];
+const MODEL_PREFERENCES = ['gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-latest'];
 const KEYS_LS = 'syncops_apikeys'; // mirrors ApiKeysTab's demo-mode store
 
 interface StoredKey {
@@ -260,12 +260,17 @@ export interface ChatTurn {
 
 export class AssistantError extends Error {}
 
-let modelCache: Promise<string> | null = null;
+let candidatesCache: Promise<string[]> | null = null;
+let winnerModel: string | null = null;
 
-/** Resolve, once per session, a model this key can generate with. */
-function resolveModel(key: string): Promise<string> {
-  if (!modelCache) {
-    modelCache = (async () => {
+/** The key's generate-capable models, best first. Listing is NOT proof a
+ * model will answer: the first live proof showed gemini-2.5-flash listed
+ * for this key yet refused at generation time ("no longer available to
+ * new users"). askAssistant therefore tries candidates in order and
+ * caches the first that actually generates. */
+function listCandidateModels(key: string): Promise<string[]> {
+  if (!candidatesCache) {
+    candidatesCache = (async () => {
       const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models', {
         headers: { 'x-goog-api-key': key },
       });
@@ -277,20 +282,27 @@ function resolveModel(key: string): Promise<string> {
         .filter((m) => (m.supportedGenerationMethods ?? []).includes('generateContent'))
         .map((m) => (m.name ?? '').replace(/^models\//, ''))
         .filter(Boolean);
+      const ordered: string[] = [];
       for (const pref of MODEL_PREFERENCES) {
-        if (capable.includes(pref)) return pref;
+        if (capable.includes(pref)) ordered.push(pref);
       }
-      const anyFlash = capable.find((n) => n.includes('flash'));
-      if (anyFlash) return anyFlash;
-      if (capable.length) return capable[0];
-      throw new AssistantError('This Gemini key has no model that can generate answers.');
+      for (const name of capable) {
+        if (name.includes('flash') && !ordered.includes(name)) ordered.push(name);
+      }
+      for (const name of capable) {
+        if (!ordered.includes(name)) ordered.push(name);
+      }
+      if (!ordered.length) {
+        throw new AssistantError('This Gemini key has no model that can generate answers.');
+      }
+      return ordered;
     })();
-    // A failed resolution must not poison the session — allow a retry.
-    modelCache.catch(() => {
-      modelCache = null;
+    // A failed listing must not poison the session — allow a retry.
+    candidatesCache.catch(() => {
+      candidatesCache = null;
     });
   }
-  return modelCache;
+  return candidatesCache;
 }
 
 /** Ask Gemini with the fresh snapshot attached to the owner's question. */
@@ -311,23 +323,52 @@ export async function askAssistant(
       ],
     },
   ];
-  const model = await resolveModel(key);
-  let res: Response;
-  try {
-    res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-          contents,
-          generationConfig: { temperature: 0.2, maxOutputTokens: 1200 },
-        }),
-      },
+  const candidates = await listCandidateModels(key);
+  const ordered = winnerModel
+    ? [winnerModel, ...candidates.filter((c) => c !== winnerModel)]
+    : candidates;
+  const requestBody = JSON.stringify({
+    systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+    contents,
+    generationConfig: { temperature: 0.2, maxOutputTokens: 1200 },
+  });
+  let res: Response | null = null;
+  let lastDetail = '';
+  for (const model of ordered) {
+    try {
+      res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+          body: requestBody,
+        },
+      );
+    } catch {
+      throw new AssistantError('Could not reach the Gemini service — check the connection and try again.');
+    }
+    if (res.ok) {
+      winnerModel = model;
+      break;
+    }
+    if (res.status === 404) {
+      // Listed for the key but refused at generation time — try the next.
+      try {
+        const errData = (await res.clone().json()) as { error?: { message?: string } };
+        if (errData.error?.message) lastDetail = errData.error.message.slice(0, 300);
+      } catch {
+        /* keep the previous detail */
+      }
+      if (winnerModel === model) winnerModel = null;
+      res = null;
+      continue;
+    }
+    break;
+  }
+  if (!res) {
+    throw new AssistantError(
+      `No Gemini model available to this key would answer.${lastDetail ? ` Google said: ${lastDetail}` : ''}`,
     );
-  } catch {
-    throw new AssistantError('Could not reach the Gemini service — check the connection and try again.');
   }
   if (res.status === 400 || res.status === 401 || res.status === 403) {
     throw new AssistantError(
@@ -343,7 +384,7 @@ export async function askAssistant(
     let detail = '';
     try {
       const errData = (await res.json()) as { error?: { message?: string } };
-      if (errData.error?.message) detail = ` ${errData.error.message.slice(0, 160)}`;
+      if (errData.error?.message) detail = ` ${errData.error.message.slice(0, 300)}`;
     } catch {
       /* keep the plain status */
     }
