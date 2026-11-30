@@ -334,6 +334,7 @@ export async function askAssistant(
   });
   let res: Response | null = null;
   let lastDetail = '';
+  let lastStatus = 0;
   for (const model of ordered) {
     try {
       res = await fetch(
@@ -351,42 +352,28 @@ export async function askAssistant(
       winnerModel = model;
       break;
     }
-    if (res.status === 404 || res.status === 429 || res.status >= 500) {
-      // 404: listed for the key but refused at generation time.
-      // 429 / 5xx: this model is quota-hit or overloaded right now —
-      // quotas and load are per model, so the next candidate may answer.
-      try {
-        const errData = (await res.clone().json()) as { error?: { message?: string } };
-        if (errData.error?.message) lastDetail = errData.error.message.slice(0, 300);
-      } catch {
-        /* keep the previous detail */
-      }
-      if (winnerModel === model) winnerModel = null;
-      res = null;
-      continue;
+    // EVERY failure falls through to the next candidate: 404 (listed but
+    // refused), 429/5xx (per-model quota and load), and even 400/403 —
+    // the fourth proof run showed a model answering one question and
+    // then returning a fast 403 for the next, and the old terminal
+    // branch also threw away Google's own explanation. If the whole
+    // chain fails, the error carries the last status and Google's words,
+    // so the failure explains itself (a truly invalid key fails on every
+    // model and its message says so).
+    lastStatus = res.status;
+    try {
+      const errData = (await res.clone().json()) as { error?: { message?: string } };
+      if (errData.error?.message) lastDetail = errData.error.message.slice(0, 300);
+    } catch {
+      /* keep the previous detail */
     }
-    break;
+    if (winnerModel === model) winnerModel = null;
+    res = null;
+    continue;
   }
   if (!res) {
     throw new AssistantError(
-      `No Gemini model available to this key would answer.${lastDetail ? ` Google said: ${lastDetail}` : ''}`,
-    );
-  }
-  if (res.status === 400 || res.status === 401 || res.status === 403) {
-    throw new AssistantError(
-      'Google rejected the Gemini key. Check the key in the API Keys tab (it must be an enabled key named for Gemini or the Assistant).',
-    );
-  }
-  if (!res.ok) {
-    let detail = '';
-    try {
-      const errData = (await res.json()) as { error?: { message?: string } };
-      if (errData.error?.message) detail = ` ${errData.error.message.slice(0, 300)}`;
-    } catch {
-      /* keep the plain status */
-    }
-    throw new AssistantError(
-      `Gemini returned an error (HTTP ${res.status}).${detail} Try again in a moment.`,
+      `No Gemini model available to this key would answer (last HTTP ${lastStatus}).${lastDetail ? ` Google said: ${lastDetail}` : ''}`,
     );
   }
   const data = (await res.json()) as {
