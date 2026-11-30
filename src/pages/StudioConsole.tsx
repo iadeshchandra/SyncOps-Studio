@@ -188,6 +188,10 @@ export default function StudioConsole() {
             setActive('api-keys');
             setAssistantOpen(false);
           }}
+          onOpenTab={(tab) => {
+            setActive(tab);
+            setAssistantOpen(false);
+          }}
         />
       </div>
     </div>

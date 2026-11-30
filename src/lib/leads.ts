@@ -67,6 +67,21 @@ export async function listLeads(): Promise<Lead[]> {
   return readJSON<Lead[]>(LOCAL_KEY, []).sort((a, b) => b.createdAt - a.createdAt);
 }
 
+/** Mark a lead as read/handled (owner-only in live mode, rules-enforced). */
+export async function markLeadRead(leadId: string): Promise<void> {
+  const liveDb = await getDb();
+  if (!isDemoMode && liveDb) {
+    const { doc, updateDoc } = await firestoreSdk();
+    await updateDoc(doc(liveDb, 'leads', leadId), { read: true });
+  } else {
+    writeJSON(
+      LOCAL_KEY,
+      readJSON<Lead[]>(LOCAL_KEY, []).map((l) => (l.id === leadId ? { ...l, read: true } : l)),
+    );
+  }
+  await logAudit('leads.markRead', leadId);
+}
+
 export async function deleteLead(leadId: string): Promise<void> {
   const liveDb = await getDb();
   if (!isDemoMode && liveDb) {

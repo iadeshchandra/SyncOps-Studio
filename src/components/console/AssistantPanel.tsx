@@ -1,12 +1,31 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Copy, KeyRound, Loader2, Send, Sparkles, X } from 'lucide-react';
+import {
+  Check,
+  ChevronDown,
+  ClipboardList,
+  Copy,
+  KeyRound,
+  Loader2,
+  RefreshCw,
+  Send,
+  Sparkles,
+  X,
+} from 'lucide-react';
 import {
   askAssistant,
   buildSnapshot,
   loadGeminiKey,
   type ChatTurn,
 } from '../../lib/assistant';
+import {
+  approveBriefItem,
+  computeBrief,
+  dismissBriefItem,
+  type BriefItem,
+  type BriefResult,
+} from '../../lib/brief';
+import type { ServiceLine } from '../../data/services';
 import { useServiceLines } from '../../lib/siteConfig';
 import { copyText } from '../../lib/report';
 
@@ -30,14 +49,216 @@ const SUGGESTIONS = [
   'Draft a polite follow-up to my newest lead',
 ];
 
+const WATCHER_LABELS: Record<BriefItem['watcher'], string> = {
+  operations: 'Operations',
+  money: 'Money',
+  qa: 'QA guardian',
+  security: 'Security',
+  content: 'Content',
+};
+
+/** The Proactive Brief — Phase 2's front door. Runs the deterministic
+ * watcher review (lib/brief.ts) when the panel opens and presents what
+ * needs the owner, with the work already prepared. Approving runs only
+ * the item's whitelisted action; dismissing is remembered by state
+ * fingerprint. Works with no Gemini key at all — the brief is arithmetic. */
+function BriefSection({
+  lines,
+  onOpenTab,
+}: {
+  lines: ServiceLine[];
+  onOpenTab?: (tab: string) => void;
+}) {
+  const [phase, setPhase] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [result, setResult] = useState<BriefResult | null>(null);
+  const [gone, setGone] = useState<Set<string>>(new Set());
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [draftOpen, setDraftOpen] = useState<string | null>(null);
+  const [draftCopied, setDraftCopied] = useState<string | null>(null);
+
+  const run = async () => {
+    setPhase('loading');
+    try {
+      const r = await computeBrief(lines);
+      setResult(r);
+      setGone(new Set());
+      setPhase('ready');
+    } catch {
+      setPhase('error');
+    }
+  };
+
+  useEffect(() => {
+    void run();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const approve = async (item: BriefItem) => {
+    setBusyId(item.id);
+    try {
+      await approveBriefItem(item);
+      if (item.action.kind === 'openTab') {
+        onOpenTab?.(item.action.tab);
+      } else {
+        setGone((s) => new Set(s).add(item.id));
+      }
+    } catch {
+      /* the item stays — the owner can retry */
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const dismiss = async (item: BriefItem) => {
+    setBusyId(item.id);
+    try {
+      await dismissBriefItem(item);
+      setGone((s) => new Set(s).add(item.id));
+    } catch {
+      /* the item stays */
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const visible = (result?.items ?? []).filter((i) => !gone.has(i.id));
+  const preparedCount = visible.filter((i) => i.prepared).length;
+
+  return (
+    <div className="max-h-[46%] shrink-0 overflow-y-auto border-b border-slate-800/80 px-4 py-3">
+      <div className="flex items-center gap-2">
+        <ClipboardList className="h-4 w-4 text-emerald-300" />
+        <p className="h-display text-[13px]">Your brief</p>
+        <span className="flex-1" />
+        <button
+          type="button"
+          onClick={() => void run()}
+          className="flex items-center gap-1 text-[11px] font-medium text-slate-400 transition hover:text-emerald-300"
+        >
+          <RefreshCw className="h-3 w-3" /> Re-run review
+        </button>
+      </div>
+      {phase === 'loading' && (
+        <p className="mt-2 flex items-center gap-2 text-xs text-slate-400">
+          <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-400" />
+          Reviewing your studio since your last visit…
+        </p>
+      )}
+      {phase === 'error' && (
+        <p className="mt-2 text-xs text-rose-300">
+          The review could not finish — your data is untouched. Try “Re-run review”.
+        </p>
+      )}
+      {phase === 'ready' && result && (
+        <>
+          <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
+            {visible.length === 0 ? (
+              <>All clear — nothing needs you since your last visit.</>
+            ) : (
+              <>
+                <span className="text-slate-100">
+                  {visible.length} thing{visible.length === 1 ? '' : 's'} need{visible.length === 1 ? 's' : ''} you
+                  {preparedCount > 0 ? ` · ${preparedCount} prepared` : ''}
+                </span>{' '}
+                — reviewed since{' '}
+                {result.firstRun
+                  ? 'the beginning (first review, looking back 30 days)'
+                  : new Date(result.since).toLocaleString('en-GB', {
+                      day: 'numeric',
+                      month: 'short',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}
+                . Nothing here changes anything without your tap.
+              </>
+            )}
+          </p>
+          <div className="mt-2.5 space-y-2.5">
+            {visible.map((item) => (
+              <div key={item.id} className="glass rounded-lg p-3.5">
+                <div className="flex items-center gap-2">
+                  <span className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-emerald-200">
+                    {WATCHER_LABELS[item.watcher]}
+                  </span>
+                  <p className="telemetry">{item.provenance}</p>
+                </div>
+                <p className="mt-2 text-sm font-medium leading-snug text-slate-100">{item.title}</p>
+                <p className="mt-1 text-xs leading-relaxed text-slate-400">{item.detail}</p>
+                {item.prepared && (
+                  <div className="mt-2">
+                    <button
+                      type="button"
+                      onClick={() => setDraftOpen((d) => (d === item.id ? null : item.id))}
+                      className="flex items-center gap-1 text-[11px] font-medium text-emerald-300 transition hover:text-emerald-200"
+                    >
+                      <ChevronDown
+                        className={`h-3 w-3 transition ${draftOpen === item.id ? 'rotate-180' : ''}`}
+                      />
+                      {draftOpen === item.id ? 'Hide the prepared work' : 'See the prepared work'}
+                    </button>
+                    {draftOpen === item.id && (
+                      <div className="mt-1.5 rounded-md border border-slate-800 bg-slate-900/70 p-2.5">
+                        <p className="whitespace-pre-wrap text-xs leading-relaxed text-slate-200">
+                          {item.prepared}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            void copyText(item.prepared ?? '');
+                            setDraftCopied(item.id);
+                            setTimeout(() => setDraftCopied((c) => (c === item.id ? null : c)), 1500);
+                          }}
+                          className="mt-2 flex items-center gap-1 text-[11px] font-medium text-slate-400 transition hover:text-emerald-300"
+                        >
+                          <Copy className="h-3 w-3" /> {draftCopied === item.id ? 'Copied' : 'Copy'}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+                <div className="mt-2.5 flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={busyId === item.id}
+                    onClick={() => void approve(item)}
+                    className="btn-primary !px-3 !py-1.5 text-xs"
+                  >
+                    {busyId === item.id ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <span className="flex items-center gap-1">
+                        <Check className="h-3.5 w-3.5" /> {item.approveLabel}
+                      </span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busyId === item.id}
+                    onClick={() => void dismiss(item)}
+                    className="rounded-md border border-slate-700/80 px-3 py-1.5 text-xs text-slate-300 transition hover:border-slate-500 hover:text-slate-100"
+                  >
+                    Dismiss
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 export default function AssistantPanel({
   open,
   onClose,
   onOpenApiKeys,
+  onOpenTab,
 }: {
   open: boolean;
   onClose: () => void;
   onOpenApiKeys: () => void;
+  onOpenTab?: (tab: string) => void;
 }) {
   const lines = useServiceLines();
   const [keyState, setKeyState] = useState<'checking' | 'missing' | 'ready'>('checking');
@@ -115,7 +336,7 @@ export default function AssistantPanel({
           </span>
           <div className="min-w-0 flex-1">
             <p className="h-display text-sm">Studio Assistant</p>
-            <p className="telemetry">advisor · read-only · changes nothing</p>
+            <p className="telemetry">brief first · advisor · acts only on your tap</p>
           </div>
           <button
             type="button"
@@ -126,6 +347,8 @@ export default function AssistantPanel({
             <X className="h-4 w-4" />
           </button>
         </header>
+
+        <BriefSection lines={lines} onOpenTab={onOpenTab} />
 
         {keyState === 'checking' && (
           <div className="flex flex-1 items-center justify-center gap-2 text-sm text-slate-400">
@@ -170,10 +393,10 @@ export default function AssistantPanel({
               {messages.length === 0 && (
                 <div>
                   <p className="text-sm leading-relaxed text-slate-300">
-                    Ask me about your studio — orders, leads, clients, what's waiting on you, or
-                    what a tab does. I read the live console data before every answer and show
-                    what I read under it. I can also draft replies and copy — I just can't change
-                    anything.
+                    The brief above is my round of your studio since your last visit. You can also
+                    ask me anything — orders, leads, clients, what's waiting on you, or what a tab
+                    does. I read the live console data before every answer and show what I read
+                    under it.
                   </p>
                   <div className="mt-4 flex flex-wrap gap-2">
                     {SUGGESTIONS.map((s) => (
