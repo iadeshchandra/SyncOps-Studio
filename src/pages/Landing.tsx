@@ -1,14 +1,27 @@
+import { lazy, Suspense } from 'react';
 import Header from '../components/Header';
 import Hero from '../components/Hero';
-import TrackingAuditor from '../components/TrackingAuditor';
-import RoasCalculator from '../components/RoasCalculator';
-import ProtocolPipeline from '../components/ProtocolPipeline';
 import CaseStudies from '../components/CaseStudies';
-import ServicesSection from '../components/ServicesSection';
-import PricingGrid from '../components/PricingGrid';
-import FaqSection from '../components/FaqSection';
-import WorkStrip from '../components/WorkStrip';
 import Reveal from '../components/Reveal';
+import DeferredSection from '../components/DeferredSection';
+
+// Below-the-fold sections load as separate chunks, mounted only when the
+// visitor scrolls near them — the first paint carries the hero + proof only.
+const TrackingAuditor = lazy(() => import('../components/TrackingAuditor'));
+const ServicesSection = lazy(() => import('../components/ServicesSection'));
+const PricingGrid = lazy(() => import('../components/PricingGrid'));
+const ProtocolPipeline = lazy(() => import('../components/ProtocolPipeline'));
+const RoasCalculator = lazy(() => import('../components/RoasCalculator'));
+const FaqSection = lazy(() => import('../components/FaqSection'));
+const WorkStrip = lazy(() => import('../components/WorkStrip'));
+
+function deferred(minHeight: number, node: React.ReactNode) {
+  return (
+    <DeferredSection minHeight={minHeight}>
+      <Suspense fallback={<div style={{ minHeight }} aria-hidden="true" />}>{node}</Suspense>
+    </DeferredSection>
+  );
+}
 import Footer from '../components/Footer';
 import { useConfigPageMeta } from '../lib/meta';
 
@@ -25,8 +38,8 @@ export default function Landing() {
           <Reveal><CaseStudies /></Reveal>
         </section>
 
-        <section className="border-t border-slate-800/60 bg-slate-900/20">
-          <Reveal><TrackingAuditor /></Reveal>
+        <section id="auditor" className="scroll-mt-24 border-t border-slate-800/60 bg-slate-900/20">
+          <Reveal>{deferred(620, <TrackingAuditor />)}</Reveal>
         </section>
 
         
@@ -37,28 +50,28 @@ export default function Landing() {
 
         <section className="border-t border-slate-800/60 bg-slate-900/20">
           <div id="services" className="scroll-mt-24">
-            <Reveal><ServicesSection /></Reveal>
+            <Reveal>{deferred(700, <ServicesSection />)}</Reveal>
           </div>
         </section>
 
         <section className="border-t border-slate-800/60">
-          <Reveal><PricingGrid /></Reveal>
+          <Reveal>{deferred(620, <PricingGrid />)}</Reveal>
         </section>
 
         <section className="border-t border-slate-800/60 bg-slate-900/20">
-          <Reveal><ProtocolPipeline /></Reveal>
+          <Reveal>{deferred(460, <ProtocolPipeline />)}</Reveal>
         </section>
 
         <section className="border-t border-slate-800/60">
-          <Reveal><RoasCalculator /></Reveal>
+          <Reveal>{deferred(520, <RoasCalculator />)}</Reveal>
         </section>
 
         <section className="border-t border-slate-800/60">
-          <Reveal><FaqSection /></Reveal>
+          <Reveal>{deferred(560, <FaqSection />)}</Reveal>
         </section>
 
         <section className="border-t border-slate-800/60">
-          <Reveal><WorkStrip /></Reveal>
+          <Reveal>{deferred(340, <WorkStrip />)}</Reveal>
         </section>
       </main>
       <Footer />

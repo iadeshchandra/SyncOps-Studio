@@ -202,7 +202,7 @@ export default function TrackingAuditor() {
   };
 
   return (
-    <div id="auditor" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-20 sm:px-6 lg:py-28">
+    <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:py-28">
       <p className="eyebrow mb-4">Diagnostic Suite</p>
       <h2 className="h-display text-3xl sm:text-4xl">The Tracking Auditor</h2>
       <p className="mt-4 max-w-2xl text-slate-400">

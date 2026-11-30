@@ -162,11 +162,38 @@ function readLocal(): Partial<SiteConfig> {
   return {};
 }
 
+
+let paintGatePassed = false;
+/**
+ * Holds the config fetch until the first paint is out of the way (page load
+ * + idle, hard-capped at 4s). The Firestore SDK is ~700KB; pulling it during
+ * the first paint starves the hero on slow connections. The local mirror /
+ * code defaults render instantly in the meantime, so nothing waits on this.
+ */
+function waitForPaintWindow(): Promise<void> {
+  if (paintGatePassed) return Promise.resolve();
+  return new Promise((resolve) => {
+    const pass = () => {
+      paintGatePassed = true;
+      resolve();
+    };
+    const idle = () => {
+      const ric = (window as unknown as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => void }).requestIdleCallback;
+      if (ric) ric(pass, { timeout: 2500 });
+      else setTimeout(pass, 1200);
+    };
+    if (typeof document !== 'undefined' && document.readyState === 'complete') idle();
+    else if (typeof window !== 'undefined') window.addEventListener('load', idle, { once: true });
+    setTimeout(pass, 4000);
+  });
+}
+
 /** Load the effective config (Firestore public doc wins, local mirror next, defaults last). */
 export async function loadSiteConfig(): Promise<SiteConfig> {
   if (inflight) return inflight;
   inflight = (async () => {
     const local = readLocal();
+    await waitForPaintWindow();
     const liveDb = await getDb();
     if (liveDb) {
       try {
