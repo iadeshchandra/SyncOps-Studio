@@ -54,3 +54,14 @@ jobs:
           firebaseServiceAccount: '${{ secrets.FIREBASE_SERVICE_ACCOUNT }}'
           channelId: live
           projectId: '${{ secrets.FIREBASE_PROJECT_ID }}'
+      # Post-deploy smoke suite (added 2026-11-30): an automated browser
+      # walks the LIVE site after every deploy — pages render, tools return
+      # their known answers, the hire modal / login / console gate open.
+      # A red run here means the deploy shipped something broken.
+      - name: Install Playwright browser
+        run: npx -y playwright@1.49.1 install --with-deps chromium
+
+      - name: Smoke test the live site
+        run: npx playwright test
+        env:
+          SMOKE_BASE_URL: https://syncopsstudio.web.app
