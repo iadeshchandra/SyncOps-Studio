@@ -13,7 +13,7 @@ import { SERVICE_LINES, displayPrice, packagePriceUsd } from '../../data/service
 import type { ServiceLine, ServiceLineProof, ServicePackage } from '../../data/services';
 
 /* ------------------------------------------------------------------ */
-/* Services CMS — edits the four service lines shown in the landing    */
+/* Services CMS — edits the service lines shown in the landing        */
 /* Services section and the hire-modal line selector. Saved as one     */
 /* array on `platformConfig/public` via saveSiteConfig({ services });  */
 /* null means "use the compiled-in SERVICE_LINES". The ServiceLine     */
@@ -189,7 +189,14 @@ export default function ServicesTab() {
   // Seed the draft once the effective config has loaded.
   useEffect(() => {
     if (draft !== null || loading) return;
-    const source = overridden ? (config.services as ServiceLine[]) : SERVICE_LINES;
+    const source = overridden
+      ? [
+          ...(config.services as ServiceLine[]),
+          ...SERVICE_LINES.filter(
+            (l) => !(config.services as ServiceLine[]).some((s) => s.id === l.id),
+          ),
+        ]
+      : SERVICE_LINES;
     setDraft(clone(source));
     setOpen(source.length > 0 ? { [source[0].id]: true } : {});
   }, [draft, loading, config.services, overridden]);
@@ -314,7 +321,7 @@ export default function ServicesTab() {
         <div>
           <h2 className="h-display text-lg">Services</h2>
           <p className="mt-1 max-w-xl text-sm text-slate-400">
-            The four service lines on the landing page and in the hire modal — names,
+            The service lines on the landing page and in the hire modal — names,
             copy, proof, and packages. Saving publishes to the live site; line IDs and
             icons are fixed in code.
           </p>

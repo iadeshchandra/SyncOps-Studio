@@ -1,5 +1,5 @@
 import { Link, Navigate, useParams } from 'react-router-dom';
-import { ArrowUpRight, Satellite, Radar, AppWindow, Bot } from 'lucide-react';
+import { ArrowUpRight, Satellite, Radar, AppWindow, Bot, ScanSearch } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
@@ -9,7 +9,7 @@ import { displayPrice } from '../data/services';
 import { useHireModal } from '../components/HireModal';
 import PackageCard from '../components/PackageCard';
 
-const ICONS: Record<string, LucideIcon> = { Satellite, Radar, AppWindow, Bot };
+const ICONS: Record<string, LucideIcon> = { Satellite, Radar, AppWindow, Bot, ScanSearch };
 
 export default function ServiceDetail() {
   const { lineId } = useParams();

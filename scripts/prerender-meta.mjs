@@ -122,6 +122,7 @@ const routes = [
   P('/services/analytics', 'Analytics & Pixel Setup — SyncOps Studio', 'Web analytics and tracking-pixel setup across the major ad platforms.', { service: 'Analytics & Pixel Setup' }),
   P('/services/appdev', 'AI-Accelerated App Builds — SyncOps Studio', 'We build any app on demand to your requirements using AI-accelerated engineering.', { service: 'AI-Accelerated App Builds' }),
   P('/services/chatgpt-ads', 'ChatGPT Ads Measurement — SyncOps Studio', "ChatGPT Ads measurement for advertisers on OpenAI's new channel: the Measurement Pixel and server-side signal setup.", { service: 'ChatGPT Ads Measurement' }),
+  P('/services/deep-test', 'Deep Test for AI-Built Apps — SyncOps Studio', 'A full independent audit for apps built with AI tools: every flow walked, database rules probed, a danger-ranked plain-words report.', { service: 'Deep Test for AI-Built Apps' }),
   P('/work/sanatani-bandhan', 'Sanatani Bandhan — SyncOps Studio', 'The operating system for Dharmic institutions — a SyncOps Studio product.', { crumbParent: { name: 'Work', path: '/work' } }),
   P('/work/xtrivo', 'XTRIVO — SyncOps Studio', 'One download engine, every platform — a SyncOps Studio product.', { crumbParent: { name: 'Work', path: '/work' } }),
   P('/work/prooflist', 'ProofList — SyncOps Studio', 'Leads you can actually email — a SyncOps Studio product.', { crumbParent: { name: 'Work', path: '/work' } }),

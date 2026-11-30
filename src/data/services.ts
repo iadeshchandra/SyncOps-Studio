@@ -1,4 +1,4 @@
-/** Studio service lines — the four ways clients can work with SyncOps Studio.
+/** Studio service lines — the ways clients can work with SyncOps Studio.
  * Each line carries fixed-scope, fixed-price packages (same transparent-pricing
  * playbook as the CAPI tiers). CAPI packages mirror src/data/content.ts PACKAGES. */
 
@@ -287,6 +287,69 @@ export const SERVICE_LINES: ServiceLine[] = [
           'Partner hookups: Hightouch / Tealium / LiveRamp where present',
           'Campaign-readiness review: hints, creative spec, bot access',
           '30-day signal-health monitoring',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'deep-test',
+    name: 'Deep Test for AI-Built Apps',
+    tagline: 'Built by AI? Now prove it works.',
+    description:
+      'A full independent audit for apps built with AI tools, no-code builders, or small teams moving fast. ' +
+      'Every screen walked, every flow clicked, database rules probed as a stranger — and a plain-words ' +
+      'report that ranks every finding by danger, with the fix spelled out. AI apps fail in predictable ' +
+      'patterns; this test looks for exactly those patterns.',
+    icon: 'ScanSearch',
+    proof: {
+      text: '4.9/5 from 320+ Fiverr reviews · 240+ businesses served since 2019',
+      url: 'https://www.fiverr.com/adesh_chandra',
+      urlLabel: 'Read the reviews',
+    },
+    packages: [
+      {
+        id: 'deep-test-essentials',
+        name: 'Essentials Test',
+        price: '$490',
+        priceUsd: 490,
+        blurb: 'The core flows, the security probes, the truthfulness checks — the cracks that hurt first.',
+        features: [
+          'Full walk of the core flows (up to ~15 screens, every state)',
+          'Security probes: stranger and signed-in read/write tests on your main data',
+          'Truthfulness checks — "saved" states, placeholder data shown as real',
+          'Money path walked to the payment boundary',
+          'Account flows: sign-up, verification, reset, duplicates',
+          'Danger-ranked findings report in plain words, with fixes',
+        ],
+      },
+      {
+        id: 'deep-test-full',
+        name: 'Full Deep Test',
+        price: '$1,490',
+        priceUsd: 1490,
+        blurb: 'The complete method: every screen, every rule, every role — plus the floor test.',
+        features: [
+          'Everything in Essentials Test, across the whole app — no screen cap',
+          'Full database-rules audit: every collection, every role, the wrong-user tests',
+          'Floor test: weak phone, weak network, interrupted connections',
+          'Experience review: first five seconds, navigation, wording, accessibility basics',
+          'One-page scorecard across the seven test areas',
+          'Evidence pack: screens + steps to reproduce every finding',
+          'One clarification call on the report',
+        ],
+      },
+      {
+        id: 'deep-test-verify',
+        name: 'Deep Test + Fix & Verify',
+        price: '$2,900',
+        priceUsd: 2900,
+        blurb: 'The full test, then we come back and prove the fixes actually fixed it.',
+        features: [
+          'Everything in Full Deep Test',
+          'Fix guidance notes on every critical and serious finding',
+          'A full verification re-test after your fixes: every finding re-walked',
+          'Each finding closed out as fixed or still open — no honour system',
+          'Final clean summary you can show partners, buyers, or investors',
         ],
       },
     ],

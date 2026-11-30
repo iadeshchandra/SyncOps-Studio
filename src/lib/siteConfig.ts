@@ -245,7 +245,13 @@ export function useServiceLines(): ServiceLine[] {
   const { config } = useSiteConfig();
   // An empty saved array is treated as "no override" — consumers index
   // lines[0] and line.packages[0], so the effective list is never empty.
-  if (config.services && config.services.length > 0) return config.services;
+  if (config.services && config.services.length > 0) {
+    // Saved lines win for their ids; lines added in code since the last
+    // console save (e.g. a newly launched service) still appear live.
+    const savedIds = new Set(config.services.map((l) => l.id));
+    const additions = SERVICE_LINES.filter((l) => !savedIds.has(l.id));
+    return additions.length > 0 ? [...config.services, ...additions] : config.services;
+  }
   // One-time bridge (Batch 6): services never saved, but the retired pricing
   // tiers were — honour those numbers for matching package ids, so a price
   // the owner set in the old second home is never silently lost. Once the
