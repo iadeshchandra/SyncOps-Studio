@@ -28,9 +28,9 @@ test('homepage renders: hero, proof, and the deferred auditor on scroll', async 
 test('pricing page shows the real packages and prices', async ({ page }) => {
   const done = watchForPageErrors(page);
   await page.goto('/pricing');
-  await expect(page.getByText('Single CAPI Node')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Single CAPI Node' })).toBeVisible();
   await expect(page.getByText('$2,400').first()).toBeVisible();
-  await expect(page.getByText('Omnichannel Server Stack')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Omnichannel Server Stack' })).toBeVisible();
   done();
 });
 
@@ -53,13 +53,14 @@ test('tools hub lists all six tools', async ({ page }) => {
 test('UTM builder produces the exact expected URL', async ({ page }) => {
   const done = watchForPageErrors(page);
   await page.goto('/tools/utm-builder');
-  await page.getByLabel('Landing page URL').fill('https://example.com/page');
-  await page.getByLabel('Source').fill('facebook');
-  await page.getByLabel('Medium').fill('cpc');
-  await page.getByLabel('Campaign').fill('spring_sale');
-  await expect(
-    page.getByText('https://example.com/page?utm_source=facebook&utm_medium=cpc&utm_campaign=spring_sale'),
-  ).toBeVisible();
+  await page.locator('#utm-base').fill('https://example.com/page');
+  await page.locator('#utm-source').fill('facebook');
+  await page.locator('#utm-medium').fill('cpc');
+  await page.locator('#utm-campaign').fill('spring_sale');
+  const panel = page.locator('div', { has: page.getByRole('heading', { name: 'Your link' }) }).last();
+  await expect(panel).toContainText(
+    'https://example.com/page?utm_source=facebook&utm_medium=cpc&utm_campaign=spring_sale',
+  );
   done();
 });
 
@@ -102,7 +103,7 @@ test('sGTM estimator recommends Stape Pro at the default volume', async ({ page 
 test('hire modal opens from the header', async ({ page }) => {
   const done = watchForPageErrors(page);
   await page.goto('/');
-  await page.locator('button:has-text("Start a project"):visible').first().click();
+  await page.locator('button[title="Start a project"]').click();
   await expect(page.getByText('Hire SyncOps Studio')).toBeVisible();
   done();
 });
