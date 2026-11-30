@@ -16,6 +16,7 @@ import {
   Users,
   Wrench,
   Newspaper,
+  Sparkles,
   type LucideIcon,
 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
@@ -32,6 +33,7 @@ import ContentTab from '../components/console/ContentTab';
 import ApiKeysTab from '../components/console/ApiKeysTab';
 import SettingsTab from '../components/console/SettingsTab';
 import AuditTab from '../components/console/AuditTab';
+import AssistantPanel from '../components/console/AssistantPanel';
 
 interface ConsoleTab {
   id: string;
@@ -59,6 +61,7 @@ export default function StudioConsole() {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const [assistantOpen, setAssistantOpen] = useState(false);
   const [active, setActive] = useState(() => {
     const t = searchParams.get('tab');
     return t && TABS.some((x) => x.id === t) ? t : 'overview';
@@ -132,6 +135,13 @@ export default function StudioConsole() {
             <h1 className="h-display text-base">Studio Console</h1>
           </div>
           <div className="ml-auto flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setAssistantOpen(true)}
+              className="btn-ghost !px-3 !py-2 text-xs"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-emerald-300" /> Assistant
+            </button>
             <Link to="/" className="btn-ghost !px-3 !py-2 text-xs">
               <ExternalLink className="h-3.5 w-3.5" /> View site
             </Link>
@@ -171,6 +181,14 @@ export default function StudioConsole() {
 
         {/* Tab content */}
         <main id="main" className="flex-1 p-4 md:p-6">{activeTab.node}</main>
+        <AssistantPanel
+          open={assistantOpen}
+          onClose={() => setAssistantOpen(false)}
+          onOpenApiKeys={() => {
+            setActive('api-keys');
+            setAssistantOpen(false);
+          }}
+        />
       </div>
     </div>
   );

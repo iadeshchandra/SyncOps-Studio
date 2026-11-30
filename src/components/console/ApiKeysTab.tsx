@@ -53,6 +53,7 @@ export async function getClientApiKey(name: string): Promise<string | null> {
 }
 
 const PROVIDER_PRESETS = [
+  { label: 'Google Gemini', hint: 'geminiApiKey', note: 'Powers the Studio Assistant in this console (Gemini free tier).' },
   { label: 'Custom', hint: 'myApiKey', note: 'Any third-party integration.' },
   { label: 'YouTube Data', hint: 'youtubeApiKey', note: 'Enables live-darshan detection on client sites.' },
   { label: 'Meta Graph', hint: 'metaGraphToken', note: 'Server-side Graph API dispatch probes.' },
