@@ -3,13 +3,13 @@ import { ArrowRight, Check } from 'lucide-react';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import { useConfigPageMeta } from '../lib/meta';
-import { useServiceLines } from '../lib/siteConfig';
+import { usePublicServiceLines } from '../lib/siteConfig';
 import { displayPrice } from '../data/services';
 import { useHireModal } from '../components/HireModal';
 import PackageCard from '../components/PackageCard';
 
 export default function Pricing() {
-  const lines = useServiceLines();
+  const lines = usePublicServiceLines();
   const { openHireModal } = useHireModal();
   useConfigPageMeta('pricing');
 

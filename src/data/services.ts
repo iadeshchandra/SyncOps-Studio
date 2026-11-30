@@ -30,6 +30,11 @@ export interface ServiceLine {
   proof?: ServiceLineProof;
   /** Optional concierge note rendered above the CTA. */
   migrationNote?: string;
+  /** Storefront visibility (console Services tab): absent/true = shown on
+   * every public surface; false = hidden from the homepage, pricing, the
+   * hire modal and its own page. Existing orders and the console are
+   * unaffected — hiding is a storefront switch, never a deletion. */
+  active?: boolean;
 }
 
 /** The numeric USD price of a package: priceUsd when present, else parsed from the label. */

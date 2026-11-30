@@ -15,7 +15,7 @@ import { makeOrderRef } from '../lib/portal';
 import { useSiteConfig } from '../lib/siteConfig';
 import { displayPrice } from '../data/services';
 import type { ServiceLine } from '../data/services';
-import { useServiceLines } from '../lib/siteConfig';
+import { usePublicServiceLines } from '../lib/siteConfig';
 import { cx, fmtUSD } from '../lib/format';
 import { trackEvent } from '../lib/measurement';
 import { useAuth } from '../lib/auth';
@@ -145,7 +145,7 @@ function lineIdForPackage(
 
 function HireModal({ prefill, onClose }: { prefill: HirePrefill; onClose: () => void }) {
   const navigate = useNavigate();
-  const serviceLines = useServiceLines();
+  const serviceLines = usePublicServiceLines();
   const [step, setStep] = useState(0);
   const [lineId, setLineId] = useState(
     prefill.serviceLine ?? lineIdForPackage(prefill.packageId, serviceLines) ?? 'capi'

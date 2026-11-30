@@ -4,7 +4,7 @@ import type { LucideIcon } from 'lucide-react';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import { usePageMeta } from '../lib/meta';
-import { useServiceLines } from '../lib/siteConfig';
+import { usePublicServiceLines } from '../lib/siteConfig';
 import { displayPrice } from '../data/services';
 import { useHireModal } from '../components/HireModal';
 import PackageCard from '../components/PackageCard';
@@ -13,7 +13,7 @@ const ICONS: Record<string, LucideIcon> = { Satellite, Radar, AppWindow, Bot, Sc
 
 export default function ServiceDetail() {
   const { lineId } = useParams();
-  const lines = useServiceLines();
+  const lines = usePublicServiceLines();
   const { openHireModal } = useHireModal();
   const line = lines.find((l) => l.id === lineId);
 

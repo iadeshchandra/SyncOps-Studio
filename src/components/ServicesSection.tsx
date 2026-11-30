@@ -1,7 +1,7 @@
 import { ArrowRight, ArrowUpRight, Check, Satellite, Radar, AppWindow, Bot, ScanSearch, Star } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { LucideIcon } from 'lucide-react';
-import { useServiceLines } from '../lib/siteConfig';
+import { usePublicServiceLines } from '../lib/siteConfig';
 import { displayPrice } from '../data/services';
 import { useHireModal } from './HireModal';
 
@@ -15,12 +15,12 @@ const ICONS: Record<string, LucideIcon> = {
 
 export default function ServicesSection() {
   const { openHireModal } = useHireModal();
-  const serviceLines = useServiceLines();
+  const serviceLines = usePublicServiceLines();
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:py-28">
       <p className="eyebrow mb-4">Studio Services</p>
-      <h2 className="h-display text-3xl sm:text-4xl">Five ways to work with us</h2>
+      <h2 className="h-display text-3xl sm:text-4xl">{serviceLines.length} ways to work with us</h2>
       <p className="mt-4 max-w-2xl text-slate-400">
         Build it, measure it, or recover the signal you are losing — every engagement ships
         with a live project portal and an SLA-backed handover.

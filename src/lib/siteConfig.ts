@@ -241,6 +241,14 @@ export async function saveSiteConfig(patch: Partial<SiteConfig>, actor?: string)
  * owner-published `config.services` when the Studio Console has saved an
  * override, otherwise the compiled-in SERVICE_LINES from data/services.ts.
  */
+/** The storefront view of the service lines: only lines the owner has not
+ * hidden in the console (active !== false). Public surfaces use this;
+ * console surfaces keep useServiceLines() so hidden lines stay manageable
+ * and existing orders keep resolving. */
+export function usePublicServiceLines(): ServiceLine[] {
+  return useServiceLines().filter((l) => l.active !== false);
+}
+
 export function useServiceLines(): ServiceLine[] {
   const { config } = useSiteConfig();
   // An empty saved array is treated as "no override" — consumers index

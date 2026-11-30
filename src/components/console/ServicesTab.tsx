@@ -170,6 +170,7 @@ function cleanLine(line: ServiceLine): ServiceLine {
   if (proof) out.proof = proof;
   const note = line.migrationNote?.trim();
   if (note) out.migrationNote = note;
+  if (line.active === false) out.active = false;
   return out;
 }
 
@@ -376,14 +377,42 @@ export default function ServicesTab() {
           title={line.name || line.id}
           desc="Public copy for this line — the card on the landing page and the selector in the hire modal update from these fields."
           badge={
-            <span className="telemetry rounded bg-slate-500/15 px-1.5 py-0.5 text-slate-400">
-              {line.id.toUpperCase()}
+            <span className="flex items-center gap-2">
+              {line.active === false && (
+                <span className="telemetry rounded bg-rose-500/15 px-1.5 py-0.5 text-rose-300">
+                  HIDDEN
+                </span>
+              )}
+              <span className="telemetry rounded bg-slate-500/15 px-1.5 py-0.5 text-slate-400">
+                {line.id.toUpperCase()}
+              </span>
             </span>
           }
           open={!!open[line.id]}
           onToggle={() => toggleSection(line.id)}
         >
           <div className="grid gap-3 sm:grid-cols-2">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-800 bg-slate-900/40 px-4 py-3 sm:col-span-2">
+              <div>
+                <p className="text-sm font-medium text-slate-200">Visibility on the public site</p>
+                <p className="mt-0.5 text-xs text-slate-400">
+                  {line.active === false
+                    ? 'Hidden: no homepage card, no pricing section, not in the hire modal, and its page redirects home. Existing orders are unaffected.'
+                    : 'Shown everywhere a service appears: homepage, pricing, the hire modal, and its own page.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => patchLine(li, { active: line.active === false ? true : false })}
+                className={
+                  line.active === false
+                    ? 'rounded-md border border-rose-400/40 px-3 py-1.5 text-sm font-semibold text-rose-200 transition hover:bg-rose-400/10'
+                    : 'rounded-md border border-emerald-400/40 px-3 py-1.5 text-sm font-semibold text-emerald-200 transition hover:bg-emerald-400/10'
+                }
+              >
+                {line.active === false ? 'Hidden — click to show' : 'Shown — click to hide'}
+              </button>
+            </div>
             <Field label="Name">
               <input
                 className="input-dark"

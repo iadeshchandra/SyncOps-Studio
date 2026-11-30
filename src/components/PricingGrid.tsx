@@ -1,13 +1,13 @@
 import { PACKAGES } from '../data/content';
 import { fmtUSD } from '../lib/format';
-import { useServiceLines, type PackageConfig } from '../lib/siteConfig';
+import { usePublicServiceLines, type PackageConfig } from '../lib/siteConfig';
 import { priceForPackageIn } from '../lib/pricing';
 import { useHireModal } from './HireModal';
 import PackageCard from './PackageCard';
 
 export default function PricingGrid() {
   const { openHireModal } = useHireModal();
-  const lines = useServiceLines();
+  const lines = usePublicServiceLines();
   const packages: PackageConfig[] = PACKAGES;
 
   return (
