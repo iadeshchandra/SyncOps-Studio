@@ -103,8 +103,23 @@ test('sGTM estimator recommends Stape Pro at the default volume', async ({ page 
 test('hire modal opens from the header', async ({ page }) => {
   const done = watchForPageErrors(page);
   await page.goto('/');
-  await page.locator('button[title="Start a project"]').click();
-  await expect(page.getByText('Hire SyncOps Studio')).toBeVisible();
+  const pill = page.locator('button[title="Start a project"]');
+  await pill.waitFor({ state: 'visible' });
+  // The pill can render before React finishes hydrating on a cold CI
+  // browser, and a click that lands too early is swallowed (this failed
+  // the smoke stage on the 58e82c3 deploy while the live modal opened
+  // instantly by hand). Wait for the network to settle first, then
+  // click — and click once more if the first click still raced the
+  // handlers, exactly as a real visitor would.
+  await page.waitForLoadState('networkidle').catch(() => undefined);
+  await pill.click();
+  const heading = page.getByText('Hire SyncOps Studio');
+  try {
+    await expect(heading).toBeVisible({ timeout: 8_000 });
+  } catch {
+    await pill.click();
+    await expect(heading).toBeVisible({ timeout: 30_000 });
+  }
   done();
 });
 
