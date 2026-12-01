@@ -1,0 +1,600 @@
+import { useEffect, useMemo, useState } from 'react';
+import { ExternalLink, Loader2 } from 'lucide-react';
+import { ARTICLE_CATEGORIES, type Article } from '../../data/articles';
+import { countWords, formatArticleDate, loadAllArticles } from '../../lib/articles';
+import { listLeads, type Lead } from '../../lib/leads';
+import { analysePost, inboundLinkCounts, isStale } from '../../lib/seoAnalysis';
+import {
+  countOutboundInternalLinks,
+  postsPerMonth,
+  weeklyCadence,
+} from '../../lib/blogStats';
+import { cx } from '../../lib/format';
+
+/**
+ * Blog analytics (Layer 1) — everything the studio's OWN records can
+ * prove about the Field Notes: growth, SEO health, the internal-link
+ * graph, cluster coverage against the research plan, and the leads
+ * whose session started on a note. Views and search impressions live
+ * in Google's dashboards until Layer 2 connects them (see the Google
+ * doors panel at the bottom) — nothing here is estimated or invented.
+ */
+
+/* ------------------------------ pieces ------------------------------ */
+
+function Panel({
+  title,
+  children,
+  className,
+}: {
+  title: string;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <section className={cx('glass rounded-lg p-5', className)}>
+      <h3 className="telemetry text-cyan-400">{title}</h3>
+      <div className="mt-4">{children}</div>
+    </section>
+  );
+}
+
+function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
+  return (
+    <div className="rounded-md border border-slate-800 bg-slate-950/60 p-4">
+      <p className="eyebrow">{label}</p>
+      <p className="h-display mt-2 font-mono text-2xl text-slate-100">{value}</p>
+      {sub && <p className="mt-1 text-xs text-slate-500">{sub}</p>}
+    </div>
+  );
+}
+
+function leadSourceLabel(l: Lead): string {
+  if (l.source === 'auditor') return 'Homepage auditor';
+  if (l.source === 'tracking-checker') return 'Tracking Checker';
+  if (l.source === 'quote') return 'Quote request';
+  return 'Web (early)';
+}
+
+function emailDomain(email: string): string {
+  const at = (email ?? '').lastIndexOf('@');
+  return at >= 0 ? email.slice(at + 1) : '—';
+}
+
+function leadDate(ts: number): string {
+  const d = new Date(ts);
+  return Number.isNaN(d.getTime())
+    ? '—'
+    : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+/* ------------------------- cluster plan map ------------------------- */
+
+/** The research plan (blog-seo-research-2026-12-02.md §4.2): 30 notes in
+ *  six clusters, one per service line, five notes each. Three clusters
+ *  line up exactly with a blog category, so their published count is
+ *  the category count. The other three have no dedicated category —
+ *  ChatGPT Ads and Assurance posts land on other shelves, and Deep Test
+ *  shares 'AI-Built Apps' with the App Builds cluster — so they are
+ *  shown as uncounted rather than guessed or double-counted. */
+const CLUSTER_PLAN: {
+  name: string;
+  servicePath: string;
+  planned: number;
+  category: string | null;
+  uncountedNote?: string;
+}[] = [
+  { name: 'CAPI Infrastructure', servicePath: '/services/capi', planned: 5, category: 'Tracking & CAPI' },
+  { name: 'Analytics & Pixel Setup', servicePath: '/services/analytics', planned: 5, category: 'Analytics & Pixels' },
+  { name: 'AI App Builds', servicePath: '/services/appdev', planned: 5, category: 'AI-Built Apps' },
+  {
+    name: 'ChatGPT Ads Measurement',
+    servicePath: '/services/chatgpt-ads',
+    planned: 5,
+    category: null,
+    uncountedNote: 'No dedicated category on the blog shelf yet.',
+  },
+  {
+    name: 'Deep Test for AI-Built Apps',
+    servicePath: '/services/deep-test',
+    planned: 5,
+    category: null,
+    uncountedNote: "Shares the 'AI-Built Apps' category with AI App Builds — not double-counted.",
+  },
+  {
+    name: 'Measurement Assurance',
+    servicePath: '/services/assurance',
+    planned: 5,
+    category: null,
+    uncountedNote: 'Symptom posts land in other categories; no dedicated category.',
+  },
+];
+
+/* ------------------------------ sorting ----------------------------- */
+
+type SortKey = 'title' | 'words' | 'problems' | 'inbound' | 'outbound' | 'updated';
+
+interface PostRow {
+  article: Article;
+  words: number;
+  problems: number;
+  inbound: number;
+  outbound: number;
+  updated: string;
+  orphaned: boolean;
+  stale: boolean;
+}
+
+/* ------------------------------ the view ---------------------------- */
+
+export default function BlogAnalytics() {
+  const [articles, setArticles] = useState<Article[] | null>(null);
+  const [leads, setLeads] = useState<Lead[] | null>(null);
+  const [error, setError] = useState('');
+  const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'problems', dir: -1 });
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([loadAllArticles(), listLeads()])
+      .then(([arts, lds]) => {
+        if (cancelled) return;
+        setArticles(arts);
+        setLeads(lds);
+      })
+      .catch(() => {
+        if (!cancelled) setError('Failed to load the blog records — try reloading the console.');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const published = useMemo(
+    () => (articles ?? []).filter((a) => a.published),
+    [articles],
+  );
+  const drafts = useMemo(() => (articles ?? []).filter((a) => !a.published), [articles]);
+
+  const rows: PostRow[] = useMemo(() => {
+    const all = articles ?? [];
+    const inbound = inboundLinkCounts(all);
+    return all.map((a) => ({
+      article: a,
+      words: countWords(a.body),
+      problems: analysePost(a, all).problems.length,
+      inbound: inbound.get(a.id) ?? 0,
+      outbound: countOutboundInternalLinks(a.body),
+      updated: a.updatedAt || a.publishedAt,
+      orphaned: a.published && (inbound.get(a.id) ?? 0) === 0,
+      stale: isStale(a),
+    }));
+  }, [articles]);
+
+  const sortedRows = useMemo(() => {
+    const out = [...rows];
+    const { key, dir } = sort;
+    out.sort((x, y) => {
+      let cmp = 0;
+      if (key === 'title') cmp = x.article.title.localeCompare(y.article.title);
+      else if (key === 'updated') cmp = x.updated.localeCompare(y.updated);
+      else cmp = x[key] - y[key];
+      return cmp * dir;
+    });
+    return out;
+  }, [rows, sort]);
+
+  const health = useMemo(() => {
+    const all = articles ?? [];
+    let problems = 0;
+    let green = 0;
+    for (const a of published) {
+      const n = analysePost(a, all).problems.length;
+      problems += n;
+      if (n === 0) green += 1;
+    }
+    const inbound = inboundLinkCounts(all);
+    return {
+      problems,
+      green,
+      orphaned: published.filter((a) => (inbound.get(a.id) ?? 0) === 0).length,
+      stale: published.filter((a) => isStale(a)).length,
+      noCover: published.filter((a) => !a.coverDataUrl).length,
+      noMeta: published.filter((a) => !a.metaDescription?.trim()).length,
+    };
+  }, [articles, published]);
+
+  const months = useMemo(() => postsPerMonth(articles ?? [], 6), [articles]);
+  const weeks = useMemo(() => weeklyCadence(articles ?? [], 12), [articles]);
+  const finishedWeeks = weeks.filter((w) => !w.current);
+  const hitWeeks = finishedWeeks.filter((w) => w.count >= 1).length;
+  const currentWeek = weeks[weeks.length - 1];
+  const maxMonth = Math.max(1, ...months.map((m) => m.count));
+  const totalWords = useMemo(
+    () => published.reduce((sum, a) => sum + countWords(a.body), 0),
+    [published],
+  );
+
+  const blogLeads = useMemo(
+    () => (leads ?? []).filter((l) => l.entryPage?.startsWith('/notes/')),
+    [leads],
+  );
+
+  if (error) {
+    return (
+      <div className="glass rounded-lg p-5 text-sm text-rose-300">{error}</div>
+    );
+  }
+  if (articles === null || leads === null) {
+    return (
+      <div className="flex items-center justify-center py-16 text-slate-500">
+        <Loader2 className="h-5 w-5 animate-spin" />
+        <span className="ml-2 text-sm">Loading blog analytics…</span>
+      </div>
+    );
+  }
+
+  const sortHeader = (key: SortKey, label: string, className?: string) => (
+    <th className={cx('px-4 py-3', className)}>
+      <button
+        type="button"
+        className="inline-flex items-center gap-1 hover:text-slate-200"
+        onClick={() =>
+          setSort((s) =>
+            s.key === key
+              ? { key, dir: s.dir === 1 ? -1 : 1 }
+              : { key, dir: key === 'title' || key === 'updated' ? 1 : -1 },
+          )
+        }
+        title={`Sort by ${label.toLowerCase()}`}
+      >
+        {label}
+        {sort.key === key && <span aria-hidden>{sort.dir === 1 ? '↑' : '↓'}</span>}
+      </button>
+    </th>
+  );
+
+  return (
+    <div className="space-y-6">
+      {/* ------------------------------ Growth ------------------------------ */}
+      <Panel title="Growth — what has shipped">
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Stat label="Published posts" value={String(published.length)} />
+          <Stat label="Drafts in progress" value={String(drafts.length)} />
+          <Stat
+            label="Words published"
+            value={totalWords.toLocaleString('en-US')}
+            sub="Across every published post"
+          />
+        </div>
+
+        <p className="mt-6 text-xs font-semibold uppercase tracking-wide text-slate-500">
+          Posts published per month — last 6 months
+        </p>
+        <div className="mt-3 flex items-end gap-3 sm:gap-5">
+          {months.map((m) => (
+            <div key={m.key} className="flex w-14 flex-col items-center">
+              <span className="font-mono text-xs text-slate-300">{m.count}</span>
+              <div className="mt-1 flex h-20 w-full items-end rounded-sm bg-slate-900/70">
+                <div
+                  className="w-full rounded-sm bg-cyan-500/60"
+                  style={{ height: `${Math.round((m.count / maxMonth) * 100)}%` }}
+                />
+              </div>
+              <span className="mt-1.5 text-center text-[10px] leading-tight text-slate-500">
+                {m.label}
+              </span>
+            </div>
+          ))}
+        </div>
+
+        <p className="mt-6 text-xs font-semibold uppercase tracking-wide text-slate-500">
+          Publishing cadence — one post a week is the plan
+        </p>
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {weeks.map((w) => (
+            <div
+              key={w.startIso}
+              title={`Week of ${w.label}: ${w.count} post${w.count === 1 ? '' : 's'}${w.current ? ' (this week, still open)' : ''}`}
+              className={cx(
+                'flex h-12 w-12 flex-col items-center justify-center rounded border text-center',
+                w.count >= 1
+                  ? 'border-emerald-700/60 bg-emerald-950/50 text-emerald-300'
+                  : 'border-slate-800 bg-slate-950/60 text-slate-500',
+                w.current && 'ring-1 ring-cyan-500/60',
+              )}
+            >
+              <span className="font-mono text-sm font-bold">{w.count}</span>
+              <span className="text-[9px] leading-tight">{w.label}</span>
+            </div>
+          ))}
+        </div>
+        <p className="mt-3 text-sm text-slate-400">
+          Hit the one-post plan in {hitWeeks} of the last {finishedWeeks.length} finished
+          weeks. This week so far: {currentWeek?.count ?? 0} post
+          {(currentWeek?.count ?? 0) === 1 ? '' : 's'} — the ringed week is still open, so
+          it is never counted as missed.
+        </p>
+      </Panel>
+
+      {/* ------------------------------ Health ------------------------------ */}
+      <Panel title="Health — SEO state of the published posts">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <Stat
+            label="SEO problems to fix"
+            value={String(health.problems)}
+            sub="Summed across all published posts"
+          />
+          <Stat
+            label="Fully green posts"
+            value={`${health.green} of ${published.length}`}
+            sub="Published posts with zero SEO problems"
+          />
+          <Stat
+            label="Orphaned posts"
+            value={String(health.orphaned)}
+            sub="Published, but no other post links to them"
+          />
+          <Stat
+            label="Stale posts"
+            value={String(health.stale)}
+            sub="Not updated in over 6 months"
+          />
+          <Stat
+            label="Missing a cover"
+            value={String(health.noCover)}
+            sub="Published posts with no cover image"
+          />
+          <Stat
+            label="Missing a meta description"
+            value={String(health.noMeta)}
+            sub="Published posts relying on the excerpt instead"
+          />
+        </div>
+      </Panel>
+
+      {/* ---------------------------- Per-post table ---------------------------- */}
+      <Panel title="Every post — published and drafts">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[760px] text-left text-sm">
+            <thead>
+              <tr className="border-b border-slate-800 font-mono text-[11px] uppercase tracking-wide text-slate-500">
+                {sortHeader('title', 'Post')}
+                <th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3">Category</th>
+                {sortHeader('words', 'Words', 'text-right')}
+                {sortHeader('problems', 'SEO problems', 'text-right')}
+                {sortHeader('inbound', 'Linked from', 'text-right')}
+                {sortHeader('outbound', 'Links out', 'text-right')}
+                {sortHeader('updated', 'Updated')}
+                <th className="px-4 py-3">Flags</th>
+              </tr>
+            </thead>
+            <tbody>
+              {sortedRows.map((r) => (
+                <tr key={r.article.id} className="border-b border-slate-800/60 last:border-0">
+                  <td className="px-4 py-3">
+                    <span className="font-medium text-slate-200">
+                      {r.article.title || r.article.id}
+                    </span>
+                    <span className="block font-mono text-[10px] text-slate-500">
+                      /notes/{r.article.id}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3">
+                    <span
+                      className={cx(
+                        'inline-flex rounded border px-1.5 py-0.5 font-mono text-[10px]',
+                        r.article.published
+                          ? 'border-emerald-700/60 bg-emerald-950/60 text-emerald-300'
+                          : 'border-slate-700/60 bg-slate-900/60 text-slate-400',
+                      )}
+                    >
+                      {r.article.published ? 'Published' : 'Draft'}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 text-slate-400">{r.article.category ?? '—'}</td>
+                  <td className="px-4 py-3 text-right font-mono text-xs text-slate-300">
+                    {r.words.toLocaleString('en-US')}
+                  </td>
+                  <td
+                    className={cx(
+                      'px-4 py-3 text-right font-mono text-xs',
+                      r.problems > 0 ? 'font-bold text-amber-300' : 'text-emerald-300',
+                    )}
+                  >
+                    {r.problems}
+                  </td>
+                  <td className="px-4 py-3 text-right font-mono text-xs text-slate-300">
+                    {r.inbound}
+                  </td>
+                  <td className="px-4 py-3 text-right font-mono text-xs text-slate-300">
+                    {r.outbound}
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-400">
+                    {formatArticleDate(r.updated)}
+                  </td>
+                  <td className="px-4 py-3">
+                    <span className="flex flex-wrap gap-1.5">
+                      {r.orphaned && (
+                        <span className="inline-flex rounded border border-amber-700/60 bg-amber-950/60 px-1.5 py-0.5 font-mono text-[10px] text-amber-300">
+                          Orphaned
+                        </span>
+                      )}
+                      {r.stale && (
+                        <span className="inline-flex rounded border border-slate-700/60 bg-slate-900/60 px-1.5 py-0.5 font-mono text-[10px] text-slate-400">
+                          Stale
+                        </span>
+                      )}
+                      {r.article.cornerstone && (
+                        <span className="inline-flex rounded border border-violet-700/60 bg-violet-950/60 px-1.5 py-0.5 font-mono text-[10px] text-violet-300">
+                          Cornerstone
+                        </span>
+                      )}
+                      {!r.orphaned && !r.stale && !r.article.cornerstone && (
+                        <span className="text-slate-600">—</span>
+                      )}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+              {sortedRows.length === 0 && (
+                <tr>
+                  <td colSpan={9} className="px-4 py-6 text-center text-slate-500">
+                    No posts yet.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-3 text-xs text-slate-500">
+          “Links out” counts the post's own links to other notes, service pages and tools —
+          the paths a reader (and a crawler) can follow from it.
+        </p>
+      </Panel>
+
+      {/* --------------------------- Cluster coverage --------------------------- */}
+      <Panel title="Cluster coverage — the 30-note research plan">
+        <p className="max-w-3xl text-sm text-slate-400">
+          The plan is six clusters — one per service line, five notes each. Three clusters
+          line up exactly with a blog category, so their published count is that category's
+          count. The other three have no dedicated category, so they are shown as uncounted
+          rather than guessed.
+        </p>
+        <div className="mt-4 overflow-x-auto">
+          <table className="w-full min-w-[560px] text-left text-sm">
+            <thead>
+              <tr className="border-b border-slate-800 font-mono text-[11px] uppercase tracking-wide text-slate-500">
+                <th className="px-4 py-3">Cluster</th>
+                <th className="px-4 py-3">Service line</th>
+                <th className="px-4 py-3 text-right">Planned</th>
+                <th className="px-4 py-3 text-right">Published</th>
+                <th className="px-4 py-3">Counted from</th>
+              </tr>
+            </thead>
+            <tbody>
+              {CLUSTER_PLAN.map((c) => {
+                const count =
+                  c.category === null
+                    ? null
+                    : published.filter((a) => a.category === c.category).length;
+                return (
+                  <tr key={c.name} className="border-b border-slate-800/60 last:border-0">
+                    <td className="px-4 py-3 font-medium text-slate-200">{c.name}</td>
+                    <td className="px-4 py-3 font-mono text-xs text-slate-400">{c.servicePath}</td>
+                    <td className="px-4 py-3 text-right font-mono text-xs text-slate-300">
+                      {c.planned}
+                    </td>
+                    <td className="px-4 py-3 text-right font-mono text-xs text-slate-300">
+                      {count === null ? '—' : count}
+                    </td>
+                    <td className="px-4 py-3 text-xs text-slate-500">
+                      {c.category !== null
+                        ? `Posts in the '${c.category}' category`
+                        : c.uncountedNote}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <div className="mt-4 flex flex-wrap gap-1.5">
+          {ARTICLE_CATEGORIES.map((cat) => (
+            <span
+              key={cat}
+              className="inline-flex rounded border border-slate-700/60 bg-slate-900/60 px-2 py-1 font-mono text-[11px] text-slate-300"
+            >
+              {cat}: {published.filter((a) => a.category === cat).length} published
+            </span>
+          ))}
+          <span className="inline-flex rounded border border-slate-700/60 bg-slate-900/60 px-2 py-1 font-mono text-[11px] text-slate-300">
+            No category set: {published.filter((a) => !a.category).length} published
+          </span>
+        </div>
+      </Panel>
+
+      {/* --------------------------- Blog-driven leads --------------------------- */}
+      <Panel title="Blog-driven leads — sessions that started on a note">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Stat
+            label="Leads that landed on a note first"
+            value={String(blogLeads.length)}
+            sub="Entry page begins with /notes/"
+          />
+          <Stat
+            label="Leads in total"
+            value={String(leads.length)}
+            sub="Across every capture point, all time"
+          />
+        </div>
+        {blogLeads.length > 0 ? (
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full min-w-[520px] text-left text-sm">
+              <thead>
+                <tr className="border-b border-slate-800 font-mono text-[11px] uppercase tracking-wide text-slate-500">
+                  <th className="px-4 py-3">Email domain</th>
+                  <th className="px-4 py-3">Captured by</th>
+                  <th className="px-4 py-3">Landed on</th>
+                  <th className="px-4 py-3">Date</th>
+                </tr>
+              </thead>
+              <tbody>
+                {blogLeads.slice(0, 10).map((l) => (
+                  <tr key={l.id} className="border-b border-slate-800/60 last:border-0">
+                    <td className="px-4 py-3 font-mono text-xs text-slate-300">
+                      {emailDomain(l.email)}
+                    </td>
+                    <td className="px-4 py-3 text-slate-400">{leadSourceLabel(l)}</td>
+                    <td className="px-4 py-3 font-mono text-xs text-slate-300">{l.entryPage}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-400">
+                      {leadDate(l.createdAt)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="mt-4 text-sm text-slate-500">
+            None recorded yet — the counter starts today.
+          </p>
+        )}
+        <p className="mt-3 text-xs leading-relaxed text-slate-500">
+          Counting starts 2026-12-02, when entry-page recording shipped. Earlier leads
+          carry no entry page, so this number only grows from here. Only the email domain
+          is shown — the full addresses live in the Leads tab.
+        </p>
+      </Panel>
+
+      {/* ------------------------------ Google doors ------------------------------ */}
+      <Panel title="Traffic — views and search, in Google's own dashboards">
+        <p className="max-w-3xl text-sm text-slate-400">
+          How many people read each post, and how the posts rank in search — impressions,
+          clicks, click-through rate and average position — live in Google Search Console
+          and GA4 for now. Everything above is what the studio's own records can prove; a
+          later layer connects these two here, so views and impressions land in the
+          per-post table.
+        </p>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <a
+            href="https://search.google.com/search-console"
+            target="_blank"
+            rel="noreferrer"
+            className="btn-ghost !px-4 !py-2.5 text-sm"
+          >
+            <ExternalLink className="h-4 w-4" /> Open Search Console
+          </a>
+          <a
+            href="https://analytics.google.com"
+            target="_blank"
+            rel="noreferrer"
+            className="btn-ghost !px-4 !py-2.5 text-sm"
+          >
+            <ExternalLink className="h-4 w-4" /> Open GA4
+          </a>
+        </div>
+      </Panel>
+    </div>
+  );
+}

@@ -40,6 +40,12 @@ export interface Lead {
   /** Which magnet captured this lead: 'auditor' | 'tracking-checker' |
    *  'quote'. Absent on leads captured before source tracking (2026-11-30). */
   source?: string;
+  /** First path the visitor's browser session landed on (e.g.
+   *  '/notes/deduplication-explained') — the entry-page attribution
+   *  behind the blog analytics' "blog-driven leads" count. Path only,
+   *  never a query string. Absent on leads captured before 2026-12-02,
+   *  when entry-page recording shipped. */
+  entryPage?: string;
   /** Present only on source 'quote' leads: the shape the visitor stated
    *  on the quote form. For those leads `domain` carries the requested
    *  service line's name (the form's honest label for the record). */
@@ -58,6 +64,35 @@ export interface Lead {
 }
 
 const LOCAL_KEY = 'syncops_leads';
+const ENTRY_PAGE_KEY = 'syncops_entry_page';
+
+/** Record the first path this browser session landed on (entry-page
+ *  attribution). Set once per session — later in-app navigation never
+ *  overwrites it. Path only: query and hash are never stored. Called
+ *  from the app shell on first load; harmless on any route. */
+export function recordEntryPage(): void {
+  try {
+    if (!window.sessionStorage.getItem(ENTRY_PAGE_KEY)) {
+      window.sessionStorage.setItem(ENTRY_PAGE_KEY, window.location.pathname);
+    }
+  } catch {
+    /* storage unavailable — attribution simply stays absent */
+  }
+}
+
+/** The session's entry page, validated before it is trusted into a lead
+ *  document: a string starting with '/', at most 200 chars, containing
+ *  no whitespace. Anything else reads as undefined (field omitted). */
+export function getEntryPage(): string | undefined {
+  try {
+    const raw = window.sessionStorage.getItem(ENTRY_PAGE_KEY);
+    if (!raw) return undefined;
+    if (raw.length > 200 || !raw.startsWith('/') || /\s/.test(raw)) return undefined;
+    return raw;
+  } catch {
+    return undefined;
+  }
+}
 
 function readJSON<T>(key: string, fallback: T): T {
   try {
@@ -80,16 +115,25 @@ function writeJSON(key: string, value: unknown): void {
  *  resolves true only when the lead was actually persisted. */
 export async function saveLead(input: Omit<Lead, 'id' | 'createdAt'>): Promise<boolean> {
   try {
+    // Entry-page attribution: stamped here, in the single funnel every
+    // capture point passes through, and only when a valid entry page
+    // was recorded — otherwise the field stays absent and the document
+    // keeps the exact pre-attribution shape.
+    const entryPage = getEntryPage();
+    const stamped = {
+      ...input,
+      ...(entryPage ? { entryPage } : {}),
+      createdAt: Date.now(),
+    };
     const liveDb = await getDb();
     if (!isDemoMode && liveDb) {
       const { addDoc, collection } = await firestoreSdk();
-      await addDoc(collection(liveDb, 'leads'), { ...input, createdAt: Date.now() });
+      await addDoc(collection(liveDb, 'leads'), stamped);
     } else {
       const leads = readJSON<Lead[]>(LOCAL_KEY, []);
       leads.unshift({
-        ...input,
+        ...stamped,
         id: `lead_${Date.now().toString(36)}`,
-        createdAt: Date.now(),
       });
       writeJSON(LOCAL_KEY, leads);
     }

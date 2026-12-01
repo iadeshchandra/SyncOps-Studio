@@ -48,6 +48,7 @@ import {
 } from '../../lib/seoAnalysis';
 import { draftWithGemini, loadGeminiKey } from '../../lib/assistant';
 import ArticleBody, { YouTubeEmbed } from '../ArticleBody';
+import BlogAnalytics from './BlogAnalytics';
 
 /* ------------------------------------------------------------------ */
 /* Article types come from the studio-wide model in src/lib/articles.ts */
@@ -148,6 +149,9 @@ export default function ArticlesTab() {
   const [showPreview, setShowPreview] = useState(false);
   const [listQuery, setListQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  /** Posts | Analytics view switch. Switching never discards the draft —
+   *  the editor's state lives here, only the rendered branch changes. */
+  const [view, setView] = useState<'posts' | 'analytics'>('posts');
   const [openMenu, setOpenMenu] = useState<ToolbarMenu>(null);
   const [videoInput, setVideoInput] = useState('');
   const bodyRef = useRef<HTMLTextAreaElement | null>(null);
@@ -532,6 +536,51 @@ export default function ArticlesTab() {
   const menuGroupClass =
     'px-3 pb-1 pt-2.5 font-mono text-[10px] uppercase tracking-[0.14em] text-slate-500';
 
+  const viewSwitch = (
+    <div className="flex items-center gap-1.5" role="tablist" aria-label="Field Notes view">
+      {(
+        [
+          ['posts', 'Posts'],
+          ['analytics', 'Analytics'],
+        ] as ['posts' | 'analytics', string][]
+      ).map(([value, label]) => (
+        <button
+          key={value}
+          type="button"
+          role="tab"
+          aria-selected={view === value}
+          onClick={() => setView(value)}
+          className={cx(
+            'rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors',
+            view === value
+              ? 'border-cyan-500/50 bg-cyan-500/15 text-cyan-200'
+              : 'border-slate-700/80 text-slate-400 hover:text-slate-200',
+          )}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+
+  if (view === 'analytics') {
+    return (
+      <div className="space-y-6">
+        <div className="glass-strong flex flex-col gap-3 rounded-lg p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="h-display text-lg">Field Notes — Analytics</h2>
+            <p className="mt-1 max-w-2xl text-sm text-slate-400">
+              How the blog is growing, how healthy each post is, and which posts
+              bring leads in — all from the studio's own records.
+            </p>
+          </div>
+          {viewSwitch}
+        </div>
+        <BlogAnalytics />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       {/* Header bar */}
@@ -594,6 +643,8 @@ export default function ArticlesTab() {
           </button>
         </div>
       </div>
+
+      <div className="flex items-center justify-between">{viewSwitch}</div>
 
       <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
         {/* Article list */}

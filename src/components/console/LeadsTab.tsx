@@ -565,6 +565,11 @@ export default function LeadsTab() {
                           {f}
                         </span>
                       ))}
+                      {l.entryPage && (
+                        <span className="mt-1 block font-mono text-[10px] text-slate-500">
+                          Landed on: {l.entryPage}
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-3">
                       <span

@@ -10,6 +10,7 @@ import PwaNudges from './components/PwaNudges';
 import { ClientProtectedRoute } from './components/ProtectedRoute';
 import { AdminRoute } from './components/AdminRoute';
 import { useSiteConfig } from './lib/siteConfig';
+import { recordEntryPage } from './lib/leads';
 import Landing from './pages/Landing';
 import Maintenance from './pages/Maintenance';
 
@@ -105,6 +106,13 @@ function LabsGate() {
 }
 
 export default function App() {
+  // Entry-page attribution: remember the first path this browser
+  // session landed on, so a lead captured later can say which page
+  // brought the visitor in (see getEntryPage in lib/leads.ts). Runs
+  // once at the shell, before any route renders; set-once per session.
+  useEffect(() => {
+    recordEntryPage();
+  }, []);
   return (
     <AuthProvider>
       <HireModalProvider>
