@@ -419,12 +419,24 @@ const DRAFT_SYSTEM_PROMPT = `You draft short SEO and editorial text for SyncOps 
  * meta descriptions, keyphrases, excerpts). Same Gemini path as the
  * advisor; the caller shows the result as a suggestion the owner
  * clicks to apply — this helper never writes anything anywhere.
+ *
+ * `opts.maxOutputTokens` exists for the long-form callers (the full
+ * article draft and its polish pass in lib/articleDraft): the default
+ * stays 700, so every existing short-draft caller behaves exactly as
+ * before.
  */
-export async function draftWithGemini(key: string, prompt: string): Promise<string> {
+export async function draftWithGemini(
+  key: string,
+  prompt: string,
+  opts?: { maxOutputTokens?: number; temperature?: number },
+): Promise<string> {
   return generateContent(
     key,
     DRAFT_SYSTEM_PROMPT,
     [{ role: 'user', parts: [{ text: prompt }] }],
-    { temperature: 0.5, maxOutputTokens: 700 },
+    {
+      temperature: opts?.temperature ?? 0.5,
+      maxOutputTokens: opts?.maxOutputTokens ?? 700,
+    },
   );
 }

@@ -2,6 +2,9 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { firestoreSdk, getDb, isDemoMode } from './firebase';
 import { logAudit } from './admin';
 import { DEFAULT_ARTICLES, type Article } from '../data/articles';
+import { normalizePlanItems, type PlanItem } from './contentPlan';
+
+export type { PlanItem } from './contentPlan';
 
 export type { Article } from '../data/articles';
 
@@ -277,6 +280,80 @@ export async function deleteArticle(id: string, actor?: string): Promise<void> {
     await deleteDoc(doc(liveDb, COLLECTION, id));
   }
   await logAudit('articles.delete', id, actor);
+}
+
+/* ------------------------------------------------------------------ */
+/* AI content plan (stored beside the shelf, not in it)                */
+/* ------------------------------------------------------------------ */
+
+/**
+ * The Assistant's weekly content plan lives in the `plan` array of
+ * the `platformConfig/articles` DOCUMENT — the parent doc of the
+ * items subcollection. The generic platformConfig rule covers it: no
+ * hasOnly field lock (owner create/update, owner read since the doc
+ * is neither 'public' nor 'payment'), so no rules change is needed.
+ * Demo mode (and a failed live read) falls back to a localStorage
+ * mirror, the same philosophy as the shelf itself.
+ */
+const PLAN_DOC_ID = 'articles';
+const PLAN_LOCAL_KEY = 'syncops_articles_plan';
+
+let planCache: PlanItem[] | null = null;
+
+function readLocalPlan(): PlanItem[] {
+  try {
+    const raw = localStorage.getItem(PLAN_LOCAL_KEY);
+    return raw ? normalizePlanItems(JSON.parse(raw)) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeLocalPlan(items: PlanItem[]) {
+  try {
+    localStorage.setItem(PLAN_LOCAL_KEY, JSON.stringify(items));
+  } catch {
+    /* storage unavailable — Firestore remains the source of truth */
+  }
+}
+
+/** Load the stored content plan (suggested + accepted + dismissed). */
+export async function loadContentPlan(): Promise<PlanItem[]> {
+  if (planCache) return planCache;
+  let items: PlanItem[] | null = null;
+  const liveDb = await getDb();
+  if (liveDb && !isDemoMode) {
+    try {
+      const { doc, getDoc } = await firestoreSdk();
+      const snap = await getDoc(doc(liveDb, 'platformConfig', PLAN_DOC_ID));
+      if (snap.exists()) {
+        items = normalizePlanItems(
+          (snap.data() as { plan?: unknown } | undefined)?.plan,
+        );
+      }
+    } catch {
+      /* offline or permission-denied — fall through to the mirror */
+    }
+  }
+  if (items === null) items = readLocalPlan();
+  planCache = items;
+  return items;
+}
+
+/** Persist the whole plan array (owner-gated by Firestore rules). */
+export async function saveContentPlan(items: PlanItem[], actor?: string): Promise<void> {
+  planCache = items;
+  writeLocalPlan(items);
+  const liveDb = await getDb();
+  if (liveDb && !isDemoMode) {
+    const { doc, setDoc } = await firestoreSdk();
+    await setDoc(
+      doc(liveDb, 'platformConfig', PLAN_DOC_ID),
+      { plan: JSON.parse(JSON.stringify(items)) as PlanItem[] },
+      { merge: true },
+    );
+  }
+  await logAudit('articles.plan.save', `${items.length} item(s)`, actor);
 }
 
 /** Single article by id (any publish state). Null when unknown. */

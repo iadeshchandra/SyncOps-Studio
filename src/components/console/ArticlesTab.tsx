@@ -16,11 +16,13 @@ import {
   Link2,
   List,
   Loader2,
+  PenLine,
   Plus,
   Search,
   Sparkles,
   Star,
   Trash2,
+  Wand2,
   Wrench,
   Youtube,
 } from 'lucide-react';
@@ -63,10 +65,22 @@ import {
   pickSiblings,
   type SeoKit,
 } from '../../lib/seoKit';
+import {
+  buildDraftPrompt,
+  buildPolishPrompt,
+  cleanDraftOutput,
+  validateDraftBody,
+  validatePolishResult,
+} from '../../lib/articleDraft';
 import ArticleBody, { YouTubeEmbed } from '../ArticleBody';
 import BlogAnalytics from './BlogAnalytics';
 import CommentsQueue from './CommentsQueue';
 import { subscribeQueue } from '../../lib/comments';
+import {
+  PLAN_HANDOFF_EVENT,
+  PLAN_HANDOFF_KEY,
+  type PlanHandoff,
+} from '../../lib/contentPlan';
 
 /* ------------------------------------------------------------------ */
 /* Article types come from the studio-wide model in src/lib/articles.ts */
@@ -223,6 +237,19 @@ export default function ArticlesTab() {
   } | null>(null);
   const [kitError, setKitError] = useState('');
   const [kitRaw, setKitRaw] = useState('');
+  /* AI full-article drafting (the brand formula: AI drafts, a polish
+   * pass shapes the rhythm, the owner edits and publishes). Like the
+   * kit state it belongs to one draft and clears on a post switch.
+   * pendingBodyAction arms the in-app two-step replace confirm — the
+   * generation only runs after the owner confirms, and a result never
+   * replaces the body silently. aiBodyBanner keeps the "never publish
+   * unedited" warning over the body field until the post is switched. */
+  const [expNotes, setExpNotes] = useState('');
+  const [pendingBodyAction, setPendingBodyAction] = useState<
+    'draft' | 'polish' | null
+  >(null);
+  const [draftAiError, setDraftAiError] = useState('');
+  const [aiBodyBanner, setAiBodyBanner] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -295,6 +322,10 @@ export default function ArticlesTab() {
     setKitTopic('');
     setKitError('');
     setKitRaw('');
+    setExpNotes('');
+    setPendingBodyAction(null);
+    setDraftAiError('');
+    setAiBodyBanner(false);
   };
 
   const select = (id: string) => {
@@ -308,6 +339,66 @@ export default function ArticlesTab() {
     if (!guardUnsaved()) return;
     openIntoEditor(blankArticle(articles.length), true);
   };
+
+  /* ------------- Content-plan handoff (Analytics → editor) -------------
+   * The Content plan panel (Analytics view) writes a sessionStorage
+   * handoff and fires an event; this tab consumes it — on mount, and
+   * on the event — switches to Posts and opens the editor: a blank
+   * draft prefilled with the plan item's category and target keyword,
+   * the kit topic set to the planned topic, or the existing post
+   * itself for a refresh item. The handoff is cleared the moment it
+   * is read, so a reload never replays a stale one. */
+  const [planHandoff, setPlanHandoff] = useState<PlanHandoff | null>(null);
+  useEffect(() => {
+    const read = () => {
+      try {
+        const raw = sessionStorage.getItem(PLAN_HANDOFF_KEY);
+        if (!raw) return;
+        sessionStorage.removeItem(PLAN_HANDOFF_KEY);
+        const parsed = JSON.parse(raw) as PlanHandoff;
+        if (parsed && typeof parsed.topic === 'string' && parsed.topic) {
+          setPlanHandoff(parsed);
+          setView('posts');
+        }
+      } catch {
+        /* malformed handoff — ignore it */
+      }
+    };
+    read();
+    window.addEventListener(PLAN_HANDOFF_EVENT, read);
+    return () => window.removeEventListener(PLAN_HANDOFF_EVENT, read);
+  }, []);
+
+  useEffect(() => {
+    if (!planHandoff || view !== 'posts' || loading) return;
+    // Unsaved changes: the guard shows its notice and the handoff
+    // stays queued — saving (or discarding) re-runs this effect.
+    if (!guardUnsaved()) return;
+    const h = planHandoff;
+    setPlanHandoff(null);
+    if (h.refreshSlug) {
+      const target = articles.find((a) => a.id === h.refreshSlug);
+      if (target) {
+        openIntoEditor(target, false);
+        setKitTopic(h.topic);
+        setNotice({
+          ok: true,
+          text: `Content plan: refreshing “${target.title}”.`,
+        });
+        return;
+      }
+    }
+    openIntoEditor(
+      {
+        ...blankArticle(articles.length),
+        category: h.category || undefined,
+        focusKeyword: h.targetKeyword || undefined,
+      },
+      true,
+    );
+    setKitTopic(h.topic);
+    setNotice({ ok: true, text: `Content plan: draft started — ${h.topic}` });
+  }, [planHandoff, view, loading, dirty, articles]);
 
   const handleTitleChange = (title: string) => {
     setDraft((d) => {
@@ -894,6 +985,124 @@ export default function ArticlesTab() {
     }));
   };
 
+  /* ------------- AI full-article drafting (brand formula) -------------
+   * AI drafts → polish pass shapes the rhythm → the owner edits and
+   * publishes. The prompt lives in lib/articleDraft (the formula,
+   * encoded); these handlers only assemble its inputs from the editor
+   * — the kit when one has been drafted, else the draft's own fields
+   * and the analysis' sibling shortlist — and gate what comes back:
+   * a short draft is rejected, a polish that moved a block or a link
+   * target is rejected, and nothing ever replaces a non-empty body
+   * without the two-step inline confirm. A successful draft lands
+   * UNPUBLISHED under the never-publish-unedited banner. */
+  const runWriteDraft = async () => {
+    if (!draft || !aiKey || aiBusy) return;
+    const topic = kitTopic.trim() || draft.title.trim();
+    if (!topic) {
+      setDraftAiError(
+        'Give the post a topic above (or a title) first — the draft needs a subject.',
+      );
+      return;
+    }
+    setAiBusy('write-draft');
+    setDraftAiError('');
+    try {
+      const k = kit?.data;
+      const links =
+        k && k.internalLinks.length > 0
+          ? k.internalLinks.map((l) => ({ slug: l.slug, anchor: l.anchor }))
+          : pickSiblings(articles, {
+              excludeId: selectedId,
+              category: draft.category,
+              topic,
+              draftTitle: draft.title,
+              draftFocus: draft.focusKeyword,
+            }).map((a) => ({ slug: a.id, anchor: a.title }));
+      const prompt = buildDraftPrompt({
+        topic,
+        title: draft.title,
+        category: draft.category,
+        primaryKeyword: k?.primaryKeyword || draft.focusKeyword || undefined,
+        relatedKeyphrases:
+          k && k.relatedKeyphrases.length > 0
+            ? k.relatedKeyphrases
+            : (draft.relatedKeyphrases ?? '')
+                .split(',')
+                .map((s) => s.trim())
+                .filter(Boolean),
+        links,
+        serviceLines: SERVICE_LINES.map((l) => ({ id: l.id, name: l.name })),
+        tools: TOOLS.map((t) => ({ slug: t.slug, name: t.name })),
+        experienceNotes: expNotes,
+      });
+      const out = await draftWithGemini(aiKey, prompt, {
+        maxOutputTokens: 4096,
+      });
+      const cleaned = cleanDraftOutput(out);
+      const check = validateDraftBody(cleaned);
+      if (!check.ok) {
+        setDraftAiError(
+          `The draft came back too short (${check.words} words) — nothing was inserted. Try again, or narrow the topic.`,
+        );
+        return;
+      }
+      patch({ body: cleaned, published: false });
+      setAiBodyBanner(true);
+      setPendingBodyAction(null);
+    } catch (e) {
+      setDraftAiError(
+        e instanceof Error ? e.message : 'The assistant could not answer — try again.',
+      );
+    } finally {
+      setAiBusy(null);
+    }
+  };
+
+  const runPolishPass = async () => {
+    if (!draft || !aiKey || aiBusy) return;
+    const before = draft.body;
+    setAiBusy('polish');
+    setDraftAiError('');
+    try {
+      const out = await draftWithGemini(aiKey, buildPolishPrompt(before), {
+        maxOutputTokens: 4096,
+      });
+      const cleaned = cleanDraftOutput(out);
+      const check = validatePolishResult(before, cleaned);
+      if (!check.ok) {
+        setDraftAiError(check.reason);
+        return;
+      }
+      patch({ body: cleaned });
+      setAiBodyBanner(true);
+      setPendingBodyAction(null);
+    } catch (e) {
+      setDraftAiError(
+        e instanceof Error ? e.message : 'The assistant could not answer — try again.',
+      );
+    } finally {
+      setAiBusy(null);
+    }
+  };
+
+  /** Body-replacing actions never fire silently over existing text:
+   *  with a non-empty body the first click arms the inline confirm and
+   *  the generation runs only from its "Yes, replace it" button. On an
+   *  empty body there is nothing to lose, so the draft runs at once. */
+  const requestBodyAction = (kind: 'draft' | 'polish') => {
+    if (!draft || aiBusy) return;
+    setDraftAiError('');
+    if (kind === 'polish' && !draft.body.trim()) {
+      setDraftAiError('Nothing to polish yet — write or draft the body first.');
+      return;
+    }
+    if (draft.body.trim()) {
+      setPendingBodyAction(kind);
+      return;
+    }
+    void runWriteDraft();
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center py-16 text-slate-500">
@@ -1262,6 +1471,12 @@ export default function ArticlesTab() {
                       onChange={(e) => patch({ excerpt: e.target.value })}
                     />
                   </Field>
+                  {aiBodyBanner && draft.body.trim() && (
+                    <div className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-xs font-medium leading-relaxed text-amber-200">
+                      AI draft — read it, add your own experience, then
+                      publish. Never publish an AI draft unedited.
+                    </div>
+                  )}
                   <div>
                     <span className="label-dark">Body</span>
                     {/* Toolbar */}
@@ -1875,6 +2090,127 @@ export default function ArticlesTab() {
                             </div>
                           )}
                         </div>
+                      )}
+                    </div>
+                    {/* AI article drafting — the brand formula: the AI
+                        drafts, a polish pass shapes the rhythm, the
+                        owner edits and publishes. A draft fills the body
+                        UNPUBLISHED under a banner; replacing an existing
+                        body takes the two-step inline confirm below. */}
+                    <div className="rounded-md border border-violet-500/25 bg-violet-500/5 p-3">
+                      <span className="label-dark">Write the article</span>
+                      <p className="mt-1.5 text-[11px] leading-relaxed text-slate-500">
+                        The full draft — 900–1,300 words from the topic above
+                        (or the title), the SEO kit when you have drafted one,
+                        and your experience notes. AI drafts; you edit and
+                        publish. Nothing here goes out unedited.
+                      </p>
+                      <div className="mt-2.5">
+                        <span className="label-dark">
+                          Your experience notes (optional)
+                        </span>
+                        <textarea
+                          rows={3}
+                          className="input-dark mt-1"
+                          placeholder="2–3 real bullets only you know — a client situation, a real number, a mistake you keep seeing. Woven in as field experience; without them the draft leaves [add your example] markers instead of inventing stories."
+                          value={expNotes}
+                          onChange={(e) => setExpNotes(e.target.value)}
+                        />
+                      </div>
+                      <div className="mt-2.5 flex flex-wrap gap-1.5">
+                        <button
+                          type="button"
+                          className="btn-ghost !px-2.5 !py-1.5 text-xs"
+                          disabled={
+                            aiBusy !== null || aiKey === undefined || !aiKey
+                          }
+                          title={
+                            aiKey === null
+                              ? 'Add a Gemini key in the API Keys tab to enable article drafting'
+                              : undefined
+                          }
+                          onClick={() => requestBodyAction('draft')}
+                        >
+                          {aiBusy === 'write-draft' ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <PenLine className="h-3.5 w-3.5 text-violet-300" />
+                          )}
+                          Write the full draft
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-ghost !px-2.5 !py-1.5 text-xs"
+                          disabled={
+                            aiBusy !== null || aiKey === undefined || !aiKey
+                          }
+                          title={
+                            aiKey === null
+                              ? 'Add a Gemini key in the API Keys tab to enable the polish pass'
+                              : 'Human-rhythm pass over the current body — facts, blocks and links stay exactly as they are'
+                          }
+                          onClick={() => requestBodyAction('polish')}
+                        >
+                          {aiBusy === 'polish' ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Wand2 className="h-3.5 w-3.5 text-violet-300" />
+                          )}
+                          Polish pass
+                        </button>
+                      </div>
+                      {aiKey === undefined ? (
+                        <p className="mt-1.5 text-xs text-slate-500">
+                          Checking for your Gemini key…
+                        </p>
+                      ) : aiKey === null ? (
+                        <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
+                          Add a Gemini key in the API Keys tab to switch on AI
+                          drafting — the checklist below works fully without
+                          it.
+                        </p>
+                      ) : null}
+                      {pendingBodyAction && (
+                        <div className="mt-2.5 rounded-md border border-amber-500/30 bg-amber-500/10 p-2.5">
+                          <p className="text-xs leading-relaxed text-amber-200">
+                            {pendingBodyAction === 'draft'
+                              ? 'Replace the current body with the AI draft?'
+                              : 'Replace the current body with the polished version?'}
+                          </p>
+                          <div className="mt-2 flex gap-1.5">
+                            <button
+                              type="button"
+                              className="btn-ghost !border-amber-500/40 !px-2.5 !py-1.5 text-xs !text-amber-200"
+                              disabled={aiBusy !== null}
+                              onClick={() =>
+                                void (
+                                  pendingBodyAction === 'draft'
+                                    ? runWriteDraft()
+                                    : runPolishPass()
+                                )
+                              }
+                            >
+                              {(aiBusy === 'write-draft' ||
+                                aiBusy === 'polish') && (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              )}
+                              Yes, replace it
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-ghost !px-2.5 !py-1.5 text-xs"
+                              disabled={aiBusy !== null}
+                              onClick={() => setPendingBodyAction(null)}
+                            >
+                              Keep mine
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                      {draftAiError && (
+                        <p className="mt-2 text-xs leading-relaxed text-rose-400">
+                          {draftAiError}
+                        </p>
                       )}
                     </div>
                     <Field label="SEO title">

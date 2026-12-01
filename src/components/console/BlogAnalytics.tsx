@@ -34,6 +34,7 @@ import {
   strikingDistance,
   weakCtr,
 } from '../../lib/opportunities';
+import ContentPlan from './ContentPlan';
 import { cx } from '../../lib/format';
 
 /**
@@ -523,6 +524,13 @@ export default function BlogAnalytics() {
 
   return (
     <div className="space-y-6">
+      {/* --------------- Content plan — Assistant as strategist --------------- */}
+      <ContentPlan
+        articles={articles}
+        queryRows={gscQueryRows}
+        prevQueryRows={gscPrevQueryRows}
+      />
+
       {/* --------------------- Google data (Layer 2) --------------------- */}
       <Panel title="Google data — last 28 days">
         {gPhase === 'off' && (
