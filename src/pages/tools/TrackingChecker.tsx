@@ -67,6 +67,10 @@ export default function TrackingChecker() {
   const [outcome, setOutcome] = useState<ScanOutcome | null>(null);
   const [target, setTarget] = useState('');
   const [email, setEmail] = useState('');
+  // Honeypot: a field no human ever sees or fills. A value here means
+  // a bot — the gate then behaves exactly as normal (PDF downloads,
+  // same note) but saves nothing. Never stored.
+  const [trap, setTrap] = useState('');
   const [gateState, setGateState] = useState<'idle' | 'saving' | 'done'>('idle');
   const [gateNote, setGateNote] = useState('');
   const started = useRef(false);
@@ -207,6 +211,18 @@ export default function TrackingChecker() {
     const em = email.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) {
       setGateNote('Enter a valid email and the full PDF is yours — it downloads straight away.');
+      return;
+    }
+    if (trap.trim()) {
+      // Honeypot tripped: the normal success behaviour (the PDF is the
+      // visitor's either way), but no lead is saved and nothing is
+      // posted anywhere — a bot should not learn it was caught.
+      await downloadPdf(rep);
+      trackEvent('report_exported', { tool: TOOL, format: 'pdf' });
+      setGateState('done');
+      setGateNote(
+        'Your report is downloading. The studio may follow up once, personally, with anything this Lite check could not see — no newsletter, no spam.',
+      );
       return;
     }
     setGateState('saving');
@@ -462,6 +478,20 @@ export default function TrackingChecker() {
                 hand to a client, a boss or your developer. It downloads the moment you give an email — the email
                 lets the studio follow up once, personally, with anything this Lite check couldn't see.
               </p>
+              {/* Honeypot — off-screen, aria-hidden, never stored. */}
+              <div aria-hidden="true" className="absolute -left-[9999px] top-0 h-px w-px overflow-hidden">
+                <label>
+                  Leave this field empty
+                  <input
+                    type="text"
+                    name="website"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={trap}
+                    onChange={(e) => setTrap(e.target.value)}
+                  />
+                </label>
+              </div>
               <div className="mt-4 flex flex-col gap-3 sm:flex-row">
                 <label className="sr-only" htmlFor="tc-email">Email for the full report</label>
                 <input
@@ -483,6 +513,10 @@ export default function TrackingChecker() {
                   {gateState === 'done' ? 'Download the PDF again' : 'Get the full PDF report'}
                 </button>
               </div>
+              <p className="mt-3 text-xs leading-relaxed text-slate-500">
+                We'll email nothing beyond this report and one personal follow-up — and
+                nothing else unless you ask. Reply 'stop' to any email and we stop.
+              </p>
               {gateNote && <p className="mt-3 text-sm leading-relaxed text-slate-300">{gateNote}</p>}
             </div>
 

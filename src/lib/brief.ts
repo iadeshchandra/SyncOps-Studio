@@ -2,6 +2,7 @@ import { firestoreSdk, getDb, isDemoMode } from './firebase';
 import { logAudit } from './admin';
 import { listAttention, listOrders, orderRef } from './portal';
 import { listLeads, markLeadFollowUpSent, markLeadRead, type Lead } from './leads';
+import { loadFollowUpTiming } from './followUpTiming';
 import type { ServiceLine, ServicePackage } from '../data/services';
 import { displayPrice } from '../data/services';
 
@@ -124,6 +125,13 @@ type LeadFacts = {
 
 const CLOSING = ['Best regards,', 'Adesh Chandra', 'SyncOps Studio'];
 
+/** The opt-out line every brief email carries AFTER the sign-off
+ *  (Phase 1 consent hygiene): one honest exit door in every message.
+ *  The CLOSING block itself is untouched — this rides behind it, and
+ *  a lead whose owner marks them 'do-not-contact' never sees another
+ *  draft at all (see the stage gate in the leads watcher). */
+const STOP_LINE = "If you'd rather not hear from us, just reply 'stop' and we won't write again.";
+
 /** The follow-up drafts, split into subject + body so the brief can offer
  *  them as an editable, sendable email (Layer 2) as well as readable
  *  prepared work. Two flavours: 'cover' — the auditor's promised hand
@@ -159,6 +167,8 @@ function draftParts(
         'Happy to walk you through it, with no obligation.',
         '',
         ...CLOSING,
+        '',
+        STOP_LINE,
       ].join('\n'),
     };
   }
@@ -177,6 +187,8 @@ function draftParts(
         'Happy to walk you through the report, with no obligation.',
         '',
         ...CLOSING,
+        '',
+        STOP_LINE,
       ].join('\n'),
     };
   }
@@ -194,6 +206,8 @@ function draftParts(
       'Happy to walk you through what the score means, with no obligation.',
       '',
       ...CLOSING,
+      '',
+      STOP_LINE,
     ].join('\n'),
   };
 }
@@ -268,6 +282,8 @@ function decideQuote(
         'If you would like to go ahead, reply here and I will open the order at that fixed price — or order directly from the pricing page any time.',
         '',
         ...CLOSING,
+        '',
+        STOP_LINE,
       ].join('\n'),
       decision: `Quote request that fits the book as stated — one store, ${platformsPhrase}. The draft proposes ${anchor.name} at ${displayPrice(anchor)} by name; no custom figure was needed or invented.`,
     };
@@ -298,6 +314,8 @@ function decideQuote(
       `One question decides most of the scope: ${question}`,
       '',
       ...CLOSING,
+      '',
+      STOP_LINE,
     ].join('\n'),
     decision: anchor
       ? `Quote request with a custom shape${q ? ` (${q.storeCount} store${q.storeCount === '1' ? '' : 's'})` : ''} — no published package covers it as written. The draft anchors on ${anchor.name} at ${displayPrice(anchor)}, promises the fixed quote within one business day, and asks the one question that decides the scope. No price is invented.`
@@ -335,6 +353,8 @@ function nudgeParts(
         'No obligation either way.',
         '',
         ...CLOSING,
+        '',
+        STOP_LINE,
       ].join('\n'),
       decision:
         'The report is already with them — this nudge sells nothing new. It confirms the report landed and offers a walkthrough while the findings are still fresh.',
@@ -348,6 +368,8 @@ function nudgeParts(
       `Last note from me on ${lead.domain}. The offer in my earlier email stands whenever you're ready — and if the timing isn't right, no hard feelings, and no more emails from me on this.`,
       '',
       ...CLOSING,
+      '',
+      STOP_LINE,
     ].join('\n'),
     decision:
       'One follow-up is already out and silence is the only answer so far. This is the final nudge — shorter, and it closes the loop politely instead of chasing.',
@@ -464,7 +486,21 @@ export async function computeBrief(lines: ServiceLine[]): Promise<BriefResult> {
   // and the state on the lead record decides what may be raised.
   try {
     const leads = await listLeads();
+    // The lead delays are the owner's setting (Settings → Follow-up
+    // timing); with nothing saved they are the shipped 1 / 3 / 5 days.
+    const timing = await loadFollowUpTiming();
     for (const lead of leads) {
+      // Stage gate (Phase 1): the owner's lifecycle stage closes a
+      // lead. 'do-not-contact' is invisible to EVERY branch below —
+      // first touch, quote reply, cover note and both nudges — and
+      // 'won' / 'lost' are closed the same way (the conversation is
+      // over, so nothing further is ever drafted). 'new' (including
+      // an absent stage), 'contacted' and 'conversation' fall through
+      // with their timing unchanged. This gate sits before all five
+      // lead branches on purpose: no branch can fire around it.
+      const stage = lead.stage ?? 'new';
+      if (stage === 'do-not-contact' || stage === 'won' || stage === 'lost') continue;
+
       const ageDays = Math.floor((takenAt - lead.createdAt) / DAY);
       const leadDate = new Date(lead.createdAt).toLocaleDateString('en-GB');
       const sourceDetail =
@@ -475,7 +511,7 @@ export async function computeBrief(lines: ServiceLine[]): Promise<BriefResult> {
             : `${lead.email} ran a free tracking check on ${leadDate} and scored ${lead.score} (grade ${lead.grade}). Nobody has followed up yet.`;
 
       // Quote requests (Get a Quote): the visitor explicitly asked for
-      // a reply, so the brief's 1-day first-touch wait does NOT apply —
+      // a reply, so the brief's first-touch wait does NOT apply —
       // an unread quote lead raises its sendable reply at any age. The
       // draft follows decideQuote (published book only). Placed before
       // every other lead branch so no generic branch can double-fire.
@@ -504,7 +540,7 @@ export async function computeBrief(lines: ServiceLine[]): Promise<BriefResult> {
       // First touch, cover-note shape: an auditor lead whose promised
       // hand report has NOT gone out yet. The report carries a file, so
       // the owner sends it personally — this item is handled, not sent.
-      if (!lead.read && takenAt - lead.createdAt >= DAY && lead.source === 'auditor' && !lead.reportSent) {
+      if (!lead.read && takenAt - lead.createdAt >= timing.firstTouchDays * DAY && lead.source === 'auditor' && !lead.reportSent) {
         const parts = draftParts(lead, lines, 'cover');
         push({
           id: `lead:${lead.id}`,
@@ -523,7 +559,7 @@ export async function computeBrief(lines: ServiceLine[]): Promise<BriefResult> {
       // First touch, sendable shape: every other unanswered lead gets a
       // follow-up with a DECISION (strategy + why) and an editable
       // draft; the owner's tap sends it through the relay.
-      if (!lead.read && takenAt - lead.createdAt >= DAY) {
+      if (!lead.read && takenAt - lead.createdAt >= timing.firstTouchDays * DAY) {
         const parts = draftParts(lead, lines, 'followup');
         push({
           id: `lead:${lead.id}`,
@@ -546,13 +582,14 @@ export async function computeBrief(lines: ServiceLine[]): Promise<BriefResult> {
       }
 
       // Nudge A (Layer 3): the report went out, the lead was handled,
-      // and no follow-up followed within 3 days.
+      // and no follow-up followed within the configured quiet period
+      // (Settings → Follow-up timing; shipped default 3 days).
       if (
         lead.read &&
         lead.reportSent &&
         lead.reportSentAt &&
         !lead.followUpSentAt &&
-        takenAt - lead.reportSentAt >= 3 * DAY
+        takenAt - lead.reportSentAt >= timing.nudgeADays * DAY
       ) {
         const days = Math.floor((takenAt - lead.reportSentAt) / DAY);
         const parts = nudgeParts(lead, 'report');
@@ -571,10 +608,11 @@ export async function computeBrief(lines: ServiceLine[]): Promise<BriefResult> {
         continue;
       }
 
-      // Nudge B (Layer 3): exactly one follow-up is out and five quiet
-      // days have passed — the last, shorter nudge. The count cap is
-      // what stops the sequence from ever chasing.
-      if (lead.followUpSentAt && (lead.followUpCount ?? 0) === 1 && takenAt - lead.followUpSentAt >= 5 * DAY) {
+      // Nudge B (Layer 3): exactly one follow-up is out and the
+      // configured quiet period has passed (shipped default five
+      // days) — the last, shorter nudge. The count cap is what stops
+      // the sequence from ever chasing.
+      if (lead.followUpSentAt && (lead.followUpCount ?? 0) === 1 && takenAt - lead.followUpSentAt >= timing.nudgeBDays * DAY) {
         const days = Math.floor((takenAt - lead.followUpSentAt) / DAY);
         const parts = nudgeParts(lead, 'followup');
         push({

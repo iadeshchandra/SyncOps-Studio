@@ -24,7 +24,7 @@
  * - The acknowledgment NEVER claims the report is attached or sent: the
  *   console's reportSent flag remains the fulfilment truth.
  */
-import { getBrevoFormUrl } from './siteConfig';
+import { getBrevoFormUrl, getBrevoQuoteFormUrl } from './siteConfig';
 
 export function postLeadToBrevo(input: {
   email: string;
@@ -42,6 +42,45 @@ export function postLeadToBrevo(input: {
       DOMAIN: input.domain,
       SCORE: String(input.score),
       GRADE: input.grade,
+      email_address_check: '',
+      locale: 'en',
+    });
+    void fetch(endpoint, {
+      method: 'POST',
+      mode: 'no-cors',
+      keepalive: true,
+      body,
+    }).catch(() => {
+      /* fire-and-forget — a failed post changes nothing */
+    });
+  } catch {
+    /* never disturb the lead flow */
+  }
+}
+
+/**
+ * Quote leads → the SEPARATE Brevo quote-requests list (Phase 1).
+ *
+ * Quote requesters must NEVER land on the list above: its automation
+ * instantly answers "your full report is being prepared", and a quote
+ * requester asked for a price, not a report — that email would be a
+ * small lie on day one. So the quote form posts here instead, to its
+ * own endpoint feeding a list with NO automation attached: storage
+ * only, so the studio's hottest leads exist in the email tool too.
+ * The reply still comes from the brief, by the owner's tap.
+ *
+ * Same discipline as postLeadToBrevo: fire-and-forget, silent when no
+ * endpoint is configured, and only the fields the quote form carries
+ * — EMAIL, SOURCE, DOMAIN — plus Brevo's own form fields.
+ */
+export function postQuoteLeadToBrevo(input: { email: string; domain: string }): void {
+  try {
+    const endpoint = getBrevoQuoteFormUrl().trim();
+    if (!endpoint) return;
+    const body = new URLSearchParams({
+      EMAIL: input.email,
+      SOURCE: 'quote',
+      DOMAIN: input.domain,
       email_address_check: '',
       locale: 'en',
     });

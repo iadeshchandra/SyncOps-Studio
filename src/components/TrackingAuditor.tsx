@@ -124,6 +124,10 @@ export default function TrackingAuditor() {
   const [error, setError] = useState('');
   const [leadEmail, setLeadEmail] = useState('');
   const [leadState, setLeadState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+  // Honeypot: a field no human ever sees or fills. A value here means
+  // a bot — the submit then shows the normal success state and saves
+  // nothing (bots should not learn they were caught). Never stored.
+  const [trap, setTrap] = useState('');
   const timers = useRef<number[]>([]);
   const { openHireModal } = useHireModal();
 
@@ -189,6 +193,11 @@ export default function TrackingAuditor() {
   const progress = Math.round((stageIdx / SCAN_STAGES.length) * 100);
 
   const submitLead = async () => {
+    if (trap.trim()) {
+      // Honeypot tripped: pretend success, record nothing.
+      setLeadState('sent');
+      return;
+    }
     const email = leadEmail.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || !result) {
       setLeadState('error');
@@ -426,6 +435,20 @@ export default function TrackingAuditor() {
                     The complete findings, prioritized fixes, and what each one costs you in
                     lost signal — plus a human read of your stack.
                   </p>
+                  {/* Honeypot — off-screen, aria-hidden, never stored. */}
+                  <div aria-hidden="true" className="absolute -left-[9999px] top-0 h-px w-px overflow-hidden">
+                    <label>
+                      Leave this field empty
+                      <input
+                        type="text"
+                        name="website"
+                        tabIndex={-1}
+                        autoComplete="off"
+                        value={trap}
+                        onChange={(e) => setTrap(e.target.value)}
+                      />
+                    </label>
+                  </div>
                   <div className="mt-4 flex flex-col gap-3 sm:flex-row">
                     <input
                       type="email"
@@ -457,7 +480,9 @@ export default function TrackingAuditor() {
                       Enter a valid email address to receive the report.
                     </p>
                   )}
-                  <p className="telemetry mt-3">No spam, no list — one report, one reply.</p>
+                  <p className="telemetry mt-3">
+                    We'll email your report — and nothing else unless you ask. Reply 'stop' to any email and we stop.
+                  </p>
                 </>
               )}
             </div>

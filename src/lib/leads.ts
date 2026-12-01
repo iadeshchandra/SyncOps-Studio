@@ -13,6 +13,20 @@ export interface QuoteFacts {
   whatsapp?: string;
 }
 
+/** The lead's lifecycle stage (Phase 1, owner-set from the console
+ *  only — the public create is shape-locked without it, so a lead is
+ *  always born stageless, which every reader treats as 'new'). The
+ *  brief respects it: 'won' / 'lost' close the lead (no further
+ *  follow-ups or nudges) and 'do-not-contact' makes it invisible to
+ *  every brief branch. */
+export type LeadStage =
+  | 'new'
+  | 'contacted'
+  | 'conversation'
+  | 'won'
+  | 'lost'
+  | 'do-not-contact';
+
 export interface Lead {
   id: string;
   email: string;
@@ -21,6 +35,8 @@ export interface Lead {
   grade: string;
   createdAt: number;
   read?: boolean;
+  /** Owner-set lifecycle stage; absent = 'new'. See LeadStage. */
+  stage?: LeadStage;
   /** Which magnet captured this lead: 'auditor' | 'tracking-checker' |
    *  'quote'. Absent on leads captured before source tracking (2026-11-30). */
   source?: string;
@@ -110,6 +126,22 @@ export async function markLeadRead(leadId: string): Promise<void> {
     );
   }
   await logAudit('leads.markRead', leadId);
+}
+
+/** Set a lead's lifecycle stage (owner-only in live mode, rules-enforced
+ *  via the owner update grant — no create-time field, no rules change). */
+export async function setLeadStage(leadId: string, stage: LeadStage): Promise<void> {
+  const liveDb = await getDb();
+  if (!isDemoMode && liveDb) {
+    const { doc, updateDoc } = await firestoreSdk();
+    await updateDoc(doc(liveDb, 'leads', leadId), { stage });
+  } else {
+    writeJSON(
+      LOCAL_KEY,
+      readJSON<Lead[]>(LOCAL_KEY, []).map((l) => (l.id === leadId ? { ...l, stage } : l)),
+    );
+  }
+  await logAudit('leads.stage', `${leadId} → ${stage}`);
 }
 
 export async function setLeadReportSent(leadId: string, sent: boolean): Promise<void> {

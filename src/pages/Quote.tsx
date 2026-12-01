@@ -7,6 +7,7 @@ import { useConfigPageMeta } from '../lib/meta';
 import { usePublicServiceLines, useSiteConfig } from '../lib/siteConfig';
 import { saveLead, type QuoteFacts } from '../lib/leads';
 import { pingQuoteAlert } from '../lib/leadAlert';
+import { postQuoteLeadToBrevo } from '../lib/brevo';
 import { trackEvent } from '../lib/measurement';
 
 /**
@@ -18,8 +19,12 @@ import { trackEvent } from '../lib/measurement';
  * Handling: the request saves into the same leads system as every other
  * capture (source 'quote'), fires the owner's phone buzz, and the
  * Proactive Brief drafts the reply from the published price book only.
- * It deliberately does NOT post to Brevo — the Brevo automation's copy
- * promises a tracking report, which is not what this visitor asked for.
+ * It deliberately does NOT post to the main Brevo list — that list's
+ * automation promises a tracking report, which is not what this
+ * visitor asked for. Instead it mirrors to a SEPARATE Brevo list with
+ * no automation attached (postQuoteLeadToBrevo), storage only, and
+ * only when the owner has configured that endpoint — otherwise the
+ * lead stays in Firestore alone, silently.
  */
 
 const PLATFORMS = ['Meta', 'Google', 'TikTok', 'Pinterest', 'Snapchat', 'X', 'Other'] as const;
@@ -57,6 +62,10 @@ export default function Quote() {
   const [problem, setProblem] = useState('');
   const [email, setEmail] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
+  // Honeypot: a field no human ever sees or fills. A value here means
+  // a bot — the submit then shows the normal success state and saves
+  // nothing (bots should not learn they were caught). Never stored.
+  const [trap, setTrap] = useState('');
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
   const [emailError, setEmailError] = useState(false);
 
@@ -67,6 +76,11 @@ export default function Quote() {
   };
 
   const submit = async () => {
+    if (trap.trim()) {
+      // Honeypot tripped: pretend success, record nothing.
+      setState('sent');
+      return;
+    }
     const em = email.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em) || !line) {
       setEmailError(true);
@@ -96,6 +110,9 @@ export default function Quote() {
     if (saved) {
       trackEvent('quote_requested', { source: 'quote', service_line: line.id, ad_spend_band: adSpendBand });
       pingQuoteAlert(line.name, adSpendBand);
+      // Mirror to the separate no-automation Brevo quote list (silent
+      // when the owner has not configured that endpoint).
+      postQuoteLeadToBrevo({ email: em, domain: line.name });
     }
     setState(saved ? 'sent' : 'error');
   };
@@ -144,6 +161,20 @@ export default function Quote() {
               void submit();
             }}
           >
+            {/* Honeypot — off-screen, aria-hidden, never stored. */}
+            <div aria-hidden="true" className="absolute -left-[9999px] top-0 h-px w-px overflow-hidden">
+              <label>
+                Leave this field empty
+                <input
+                  type="text"
+                  name="website"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={trap}
+                  onChange={(e) => setTrap(e.target.value)}
+                />
+              </label>
+            </div>
             <div className="grid gap-6 sm:grid-cols-2">
               <div>
                 <label htmlFor="quote-service" className={LABEL_CLS}>
@@ -308,6 +339,10 @@ export default function Quote() {
                 One business day. No newsletter, no obligation, no follow-up calls.
               </p>
             </div>
+            <p className="mt-4 text-xs leading-relaxed text-slate-500">
+              We'll email your fixed quote — and nothing else unless you ask. Reply
+              'stop' to any email and we stop.
+            </p>
           </form>
         )}
       </main>

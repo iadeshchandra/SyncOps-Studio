@@ -5,7 +5,7 @@ import { logAudit } from '../../lib/admin';
 import { cx } from '../../lib/format';
 import { saveSiteConfig, useSiteConfig } from '../../lib/siteConfig';
 import { LEAD_ALERT_EVENT, pingLeadAlert } from '../../lib/leadAlert';
-import { getBrevoFormUrl } from '../../lib/siteConfig';
+import { getBrevoFormUrl, getBrevoQuoteFormUrl } from '../../lib/siteConfig';
 
 export interface KeyEntry {
   id: string;
@@ -275,6 +275,82 @@ function BrevoCard() {
   );
 }
 
+function BrevoQuoteCard() {
+  const { config } = useSiteConfig();
+  const savedUrl = (config.brevoQuoteFormUrl ?? '').trim();
+  const [draft, setDraft] = useState('');
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const save = async (value: string) => {
+    setBusy(true);
+    try {
+      await saveSiteConfig({ brevoQuoteFormUrl: value });
+      setDraft('');
+      setNote(
+        value
+          ? 'Saved. From the next quote request on, the requester is also stored on the quote list in Brevo — no email is sent to them by this.'
+          : 'Quote-list mirror is off — the endpoint was removed. Quote leads stay in the console only.',
+      );
+    } catch {
+      setNote('Could not save just now — check the connection and try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="glass rounded-lg p-5">
+      <div className="flex items-start gap-3">
+        <span className="icon-chip">
+          <Send className="h-4 w-4" />
+        </span>
+        <div>
+          <h3 className="h-display text-base">Quote requests — Brevo list (no auto-reply)</h3>
+          <p className="mt-1 text-sm text-slate-400">
+            Quote requesters are the studio's hottest leads, but they must never land on the
+            list above: its automation answers "your full report is being prepared", and a
+            quote requester asked for a price, not a report. So quote requests post to a{' '}
+            <strong className="text-slate-200">separate Brevo list with no automation attached</strong> —
+            storage only, so the leads exist in Brevo too; their reply still comes from the
+            brief, by your tap. To set it up in Brevo: create a new list (e.g. "Quote
+            Requests"), build a subscription form on it with EMAIL, SOURCE and DOMAIN fields,
+            attach <strong className="text-slate-200">no automation</strong>, and paste that
+            form's action URL here. Until an endpoint is saved here, quote leads stay in this
+            console only — silently, by design.
+          </p>
+        </div>
+      </div>
+      <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+        <label className="block">
+          <span className="telemetry">BREVO QUOTE FORM ENDPOINT URL</span>
+          <input
+            className="field mt-1.5"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder={savedUrl ? 'Endpoint saved — paste a new one to rotate' : 'https://….sibforms.com/serve/…'}
+          />
+        </label>
+        <div className="flex flex-wrap gap-2">
+          <button className="btn-primary" disabled={busy || !draft.trim()} onClick={() => void save(draft.trim())}>
+            {busy ? 'Saving…' : 'Save endpoint'}
+          </button>
+          {savedUrl && (
+            <button className="btn-ghost" disabled={busy} onClick={() => void save('')}>
+              Remove
+            </button>
+          )}
+        </div>
+      </div>
+      <p className="mt-3 text-xs text-slate-400">
+        Status: {savedUrl ? 'an endpoint is saved — quote leads are mirrored to the quote list.' : 'no endpoint saved — quote leads stay console-only.'}
+        {savedUrl ? <> Active endpoint: <span className="font-mono text-cyan-300">{getBrevoQuoteFormUrl().slice(0, 72)}…</span></> : null}
+      </p>
+      {note && <p className="mt-2 text-sm text-emerald-300">{note}</p>}
+    </section>
+  );
+}
+
 export default function ApiKeysTab() {
   const [keys, setKeys] = useState<KeyEntry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -474,6 +550,8 @@ export default function ApiKeysTab() {
       <LeadAlertCard />
 
       <BrevoCard />
+
+      <BrevoQuoteCard />
 
       {/* Key table */}
       <section className="glass overflow-hidden rounded-lg">

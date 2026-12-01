@@ -81,6 +81,13 @@ export interface SiteConfig {
    *  config so the owner rotates it from the API Keys desk (see
    *  src/lib/brevo.ts). */
   brevoFormUrl?: string;
+  /** Brevo public form endpoint for the SEPARATE quote-requests list
+   *  (Phase 1). That list carries NO automation — quote leads are
+   *  stored, never auto-emailed, because the main list's acknowledgment
+   *  promises a report, which is not what a quote requester asked for.
+   *  Same public-by-design slot pattern as brevoFormUrl; empty = quote
+   *  leads stay Firestore-only, silently. */
+  brevoQuoteFormUrl?: string;
 }
 
 export const DEFAULT_SITE_CONFIG: SiteConfig = {
@@ -295,6 +302,12 @@ export function getLeadAlertKey(): string {
 /** The saved Brevo form endpoint ('' when the auto-reply is off). */
 export function getBrevoFormUrl(): string {
   return state.config.brevoFormUrl ?? '';
+}
+
+/** The saved Brevo QUOTE-list form endpoint ('' when quote leads are
+ *  not mirrored to Brevo at all). */
+export function getBrevoQuoteFormUrl(): string {
+  return state.config.brevoQuoteFormUrl ?? '';
 }
 
 /** Shared reactive config for every component. Safe to call anywhere — no provider needed. */

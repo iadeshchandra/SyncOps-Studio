@@ -10,6 +10,12 @@ import {
   type PaymentMethodConfig,
   type PaymentMethodHistoryEntry,
 } from '../../lib/payments';
+import {
+  loadFollowUpTiming,
+  saveFollowUpTiming,
+  FOLLOW_UP_TIMING_LIMITS,
+  type FollowUpTiming,
+} from '../../lib/followUpTiming';
 import { imageFileToDataUrl } from '../../lib/files';
 import { OWNER_EMAILS, logAudit } from '../../lib/admin';
 import { cx } from '../../lib/format';
@@ -82,6 +88,10 @@ function Toggle({
   );
 }
 
+function dayWord(n: number): string {
+  return `${n} day${n === 1 ? '' : 's'}`;
+}
+
 export default function SettingsTab() {
   const { config, loading: configLoading } = useSiteConfig();
 
@@ -95,6 +105,65 @@ export default function SettingsTab() {
   const [ownersLoading, setOwnersLoading] = useState(true);
   const [newOwner, setNewOwner] = useState('');
   const [ownerError, setOwnerError] = useState<string | null>(null);
+
+  const [timingInputs, setTimingInputs] = useState({ firstTouch: '1', nudgeA: '3', nudgeB: '5' });
+  const [timingEffective, setTimingEffective] = useState<FollowUpTiming | null>(null);
+  const [timingSaving, setTimingSaving] = useState(false);
+  const [timingNotice, setTimingNotice] = useState<string | null>(null);
+  const [timingError, setTimingError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    loadFollowUpTiming()
+      .then((t) => {
+        if (cancelled) return;
+        setTimingEffective(t);
+        setTimingInputs({
+          firstTouch: String(t.firstTouchDays),
+          nudgeA: String(t.nudgeADays),
+          nudgeB: String(t.nudgeBDays),
+        });
+      })
+      .catch(() => {
+        /* the shipped defaults stay in the form */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handleSaveTiming = async () => {
+    const parsed = {
+      firstTouchDays: Number(timingInputs.firstTouch),
+      nudgeADays: Number(timingInputs.nudgeA),
+      nudgeBDays: Number(timingInputs.nudgeB),
+    };
+    const inRange = (v: number, min: number, max: number) =>
+      Number.isInteger(v) && v >= min && v <= max;
+    if (
+      !inRange(parsed.firstTouchDays, FOLLOW_UP_TIMING_LIMITS.firstTouchDays.min, FOLLOW_UP_TIMING_LIMITS.firstTouchDays.max) ||
+      !inRange(parsed.nudgeADays, FOLLOW_UP_TIMING_LIMITS.nudgeADays.min, FOLLOW_UP_TIMING_LIMITS.nudgeADays.max) ||
+      !inRange(parsed.nudgeBDays, FOLLOW_UP_TIMING_LIMITS.nudgeBDays.min, FOLLOW_UP_TIMING_LIMITS.nudgeBDays.max)
+    ) {
+      setTimingNotice(null);
+      setTimingError(
+        `Whole days only: first follow-up wait ${FOLLOW_UP_TIMING_LIMITS.firstTouchDays.min}–${FOLLOW_UP_TIMING_LIMITS.firstTouchDays.max}, each nudge wait ${FOLLOW_UP_TIMING_LIMITS.nudgeADays.min}–${FOLLOW_UP_TIMING_LIMITS.nudgeADays.max}.`,
+      );
+      return;
+    }
+    setTimingSaving(true);
+    setTimingError(null);
+    setTimingNotice(null);
+    try {
+      await saveFollowUpTiming(parsed);
+      setTimingEffective(parsed);
+      setTimingNotice('Saved — the brief uses these waits from its next run. No deploy needed.');
+    } catch {
+      setTimingError('Could not save. Please try again.');
+    } finally {
+      setTimingSaving(false);
+    }
+  };
 
   const [payMethods, setPayMethods] = useState<PaymentMethodConfig[]>([]);
   const [paySaving, setPaySaving] = useState(false);
@@ -415,6 +484,86 @@ export default function SettingsTab() {
             hint="Architecture order flow across the site."
           />
         </div>
+      </section>
+
+      {/* Follow-up timing — the brief's lead delays, owner-controlled */}
+      <section className="glass rounded-lg p-5 sm:p-6">
+        <h3 className="h-display text-base">Follow-up timing</h3>
+        <p className="mt-1 text-sm text-slate-400">
+          How long the Studio Assistant's brief waits before it drafts each step of the
+          lead follow-up sequence. Saved with the brief's own state; a change takes
+          effect on the next brief run — no deploy, nothing to restart.
+        </p>
+        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          <label className="block">
+            <span className="label-dark">First follow-up wait (days)</span>
+            <input
+              type="number"
+              min={FOLLOW_UP_TIMING_LIMITS.firstTouchDays.min}
+              max={FOLLOW_UP_TIMING_LIMITS.firstTouchDays.max}
+              step={1}
+              className="input-dark"
+              value={timingInputs.firstTouch}
+              onChange={(e) => setTimingInputs((s) => ({ ...s, firstTouch: e.target.value }))}
+            />
+            <span className="mt-1 block text-xs text-slate-500">
+              An unanswered lead waits this long before the brief drafts the first
+              follow-up. 0 means the same day.
+            </span>
+          </label>
+          <label className="block">
+            <span className="label-dark">Report nudge wait (days)</span>
+            <input
+              type="number"
+              min={FOLLOW_UP_TIMING_LIMITS.nudgeADays.min}
+              max={FOLLOW_UP_TIMING_LIMITS.nudgeADays.max}
+              step={1}
+              className="input-dark"
+              value={timingInputs.nudgeA}
+              onChange={(e) => setTimingInputs((s) => ({ ...s, nudgeA: e.target.value }))}
+            />
+            <span className="mt-1 block text-xs text-slate-500">
+              After the hand report goes out, this many quiet days before the brief
+              drafts the check-in nudge.
+            </span>
+          </label>
+          <label className="block">
+            <span className="label-dark">Final nudge wait (days)</span>
+            <input
+              type="number"
+              min={FOLLOW_UP_TIMING_LIMITS.nudgeBDays.min}
+              max={FOLLOW_UP_TIMING_LIMITS.nudgeBDays.max}
+              step={1}
+              className="input-dark"
+              value={timingInputs.nudgeB}
+              onChange={(e) => setTimingInputs((s) => ({ ...s, nudgeB: e.target.value }))}
+            />
+            <span className="mt-1 block text-xs text-slate-500">
+              After the first follow-up, this many quiet days before the brief drafts
+              the final, loop-closing nudge.
+            </span>
+          </label>
+        </div>
+        <p className="mt-3 text-xs text-slate-500">
+          Quote requests are always answered straight away — the visitor asked for a
+          reply, so no wait applies to them. That rule is fixed; it is not one of
+          these timings.
+        </p>
+        {timingEffective && (
+          <p className="telemetry mt-3">
+            In effect now: first follow-up{' '}
+            {timingEffective.firstTouchDays === 0
+              ? 'the same day'
+              : `after ${dayWord(timingEffective.firstTouchDays)}`}{' '}
+            · report nudge after {dayWord(timingEffective.nudgeADays)} · final nudge
+            after {dayWord(timingEffective.nudgeBDays)}
+          </p>
+        )}
+        {timingError && <p className="mt-2 text-sm text-rose-400">{timingError}</p>}
+        {timingNotice && <p className="mt-2 text-sm text-emerald-300">{timingNotice}</p>}
+        <button className="btn-primary mt-4" disabled={timingSaving} onClick={() => void handleSaveTiming()}>
+          {timingSaving && <Loader2 className="h-4 w-4 animate-spin" />} Save follow-up timing
+        </button>
       </section>
 
       {/* Payment receiving details — geo method system (Sanatani pattern) */}
