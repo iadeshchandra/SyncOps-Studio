@@ -20,6 +20,107 @@ export type { Article } from '../data/articles';
 const COLLECTION = 'platformConfig/articles/items';
 const LOCAL_KEY = 'syncops_articles';
 
+/* ------------------------------------------------------------------ */
+/* Blog system v2 helpers                                              */
+/* ------------------------------------------------------------------ */
+
+/** YouTube video IDs are exactly 11 chars of [A-Za-z0-9_-]. */
+export const YOUTUBE_ID_PATTERN = /^[A-Za-z0-9_-]{11}$/;
+
+export function isValidYoutubeId(id: string | undefined | null): id is string {
+  return typeof id === 'string' && YOUTUBE_ID_PATTERN.test(id);
+}
+
+/**
+ * Extract a YouTube video ID from anything an owner might paste: a bare
+ * ID, a watch URL, a youtu.be short link, a /shorts/ or /embed/ URL.
+ * Returns null when nothing valid can be found.
+ */
+export function extractYoutubeId(input: string): string | null {
+  const raw = (input ?? '').trim();
+  if (!raw) return null;
+  if (YOUTUBE_ID_PATTERN.test(raw)) return raw;
+  const patterns = [
+    /[?&]v=([A-Za-z0-9_-]{11})(?:[&#]|$)/, // youtube.com/watch?v=…
+    /youtu\.be\/([A-Za-z0-9_-]{11})(?:[?&#]|$)/, // youtu.be/…
+    /\/(?:shorts|embed|live)\/([A-Za-z0-9_-]{11})(?:[?&#]|$)/, // /shorts/… /embed/…
+  ];
+  for (const re of patterns) {
+    const m = raw.match(re);
+    if (m) return m[1];
+  }
+  return null;
+}
+
+/** Word count of a body text (block directives count as their words too). */
+export function countWords(text: string): number {
+  return (text ?? '').split(/\s+/).filter(Boolean).length;
+}
+
+/** Reading time in whole minutes, minimum 1 — ~200 words per minute. */
+export function readingTimeMinutes(body: string): number {
+  return Math.max(1, Math.round(countWords(body) / 200));
+}
+
+function todayIso(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function asString(v: unknown): string | undefined {
+  return typeof v === 'string' && v.trim() ? v : undefined;
+}
+
+/**
+ * Normalise a raw stored doc into a safe Article: core fields get sane
+ * defaults when missing or mistyped, and the optional v2 fields pass
+ * through only when they hold usable values. Docs written before the
+ * v2 fields existed load cleanly and render exactly as before.
+ */
+export function normalizeArticle(raw: Partial<Article> & { id: string }): Article {
+  const a: Article = {
+    id: String(raw.id ?? ''),
+    title: typeof raw.title === 'string' ? raw.title : '',
+    excerpt: typeof raw.excerpt === 'string' ? raw.excerpt : '',
+    body: typeof raw.body === 'string' ? raw.body : '',
+    tags: Array.isArray(raw.tags)
+      ? raw.tags.filter((t): t is string => typeof t === 'string')
+      : [],
+    published: raw.published === true,
+    publishedAt:
+      typeof raw.publishedAt === 'string' && raw.publishedAt ? raw.publishedAt : todayIso(),
+    order: typeof raw.order === 'number' && Number.isFinite(raw.order) ? raw.order : 0,
+  };
+  const cover = asString(raw.coverDataUrl);
+  if (cover) a.coverDataUrl = cover;
+  for (const key of ['client', 'problem', 'fix', 'result'] as const) {
+    const v = asString(raw[key]);
+    if (v) a[key] = v;
+  }
+  const seoTitle = asString(raw.seoTitle);
+  if (seoTitle) a.seoTitle = seoTitle;
+  const metaDescription = asString(raw.metaDescription);
+  if (metaDescription) a.metaDescription = metaDescription;
+  const focusKeyword = asString(raw.focusKeyword);
+  if (focusKeyword) a.focusKeyword = focusKeyword;
+  const relatedKeyphrases = asString(raw.relatedKeyphrases);
+  if (relatedKeyphrases) a.relatedKeyphrases = relatedKeyphrases;
+  if (raw.cornerstone === true) a.cornerstone = true;
+  if (Array.isArray(raw.previousSlugs)) {
+    const slugs = raw.previousSlugs.filter(
+      (s): s is string => typeof s === 'string' && s.trim().length > 0,
+    );
+    if (slugs.length) a.previousSlugs = slugs;
+  }
+  const category = asString(raw.category);
+  if (category) a.category = category;
+  if (isValidYoutubeId(raw.videoYoutubeId)) a.videoYoutubeId = raw.videoYoutubeId;
+  const videoTitle = asString(raw.videoTitle);
+  if (videoTitle) a.videoTitle = videoTitle;
+  const updatedAt = asString(raw.updatedAt);
+  if (updatedAt) a.updatedAt = updatedAt;
+  return a;
+}
+
 interface LocalMirror {
   overrides: Record<string, Article>;
   deleted: string[];
@@ -88,9 +189,10 @@ function mergeAll(firestoreDocs: Article[]): Article[] {
   const byId = new Map<string, Article>();
   for (const a of DEFAULT_ARTICLES) byId.set(a.id, a);
   for (const id of Object.keys(local.overrides)) {
-    if (local.overrides[id]) byId.set(id, local.overrides[id]);
+    const o = local.overrides[id];
+    if (o) byId.set(id, normalizeArticle({ ...o, id }));
   }
-  for (const a of firestoreDocs) byId.set(a.id, a);
+  for (const a of firestoreDocs) byId.set(a.id, normalizeArticle(a));
   // Tombstones apply only in demo mode: in live mode Firestore is the
   // truth, and one browser's stale local deleted-list must never hide a
   // live item that another session restored (nit 3).
@@ -130,18 +232,23 @@ export async function loadArticles(): Promise<Article[]> {
 
 /** Persist an article (create or update). Owner-gated by Firestore rules. */
 export async function saveArticle(a: Article, actor?: string): Promise<void> {
+  // Every save stamps the last-edited date (blog system v2).
+  const stamped: Article = { ...a, updatedAt: todayIso() };
   const mirror = readLocal();
-  mirror.overrides[a.id] = a;
-  mirror.deleted = mirror.deleted.filter((id) => id !== a.id);
+  mirror.overrides[stamped.id] = stamped;
+  mirror.deleted = mirror.deleted.filter((id) => id !== stamped.id);
   writeLocal(mirror);
-  const next = sortArticles([...state.articles.filter((x) => x.id !== a.id), a]);
+  const next = sortArticles([...state.articles.filter((x) => x.id !== stamped.id), stamped]);
   setState({ articles: next, booted: true });
   const liveDb = await getDb();
   if (liveDb) {
     const { doc, setDoc } = await firestoreSdk();
-    await setDoc(doc(liveDb, COLLECTION, a.id), JSON.parse(JSON.stringify(a)) as Article);
+    await setDoc(
+      doc(liveDb, COLLECTION, stamped.id),
+      JSON.parse(JSON.stringify(stamped)) as Article,
+    );
   }
-  await logAudit('articles.save', a.id, actor);
+  await logAudit('articles.save', stamped.id, actor);
 }
 
 /** Delete an article by id. Owner-gated by Firestore rules. */
@@ -172,7 +279,8 @@ export async function getArticleDoc(id: string): Promise<Article | null> {
     try {
       const { doc, getDoc } = await firestoreSdk();
       const snap = await getDoc(doc(liveDb, COLLECTION, id));
-      if (snap.exists()) return { ...snap.data(), id: snap.id } as Article;
+      if (snap.exists())
+        return normalizeArticle({ ...(snap.data() as Partial<Article>), id: snap.id });
     } catch {
       /* fall through to merged state */
     }

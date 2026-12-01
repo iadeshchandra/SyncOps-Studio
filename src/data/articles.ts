@@ -8,9 +8,25 @@
  *
  * Copy rules: expert and honest. No invented client stats, no fake
  * results — only verifiable platform mechanics and public facts.
- * `body` is plain text; paragraphs are separated by blank lines, and a
- * short line in ALL CAPS renders as a section heading on the page.
+ * `body` is plain text (format v2 — see src/components/ArticleBody.tsx):
+ * paragraphs are separated by blank lines, a short line in ALL CAPS (or
+ * a line starting '## ') renders as a section heading, consecutive
+ * '- ' lines render as a bullet list, [label](/path) and
+ * [label](https://…) render as links, and the standalone block lines
+ * [video: YOUTUBE_ID], [cta: SERVICE_LINE_ID] and [tool: TOOL_SLUG]
+ * render as an embedded video, a service card and a tool card.
  */
+
+/** The blog's category shelf — one bucket per corner of the studio's world. */
+export const ARTICLE_CATEGORIES = [
+  'Tracking & CAPI',
+  'Analytics & Pixels',
+  'Platform Guides',
+  'AI-Built Apps',
+  'Case Notes',
+] as const;
+
+export type ArticleCategory = (typeof ARTICLE_CATEGORIES)[number];
 
 export interface Article {
   id: string; // slug, used in /notes/:id
@@ -28,6 +44,32 @@ export interface Article {
   problem?: string;
   fix?: string;
   result?: string;
+  /* ---- Blog system v2 (2026-12-01) — all optional; posts written
+   * before these fields existed load and render exactly as before. */
+  /** Search-result title override; falls back to `title` when absent. */
+  seoTitle?: string;
+  /** Search-result description override; falls back to `excerpt`. */
+  metaDescription?: string;
+  /** The one search phrase this post is written for (console guidance). */
+  focusKeyword?: string;
+  /** Supporting phrases (comma-separated in the editor, up to 3) that the
+   * SEO analysis checks for lightly — presence in the body is enough. */
+  relatedKeyphrases?: string;
+  /** Cornerstone post: a pillar others should link to. Ranks first in
+   * related notes and in the editor's internal-linking suggestions. */
+  cornerstone?: boolean;
+  /** Slugs this post used to live under, recorded when its slug changes
+   * on save — each one needs a hosting redirect (see the console's SEO
+   * panel, which prints the exact firebase.json line). */
+  previousSlugs?: string[];
+  /** Shelf category — one of ARTICLE_CATEGORIES when set. */
+  category?: string;
+  /** Hero / embedded video: a bare YouTube video ID (11 chars). */
+  videoYoutubeId?: string;
+  /** Caption shown with the hero video. */
+  videoTitle?: string;
+  /** Last-edited date (ISO yyyy-mm-dd), stamped on every console save. */
+  updatedAt?: string;
 }
 
 export const DEFAULT_ARTICLES: Article[] = [

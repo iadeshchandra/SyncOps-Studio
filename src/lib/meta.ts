@@ -58,6 +58,62 @@ export function setPageMeta(title: string, description: string): void {
   );
 }
 
+/* ---------------- Article / page-level SEO helpers ----------------- */
+
+/** Point the canonical link at an explicit URL (not the current route). */
+export function setCanonical(url: string): void {
+  let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+  if (!canonical) {
+    canonical = document.createElement('link');
+    canonical.setAttribute('rel', 'canonical');
+    document.head.appendChild(canonical);
+  }
+  canonical.setAttribute('href', url);
+}
+
+/** Override the og:type set by setPageMeta (e.g. 'article' for notes). */
+export function setOgType(type: string): void {
+  upsertMeta('meta[property="og:type"]', { property: 'og:type' }, type);
+}
+
+/**
+ * Set (or, with null, remove) the social share image — og:image and
+ * twitter:image together. Callers are responsible for only passing
+ * reasonably sized images.
+ */
+export function setMetaImage(url: string | null): void {
+  const selectors: [string, Record<string, string>][] = [
+    ['meta[property="og:image"]', { property: 'og:image' }],
+    ['meta[name="twitter:image"]', { name: 'twitter:image' }],
+  ];
+  for (const [selector, attrs] of selectors) {
+    if (url) {
+      upsertMeta(selector, attrs, url);
+    } else {
+      document.head.querySelector(selector)?.remove();
+    }
+  }
+}
+
+/**
+ * Inject (or replace) a JSON-LD script by id. The payload is written
+ * via textContent only — never innerHTML. Returns a cleanup that
+ * removes the script.
+ */
+export function injectJsonLd(id: string, data: unknown): () => void {
+  let el = document.head.querySelector<HTMLScriptElement>(`script#${CSS.escape(id)}`);
+  if (!el) {
+    el = document.createElement('script');
+    el.type = 'application/ld+json';
+    el.id = id;
+    document.head.appendChild(el);
+  }
+  el.textContent = JSON.stringify(data);
+  return () => {
+    el.remove();
+  };
+}
+
 /**
  * Injects a JSON-LD structured-data block (by id) for the lifetime of
  * the component — used for FAQPage schema so search engines can show

@@ -1,13 +1,15 @@
-import { } from 'react';
+import { useMemo, useState } from 'react';
 import { useConfigPageMeta } from '../lib/meta';
 import { Link } from 'react-router-dom';
-import { ArrowRight, NotebookPen } from 'lucide-react';
+import { ArrowRight, NotebookPen, Search } from 'lucide-react';
 import Header from '../components/Header';
 import ArticleCover from '../components/ArticleCover';
 import Footer from '../components/Footer';
+import { cx } from '../lib/format';
 import { formatArticleDate, useArticles, type Article } from '../lib/articles';
+import { ARTICLE_CATEGORIES } from '../data/articles';
 
-function ArticleCard({ article }: { article: Article }) {
+export function ArticleCard({ article }: { article: Article }) {
   return (
     <article className="glass card-hover relative flex flex-col overflow-hidden rounded-lg p-6 sm:p-8">
       <div
@@ -64,8 +66,28 @@ function SkeletonGrid() {
 
 export default function Notes() {
   const { articles, loading } = useArticles();
+  const [category, setCategory] = useState<string>('All');
+  const [query, setQuery] = useState('');
 
   useConfigPageMeta('notes');
+
+  /** Category chips only for shelves that actually hold a note. */
+  const presentCategories = useMemo(
+    () => ARTICLE_CATEGORIES.filter((c) => articles.some((a) => a.category === c)),
+    [articles],
+  );
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return articles.filter((a) => {
+      if (category !== 'All' && a.category !== category) return false;
+      if (!q) return true;
+      const haystack = [a.title, a.excerpt, a.category ?? '', ...a.tags]
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [articles, category, query]);
 
   return (
     <div className="min-h-screen bg-slate-950">
@@ -93,6 +115,38 @@ export default function Notes() {
             </span>
           </div>
 
+          {!loading && articles.length > 0 && (
+            <div className="mt-10 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+              <div className="flex flex-wrap gap-2">
+                {['All', ...presentCategories].map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => setCategory(c)}
+                    className={cx(
+                      'rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors',
+                      category === c
+                        ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-200'
+                        : 'border-slate-700/80 bg-slate-900/60 text-slate-400 hover:border-slate-600 hover:text-slate-200',
+                    )}
+                  >
+                    {c}
+                  </button>
+                ))}
+              </div>
+              <label className="relative block w-full max-w-xs">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search notes…"
+                  className="w-full rounded-full border border-slate-700/80 bg-slate-900/60 py-2 pl-9 pr-4 text-sm text-slate-200 placeholder:text-slate-500 focus:border-emerald-500/50 focus:outline-none"
+                />
+              </label>
+            </div>
+          )}
+
           {loading ? (
             <SkeletonGrid />
           ) : articles.length === 0 ? (
@@ -102,9 +156,27 @@ export default function Notes() {
                 The first field note is being written. Check back soon.
               </p>
             </div>
+          ) : filtered.length === 0 ? (
+            <div className="glass mt-10 rounded-lg px-6 py-16 text-center">
+              <p className="h-display text-base text-slate-300">No notes match</p>
+              <p className="mx-auto mt-2 max-w-sm text-sm text-slate-400">
+                Nothing on this shelf matches that search yet — try a different
+                word, or browse the full list.
+              </p>
+              <button
+                type="button"
+                className="btn-ghost mt-6"
+                onClick={() => {
+                  setCategory('All');
+                  setQuery('');
+                }}
+              >
+                Clear filters
+              </button>
+            </div>
           ) : (
             <div className="mt-10 grid gap-6 md:grid-cols-2">
-              {articles.map((a) => (
+              {filtered.map((a) => (
                 <ArticleCard key={a.id} article={a} />
               ))}
             </div>

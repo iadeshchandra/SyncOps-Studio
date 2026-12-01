@@ -1,48 +1,36 @@
 import { useEffect, useMemo, useState } from 'react';
-import { setPageMeta } from '../lib/meta';
+import {
+  injectJsonLd,
+  setCanonical,
+  setMetaImage,
+  setOgType,
+  setPageMeta,
+} from '../lib/meta';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, FileQuestion, Rocket } from 'lucide-react';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
+import ArticleBody, { extractHeadings, YouTubeEmbed } from '../components/ArticleBody';
+import { ArticleCard } from './Notes';
 import { useHireModal } from '../components/HireModal';
-import { formatArticleDate, getArticleDoc, type Article } from '../lib/articles';
+import {
+  formatArticleDate,
+  getArticleDoc,
+  readingTimeMinutes,
+  useArticles,
+  type Article,
+} from '../lib/articles';
 
-/** A short line written in ALL CAPS in the body renders as a section heading. */
-function isHeading(paragraph: string): boolean {
-  const t = paragraph.trim();
-  return t.length > 0 && t.length <= 90 && /[A-Z]/.test(t) && t === t.toUpperCase();
-}
-
-function BodyParagraphs({ body }: { body: string }) {
-  const paragraphs = useMemo(
-    () =>
-      body
-        .split(/\n\s*\n/)
-        .map((p) => p.trim())
-        .filter(Boolean),
-    [body],
-  );
-  return (
-    <div>
-      {paragraphs.map((p, i) =>
-        isHeading(p) ? (
-          <h2 key={i} className="h-display mt-10 text-xl first:mt-0 sm:text-2xl">
-            {p.charAt(0) + p.slice(1).toLowerCase()}
-          </h2>
-        ) : (
-          <p key={i} className="mt-5 leading-[1.85] text-slate-300 first:mt-0">
-            {p}
-          </p>
-        ),
-      )}
-    </div>
-  );
-}
+const SITE_ORIGIN = 'https://syncopsstudio.web.app';
+/** og:image is only worth setting when the cover data URL is small
+ * enough for social scrapers to bother with (~200KB of data URL). */
+const OG_IMAGE_MAX_LENGTH = 200_000;
 
 export default function NoteDetail() {
   const { slug } = useParams<{ slug: string }>();
   const { openHireModal } = useHireModal();
   const [article, setArticle] = useState<Article | null | undefined>(undefined);
+  const { articles: publishedNotes } = useArticles();
 
   useEffect(() => {
     let cancelled = false;
@@ -58,15 +46,69 @@ export default function NoteDetail() {
     };
   }, [slug]);
 
+  /* SEO: title/description from the post's SEO fields when present,
+   * canonical pinned to the public URL, Article JSON-LD injected for
+   * the lifetime of the page and cleaned up on the way out. */
   useEffect(() => {
-    if (article) {
-      setPageMeta(
-        `${article.title} — SyncOps Studio`,
-        article.excerpt?.trim() ||
-          'A SyncOps Studio field note from a real tracking engagement.',
-      );
-    }
+    if (!article) return;
+    const title =
+      article.seoTitle?.trim() || `${article.title} — SyncOps Studio`;
+    const description =
+      article.metaDescription?.trim() ||
+      article.excerpt?.trim() ||
+      'A SyncOps Studio field note from a real tracking engagement.';
+    setPageMeta(title, description);
+    const canonical = `${SITE_ORIGIN}/notes/${article.id}`;
+    setCanonical(canonical);
+    setOgType('article');
+    const ogImage =
+      article.coverDataUrl && article.coverDataUrl.length < OG_IMAGE_MAX_LENGTH
+        ? article.coverDataUrl
+        : null;
+    setMetaImage(ogImage);
+    const removeJsonLd = injectJsonLd('article-jsonld', {
+      '@context': 'https://schema.org',
+      '@type': 'Article',
+      headline: article.title,
+      description,
+      datePublished: article.publishedAt,
+      dateModified: article.updatedAt || article.publishedAt,
+      author: { '@type': 'Organization', name: 'SyncOps Studio' },
+      publisher: { '@type': 'Organization', name: 'SyncOps Studio' },
+      mainEntityOfPage: canonical,
+      ...(ogImage ? { image: ogImage } : {}),
+    });
+    return () => {
+      removeJsonLd();
+      setMetaImage(null);
+    };
   }, [article]);
+
+  const headings = useMemo(
+    () => (article ? extractHeadings(article.body) : []),
+    [article],
+  );
+
+  const related = useMemo(() => {
+    if (!article) return [];
+    return publishedNotes
+      .filter((a) => a.id !== article.id)
+      .map((a) => {
+        let score = 0;
+        if (article.category && a.category === article.category) score += 2;
+        score += a.tags.filter((t) => article.tags.includes(t)).length;
+        return { a, score };
+      })
+      .filter((x) => x.score > 0)
+      .sort(
+        (x, y) =>
+          Number(y.a.cornerstone === true) - Number(x.a.cornerstone === true) ||
+          y.score - x.score ||
+          x.a.order - y.a.order,
+      )
+      .slice(0, 3)
+      .map((x) => x.a);
+  }, [article, publishedNotes]);
 
   if (article === undefined) {
     return (
@@ -107,6 +149,9 @@ export default function NoteDetail() {
     );
   }
 
+  const showUpdated =
+    article.updatedAt && article.updatedAt !== article.publishedAt;
+
   return (
     <div className="min-h-screen bg-slate-950">
       <Header />
@@ -129,6 +174,19 @@ export default function NoteDetail() {
               <span className="telemetry text-emerald-400">
                 {formatArticleDate(article.publishedAt)}
               </span>
+              {showUpdated && (
+                <span className="telemetry text-slate-500">
+                  Updated {formatArticleDate(article.updatedAt!)}
+                </span>
+              )}
+              <span className="telemetry text-slate-500">
+                {readingTimeMinutes(article.body)} min read
+              </span>
+              {article.category && (
+                <span className="rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-emerald-300">
+                  {article.category}
+                </span>
+              )}
               {article.tags.map((t) => (
                 <span
                   key={t}
@@ -187,9 +245,36 @@ export default function NoteDetail() {
           </div>
         )}
 
+        {/* Hero video */}
+        {article.videoYoutubeId && (
+          <div className="mx-auto max-w-4xl px-4 pt-12 sm:px-6">
+            <YouTubeEmbed
+              youtubeId={article.videoYoutubeId}
+              title={article.videoTitle}
+            />
+          </div>
+        )}
+
         {/* Body */}
         <article className="mx-auto max-w-4xl px-4 py-14 sm:px-6">
-          <BodyParagraphs body={article.body} />
+          {headings.length >= 3 && (
+            <nav aria-label="On this page" className="glass mb-10 rounded-lg p-5 sm:p-6">
+              <p className="telemetry text-slate-400">ON THIS PAGE</p>
+              <ul className="mt-3 space-y-2">
+                {headings.map((h) => (
+                  <li key={h.id}>
+                    <a
+                      href={`#${h.id}`}
+                      className="text-sm text-slate-300 underline-offset-4 transition-colors hover:text-white hover:underline"
+                    >
+                      {h.text}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
+          <ArticleBody body={article.body} />
         </article>
 
         {/* CTA row */}
@@ -223,6 +308,27 @@ export default function NoteDetail() {
             </div>
           </section>
         </div>
+
+        {/* Related notes — no dead ends */}
+        {related.length > 0 && (
+          <div className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
+            <div className="flex items-end justify-between gap-4">
+              <h2 className="h-display text-2xl">Keep reading</h2>
+              <Link
+                to="/notes"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-300 transition-colors hover:text-white"
+              >
+                All field notes
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+            <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {related.map((a) => (
+                <ArticleCard key={a.id} article={a} />
+              ))}
+            </div>
+          </div>
+        )}
       </main>
       <Footer />
     </div>

@@ -305,32 +305,31 @@ function listCandidateModels(key: string): Promise<string[]> {
   return candidatesCache;
 }
 
-/** Ask Gemini with the fresh snapshot attached to the owner's question. */
-export async function askAssistant(
+interface GeminiContent {
+  role: string;
+  parts: { text: string }[];
+}
+
+/**
+ * The one Gemini generation path — shared by the advisor (askAssistant)
+ * and the drafting tools (draftWithGemini). Same key handling, same
+ * model fall-through, same error law: every failure tries the next
+ * candidate, and a total failure surfaces Google's own words.
+ */
+async function generateContent(
   key: string,
-  history: ChatTurn[],
-  snapshot: AssistantSnapshot,
-  question: string,
+  systemInstruction: string,
+  contents: GeminiContent[],
+  generationConfig: { temperature: number; maxOutputTokens: number },
 ): Promise<string> {
-  const contents = [
-    ...history.slice(-6).map((t) => ({ role: t.role, parts: [{ text: t.text }] })),
-    {
-      role: 'user',
-      parts: [
-        {
-          text: `CONSOLE DATA (live snapshot, ${new Date(snapshot.takenAt).toLocaleString('en-GB')}):\n${snapshot.text}\n\nQUESTION: ${question}`,
-        },
-      ],
-    },
-  ];
   const candidates = await listCandidateModels(key);
   const ordered = winnerModel
     ? [winnerModel, ...candidates.filter((c) => c !== winnerModel)]
     : candidates;
   const requestBody = JSON.stringify({
-    systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+    systemInstruction: { parts: [{ text: systemInstruction }] },
     contents,
-    generationConfig: { temperature: 0.2, maxOutputTokens: 1200 },
+    generationConfig,
   });
   let res: Response | null = null;
   let lastDetail = '';
@@ -387,4 +386,45 @@ export async function askAssistant(
     throw new AssistantError('Gemini returned an empty answer. Try asking again.');
   }
   return text;
+}
+
+/** Ask Gemini with the fresh snapshot attached to the owner's question. */
+export async function askAssistant(
+  key: string,
+  history: ChatTurn[],
+  snapshot: AssistantSnapshot,
+  question: string,
+): Promise<string> {
+  const contents = [
+    ...history.slice(-6).map((t) => ({ role: t.role, parts: [{ text: t.text }] })),
+    {
+      role: 'user',
+      parts: [
+        {
+          text: `CONSOLE DATA (live snapshot, ${new Date(snapshot.takenAt).toLocaleString('en-GB')}):\n${snapshot.text}\n\nQUESTION: ${question}`,
+        },
+      ],
+    },
+  ];
+  return generateContent(key, SYSTEM_PROMPT, contents, {
+    temperature: 0.2,
+    maxOutputTokens: 1200,
+  });
+}
+
+const DRAFT_SYSTEM_PROMPT = `You draft short SEO and editorial text for SyncOps Studio, a done-for-you server-side tracking and measurement SERVICE studio — it sells expert services, never hosting, servers or infrastructure. Rules: plain English; honest — never invent client results, statistics, prices or capabilities; return ONLY the requested text in the exact format asked for, with no preamble, no explanation and no markdown code fences.`;
+
+/**
+ * One drafting completion for the blog editor's AI assist (SEO titles,
+ * meta descriptions, keyphrases, excerpts). Same Gemini path as the
+ * advisor; the caller shows the result as a suggestion the owner
+ * clicks to apply — this helper never writes anything anywhere.
+ */
+export async function draftWithGemini(key: string, prompt: string): Promise<string> {
+  return generateContent(
+    key,
+    DRAFT_SYSTEM_PROMPT,
+    [{ role: 'user', parts: [{ text: prompt }] }],
+    { temperature: 0.5, maxOutputTokens: 700 },
+  );
 }

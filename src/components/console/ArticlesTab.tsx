@@ -1,21 +1,53 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import {
   CheckCircle2,
+  ChevronDown,
+  Copy,
   ExternalLink,
   Eye,
   EyeOff,
+  Heading2,
+  Link2,
+  List,
   Loader2,
   Plus,
+  Search,
+  Sparkles,
+  Star,
   Trash2,
+  Wrench,
+  Youtube,
 } from 'lucide-react';
 import { cx } from '../../lib/format';
 import {
+  countWords,
   deleteArticle,
+  extractYoutubeId,
+  isValidYoutubeId,
   loadAllArticles,
+  readingTimeMinutes,
   saveArticle,
   type Article,
 } from '../../lib/articles';
+import { ARTICLE_CATEGORIES } from '../../data/articles';
+import { SERVICE_LINES } from '../../data/services';
+import { TOOLS } from '../../data/tools';
 import { imageFileToDataUrl } from '../../lib/files';
+import {
+  analysePost,
+  hasInternalLink,
+  inboundLinkCounts,
+  isStale,
+  type SeoAnalysis,
+} from '../../lib/seoAnalysis';
+import { draftWithGemini, loadGeminiKey } from '../../lib/assistant';
+import ArticleBody, { YouTubeEmbed } from '../ArticleBody';
 
 /* ------------------------------------------------------------------ */
 /* Article types come from the studio-wide model in src/lib/articles.ts */
@@ -32,6 +64,20 @@ function slugify(name: string): string {
 
 function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
+}
+
+interface SeoFlag {
+  key: string;
+  label: string;
+}
+
+/** At-a-glance SEO gaps for the posts list (amber dots). */
+function seoFlags(a: Article): SeoFlag[] {
+  const flags: SeoFlag[] = [];
+  if (!a.metaDescription?.trim()) flags.push({ key: 'meta', label: 'No meta description' });
+  if (!a.coverDataUrl) flags.push({ key: 'cover', label: 'No cover image' });
+  if (!hasInternalLink(a.body)) flags.push({ key: 'links', label: 'No internal links in the body' });
+  return flags;
 }
 
 /* --------------------------- UI primitives ------------------------ */
@@ -53,6 +99,21 @@ function Field({
   );
 }
 
+function RailPanel({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="rounded-md border border-slate-800 bg-slate-950/60 p-4">
+      <span className="telemetry text-cyan-400">{title}</span>
+      <div className="mt-3 space-y-4">{children}</div>
+    </div>
+  );
+}
+
 function blankArticle(order: number): Article {
   return {
     id: '',
@@ -70,6 +131,9 @@ function sortList(list: Article[]): Article[] {
   return [...list].sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
 }
 
+type StatusFilter = 'all' | 'published' | 'draft';
+type ToolbarMenu = 'link' | 'cta' | 'tool' | null;
+
 export default function ArticlesTab() {
   const [articles, setArticles] = useState<Article[]>([]);
   const [loading, setLoading] = useState(true);
@@ -81,6 +145,36 @@ export default function ArticlesTab() {
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
+  const [showPreview, setShowPreview] = useState(false);
+  const [listQuery, setListQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [openMenu, setOpenMenu] = useState<ToolbarMenu>(null);
+  const [videoInput, setVideoInput] = useState('');
+  const bodyRef = useRef<HTMLTextAreaElement | null>(null);
+
+  /* AI assist (Part 6): the Studio Assistant's Gemini key, loaded once.
+   * undefined = still checking, null = no key configured. */
+  const [aiKey, setAiKey] = useState<string | null | undefined>(undefined);
+  const [aiBusy, setAiBusy] = useState<string | null>(null);
+  const [aiError, setAiError] = useState('');
+  const [aiTitles, setAiTitles] = useState<string[]>([]);
+  const [aiMeta, setAiMeta] = useState('');
+  const [aiKeys, setAiKeys] = useState<{ focus: string; related: string[] } | null>(null);
+  const [aiExcerpt, setAiExcerpt] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    loadGeminiKey()
+      .then((k) => {
+        if (!cancelled) setAiKey(k);
+      })
+      .catch(() => {
+        if (!cancelled) setAiKey(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -124,34 +218,35 @@ export default function ArticlesTab() {
     return false;
   };
 
+  const openIntoEditor = (a: Article, isNew: boolean) => {
+    setSelectedId(isNew ? null : a.id);
+    setDraft({ ...a });
+    setTagsText(a.tags.join(', '));
+    setIdTouched(!isNew);
+    setVideoInput(a.videoYoutubeId ?? '');
+    setDirty(false);
+    setNotice(null);
+    setOpenMenu(null);
+  };
+
   const select = (id: string) => {
     if (!guardUnsaved()) return;
     const a = articles.find((x) => x.id === id);
     if (!a) return;
-    setSelectedId(id);
-    setDraft({ ...a });
-    setTagsText(a.tags.join(', '));
-    setIdTouched(true);
-    setDirty(false);
-    setNotice(null);
+    openIntoEditor(a, false);
   };
 
   const startNew = () => {
     if (!guardUnsaved()) return;
-    setSelectedId(null);
-    setDraft(blankArticle(articles.length));
-    setTagsText('');
-    setIdTouched(false);
-    setDirty(false);
-    setNotice(null);
+    openIntoEditor(blankArticle(articles.length), true);
   };
 
   const handleTitleChange = (title: string) => {
     setDraft((d) => {
       if (!d) return d;
       const next: Article = { ...d, title };
-      // Auto-suggest the slug from the title until the owner edits the id by hand.
-      if (selectedId === null && !idTouched) next.id = slugify(title);
+      // Auto-generate the slug from the title until the owner edits it by hand.
+      if (!idTouched) next.id = slugify(title);
       return next;
     });
     setDirty(true);
@@ -164,7 +259,24 @@ export default function ArticlesTab() {
       id: slugify(draft.id),
       tags: draft.tags.map((t) => t.trim()).filter(Boolean),
       publishedAt: draft.publishedAt.trim() || todayIso(),
+      seoTitle: draft.seoTitle?.trim() || undefined,
+      metaDescription: draft.metaDescription?.trim() || undefined,
+      focusKeyword: draft.focusKeyword?.trim() || undefined,
+      category: draft.category || undefined,
+      videoYoutubeId: isValidYoutubeId(draft.videoYoutubeId)
+        ? draft.videoYoutubeId
+        : undefined,
+      videoTitle: draft.videoTitle?.trim() || undefined,
+      relatedKeyphrases: draft.relatedKeyphrases?.trim() || undefined,
+      cornerstone: draft.cornerstone === true ? true : undefined,
     };
+    // Slug history: renaming an existing post records the old slug on
+    // the doc, so the SEO panel can list the hosting redirect it needs.
+    if (selectedId && clean.id && clean.id !== selectedId) {
+      const prev = new Set([...(draft.previousSlugs ?? []), selectedId]);
+      prev.delete(clean.id);
+      clean.previousSlugs = [...prev];
+    }
     if (!clean.id) {
       setNotice({ ok: false, text: 'Article ID / slug is required.' });
       return;
@@ -177,17 +289,50 @@ export default function ArticlesTab() {
     setNotice(null);
     try {
       await saveArticle(clean);
-      setArticles((prev) => sortList([...prev.filter((a) => a.id !== clean.id), clean]));
-      setSelectedId(clean.id);
-      setDraft(clean);
-      setTagsText(clean.tags.join(', '));
+      // saveArticle stamps updatedAt on the stored copy; mirror it here.
+      const saved: Article = { ...clean, updatedAt: todayIso() };
+      setArticles((prev) =>
+        sortList([...prev.filter((a) => a.id !== saved.id), saved]),
+      );
+      setSelectedId(saved.id);
+      setDraft(saved);
+      setTagsText(saved.tags.join(', '));
       setIdTouched(true);
+      setVideoInput(saved.videoYoutubeId ?? '');
       setDirty(false);
       setNotice({ ok: true, text: 'Saved — live on next load.' });
     } catch (e) {
       setNotice({ ok: false, text: e instanceof Error ? e.message : 'Save failed.' });
     } finally {
       setSaving(false);
+    }
+  };
+
+  const duplicate = async () => {
+    if (!selectedId || !guardUnsaved()) return;
+    const src = articles.find((a) => a.id === selectedId);
+    if (!src) return;
+    let newId = `${src.id}-copy`;
+    let n = 2;
+    while (articles.some((a) => a.id === newId)) {
+      newId = `${src.id}-copy-${n}`;
+      n += 1;
+    }
+    const copy: Article = {
+      ...src,
+      id: newId,
+      title: `${src.title} (copy)`,
+      published: false,
+      order: articles.length,
+    };
+    try {
+      await saveArticle(copy);
+      const saved: Article = { ...copy, updatedAt: todayIso() };
+      setArticles((prev) => sortList([...prev, saved]));
+      openIntoEditor(saved, false);
+      setNotice({ ok: true, text: `Duplicated as the draft “${newId}”.` });
+    } catch (e) {
+      setNotice({ ok: false, text: e instanceof Error ? e.message : 'Duplicate failed.' });
     }
   };
 
@@ -203,6 +348,7 @@ export default function ArticlesTab() {
       setSelectedId(null);
       setDraft(null);
       setTagsText('');
+      setVideoInput('');
       setDirty(false);
       setNotice({ ok: true, text: 'Article deleted.' });
     } catch (e) {
@@ -213,6 +359,165 @@ export default function ArticlesTab() {
     }
   };
 
+  /* ------------------------- body toolbar ------------------------- */
+
+  const insertText = (text: string, selectInside?: [number, number]) => {
+    if (!draft) return;
+    const ta = bodyRef.current;
+    const body = draft.body;
+    if (!ta) {
+      patch({ body: body + text });
+      return;
+    }
+    const start = ta.selectionStart ?? body.length;
+    const end = ta.selectionEnd ?? body.length;
+    patch({ body: body.slice(0, start) + text + body.slice(end) });
+    requestAnimationFrame(() => {
+      ta.focus();
+      if (selectInside) {
+        ta.setSelectionRange(start + selectInside[0], start + selectInside[1]);
+      } else {
+        const pos = start + text.length;
+        ta.setSelectionRange(pos, pos);
+      }
+    });
+  };
+
+  /** Insert a standalone block line, blank-line separated from neighbours. */
+  const insertBlockLine = (line: string, selectInside?: [number, number]) => {
+    if (!draft) return;
+    const ta = bodyRef.current;
+    const atStart = !ta || (ta.selectionStart ?? 0) === 0;
+    const prefix = draft.body.trim() && !atStart ? '\n\n' : '';
+    const offset = prefix.length;
+    insertText(
+      `${prefix}${line}\n`,
+      selectInside
+        ? [selectInside[0] + offset, selectInside[1] + offset]
+        : undefined,
+    );
+  };
+
+  const insertLink = (label: string, path: string) => {
+    if (!draft) return;
+    const ta = bodyRef.current;
+    const selected =
+      ta && ta.selectionStart !== null && ta.selectionEnd !== null && ta.selectionEnd > ta.selectionStart
+        ? draft.body.slice(ta.selectionStart, ta.selectionEnd)
+        : '';
+    insertText(`[${selected || label}](${path})`);
+    setOpenMenu(null);
+  };
+
+  /* --------------------------- derived ---------------------------- */
+
+  const filteredArticles = useMemo(() => {
+    const q = listQuery.trim().toLowerCase();
+    return articles.filter((a) => {
+      if (statusFilter === 'published' && !a.published) return false;
+      if (statusFilter === 'draft' && a.published) return false;
+      if (!q) return true;
+      return [a.title, a.id, ...a.tags].join(' ').toLowerCase().includes(q);
+    });
+  }, [articles, listQuery, statusFilter]);
+
+  const slugTaken =
+    !!draft &&
+    !!slugify(draft.id) &&
+    articles.some((a) => a.id === slugify(draft.id) && a.id !== selectedId);
+  const slugChanged =
+    !!draft && !!selectedId && slugify(draft.id) !== '' && slugify(draft.id) !== selectedId;
+
+  /* The deterministic SEO + readability suite (Part 5) — the single
+   * source of truth for the SEO panel and the posts-list health marks.
+   * The draft is analysed as part of the full list so inbound links and
+   * suggestions see the post exactly as it will be saved. */
+  const analysis: SeoAnalysis | null = useMemo(() => {
+    if (!draft) return null;
+    const all = articles.some((a) => a.id === draft.id)
+      ? articles.map((a) => (a.id === draft.id ? draft : a))
+      : [...articles, draft];
+    return analysePost(draft, all);
+  }, [draft, articles]);
+
+  const rowAnalysis = useMemo(
+    () => new Map(articles.map((a) => [a.id, analysePost(a, articles)])),
+    [articles],
+  );
+  const rowInbound = useMemo(() => inboundLinkCounts(articles), [articles]);
+
+  /* ------------------------- AI assist ------------------------- */
+
+  const runAi = async (action: string, fn: (key: string) => Promise<void>) => {
+    if (!aiKey || aiBusy) return;
+    setAiBusy(action);
+    setAiError('');
+    try {
+      await fn(aiKey);
+    } catch (e) {
+      setAiError(
+        e instanceof Error ? e.message : 'The assistant could not answer — try again.',
+      );
+    } finally {
+      setAiBusy(null);
+    }
+  };
+
+  const cleanAiLines = (text: string): string[] =>
+    text
+      .split('\n')
+      .map((l) => l.replace(/^[\s\-*\d.)]+/, '').replace(/^["“]|["”]$/g, '').trim())
+      .filter((l) => l.length > 3);
+
+  const aiSuggestTitles = () =>
+    runAi('titles', async (key) => {
+      if (!draft) return;
+      const out = await draftWithGemini(
+        key,
+        `Post title: ${draft.title || '(untitled)'}\nFocus keyphrase: ${draft.focusKeyword || '(none set)'}\nPost opening:\n${draft.body.slice(0, 900)}\n\nWrite exactly 3 SEO title options for this blog post — one per line, no numbering, no quotes, each roughly 50–60 characters, plain English.`,
+      );
+      setAiTitles(cleanAiLines(out).slice(0, 3));
+    });
+
+  const aiDraftMeta = () =>
+    runAi('meta', async (key) => {
+      if (!draft) return;
+      const out = await draftWithGemini(
+        key,
+        `Write one meta description for a blog post titled “${draft.title}”. At most 160 characters, plain text, a single line, no quotes. Base it only on this text:\n${draft.body.slice(0, 1200)}`,
+      );
+      setAiMeta(cleanAiLines(out)[0] ?? '');
+    });
+
+  const aiSuggestKeyphrases = () =>
+    runAi('keyphrases', async (key) => {
+      if (!draft) return;
+      const out = await draftWithGemini(
+        key,
+        `Suggest search keyphrases for a blog post titled “${draft.title}”. Base them only on this text:\n${draft.body.slice(0, 1200)}\n\nReply in exactly this format, nothing else:\nFOCUS: <one keyphrase a buyer would type>\nRELATED: <up to 3 supporting keyphrases, comma-separated>`,
+      );
+      let focus = '';
+      let related: string[] = [];
+      for (const line of out.split('\n')) {
+        const f = line.match(/^\s*FOCUS:\s*(.+)$/i);
+        const r = line.match(/^\s*RELATED:\s*(.+)$/i);
+        if (f) focus = f[1].trim();
+        if (r) related = r[1].split(',').map((s) => s.trim()).filter(Boolean).slice(0, 3);
+      }
+      if (focus) setAiKeys({ focus, related });
+      else setAiError('The assistant answered in an unexpected shape — try again.');
+    });
+
+  const aiSuggestExcerpt = () =>
+    runAi('excerpt', async (key) => {
+      if (!draft) return;
+      const out = await draftWithGemini(
+        key,
+        `Write a 1–2 sentence excerpt (at most 200 characters) summarising this blog post for its listing card. Plain text, no quotes. Base it only on this text:\n${draft.body.slice(0, 1200)}`,
+      );
+      setAiExcerpt(cleanAiLines(out)[0] ?? '');
+    });
+
   if (loading) {
     return (
       <div className="flex items-center justify-center py-16 text-slate-500">
@@ -222,16 +527,29 @@ export default function ArticlesTab() {
     );
   }
 
+  const menuItemClass =
+    'block w-full px-3 py-1.5 text-left text-xs text-slate-300 transition-colors hover:bg-slate-800 hover:text-white';
+  const menuGroupClass =
+    'px-3 pb-1 pt-2.5 font-mono text-[10px] uppercase tracking-[0.14em] text-slate-500';
+
   return (
     <div className="space-y-6">
       {/* Header bar */}
       <div className="glass-strong flex flex-col gap-3 rounded-lg p-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="h-display text-lg">Field Notes</h2>
-          <p className="mt-1 text-sm text-slate-400">
-            The studio blog — write a note once, publish it to /notes. Body is plain
-            text: a blank line starts a new paragraph, and a short line in ALL CAPS
-            becomes a section heading.
+          <p className="mt-1 max-w-2xl text-sm text-slate-400">
+            The studio blog — write a note once, publish it to /notes. Body format:
+            a blank line starts a new paragraph; a short ALL-CAPS line or a{' '}
+            <span className="font-mono text-slate-300">## </span> line becomes a
+            heading; <span className="font-mono text-slate-300">- </span> lines make
+            a list; links look like{' '}
+            <span className="font-mono text-slate-300">[label](/services/capi)</span>;
+            and the toolbar inserts{' '}
+            <span className="font-mono text-slate-300">[video: …]</span>,{' '}
+            <span className="font-mono text-slate-300">[cta: …]</span> and{' '}
+            <span className="font-mono text-slate-300">[tool: …]</span> blocks for
+            you — no code, ever.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -283,9 +601,47 @@ export default function ArticlesTab() {
           <button type="button" className="btn-primary w-full" onClick={startNew}>
             <Plus className="h-4 w-4" /> New article
           </button>
+          <label className="relative mt-3 block">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+            <input
+              type="search"
+              value={listQuery}
+              onChange={(e) => setListQuery(e.target.value)}
+              placeholder="Search posts…"
+              className="input-dark !py-2 pl-8 text-sm"
+            />
+          </label>
+          <div className="mt-2.5 flex gap-1.5">
+            {(
+              [
+                ['all', 'All'],
+                ['published', 'Published'],
+                ['draft', 'Drafts'],
+              ] as [StatusFilter, string][]
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => setStatusFilter(value)}
+                className={cx(
+                  'rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors',
+                  statusFilter === value
+                    ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-200'
+                    : 'border-slate-700/80 text-slate-400 hover:text-slate-200',
+                )}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           <div className="mt-3 space-y-2">
-            {articles.map((a) => {
+            {filteredArticles.map((a) => {
               const selected = a.id === selectedId;
+              const flags = seoFlags(a);
+              const rowSeo = rowAnalysis.get(a.id);
+              const problemCount = rowSeo?.problems.length ?? 0;
+              const orphaned = a.published && (rowInbound.get(a.id) ?? 0) === 0;
+              const stale = isStale(a);
               return (
                 <button
                   key={a.id}
@@ -319,7 +675,54 @@ export default function ArticlesTab() {
                     >
                       {a.published ? 'PUBLISHED' : 'DRAFT'}
                     </span>
-                    <span className="telemetry text-slate-600">#{a.order}</span>
+                    <span className="flex items-center gap-2">
+                      {a.cornerstone && (
+                        <Star
+                          className="h-3.5 w-3.5 fill-amber-400 text-amber-400"
+                          aria-label="Cornerstone post"
+                        >
+                          <title>Cornerstone post</title>
+                        </Star>
+                      )}
+                      {flags.length > 0 && (
+                        <span className="flex items-center gap-1">
+                          {flags.map((f) => (
+                            <span
+                              key={f.key}
+                              title={f.label}
+                              className="h-2 w-2 rounded-full bg-amber-400/90"
+                            />
+                          ))}
+                        </span>
+                      )}
+                      <span className="telemetry text-slate-600">#{a.order}</span>
+                    </span>
+                  </div>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px]">
+                    {problemCount > 0 ? (
+                      <span className="font-medium text-rose-300">
+                        ● {problemCount} SEO problem{problemCount > 1 ? 's' : ''}
+                      </span>
+                    ) : (
+                      <span className="text-emerald-300/90">● SEO clear</span>
+                    )}
+                    {orphaned && (
+                      <span
+                        className="inline-flex items-center gap-1 text-violet-300"
+                        title="Orphaned — no other post links here"
+                      >
+                        <span className="h-2 w-2 rounded-full border-2 border-violet-300" />
+                        Orphaned
+                      </span>
+                    )}
+                    {stale && (
+                      <span
+                        className="text-amber-300"
+                        title="Not updated in 6+ months — worth a refresh pass"
+                      >
+                        Stale
+                      </span>
+                    )}
                   </div>
                 </button>
               );
@@ -330,7 +733,20 @@ export default function ArticlesTab() {
                 published.
               </p>
             )}
+            {articles.length > 0 && filteredArticles.length === 0 && (
+              <p className="p-3 text-sm text-slate-400">
+                No posts match this search / filter.
+              </p>
+            )}
           </div>
+          <p className="mt-3 border-t border-slate-800/80 pt-3 text-[11px] leading-relaxed text-slate-500">
+            Amber dots flag quick SEO gaps — no meta description, no cover
+            image, or no internal links in the body (hover a dot). The line
+            under each post is the full analysis: problem count, an{' '}
+            <span className="text-violet-300">Orphaned</span> mark when no
+            other post links to it, <span className="text-amber-300">Stale</span>{' '}
+            when untouched for 6+ months, and a star for cornerstone posts.
+          </p>
         </aside>
 
         {/* Editor */}
@@ -348,102 +764,859 @@ export default function ArticlesTab() {
             </div>
           ) : (
             <section className="glass rounded-lg p-5 sm:p-6">
-              <h3 className="h-display text-base">Article</h3>
-              <p className="mb-5 mt-1 text-sm text-slate-400">
-                Slug, title, excerpt and body — plus tags, date and publishing.
-              </p>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Article ID / slug (used in /notes/:id)">
-                  <input
-                    className="input-dark font-mono text-sm"
-                    placeholder="why-your-roas-fell"
-                    value={draft.id}
-                    onChange={(e) => {
-                      setIdTouched(true);
-                      patch({ id: e.target.value });
-                    }}
-                    onBlur={() => patch({ id: slugify(draft.id) })}
-                  />
-                </Field>
-                <Field label="Publish date">
-                  <input
-                    type="date"
-                    className="input-dark"
-                    value={draft.publishedAt}
-                    onChange={(e) => patch({ publishedAt: e.target.value })}
-                  />
-                </Field>
-                <Field label="Title" className="sm:col-span-2">
-                  <input
-                    className="input-dark"
-                    placeholder="e.g. Why your ROAS fell — and what actually fixes it"
-                    value={draft.title}
-                    onChange={(e) => handleTitleChange(e.target.value)}
-                  />
-                </Field>
-                <Field label="Excerpt" className="sm:col-span-2">
-                  <textarea
-                    rows={2}
-                    className="input-dark"
-                    placeholder="1–2 sentences shown on the /notes card and under the title."
-                    value={draft.excerpt}
-                    onChange={(e) => patch({ excerpt: e.target.value })}
-                  />
-                </Field>
-                <Field label="Body" className="sm:col-span-2">
-                  <textarea
-                    rows={16}
-                    className="input-dark font-mono text-[13px] leading-relaxed"
-                    placeholder={
-                      'Opening paragraph…\n\nA SHORT LINE IN ALL CAPS BECOMES A HEADING\n\nNext paragraph…'
-                    }
-                    value={draft.body}
-                    onChange={(e) => patch({ body: e.target.value })}
-                  />
-                </Field>
-                <Field label="Tags (comma-separated)">
-                  <input
-                    className="input-dark font-mono text-sm"
-                    placeholder="meta capi, data quality"
-                    value={tagsText}
-                    onChange={(e) => {
-                      setTagsText(e.target.value);
-                      patch({
-                        tags: e.target.value
-                          .split(',')
-                          .map((s) => s.trim())
-                          .filter(Boolean),
-                      });
-                    }}
-                  />
-                </Field>
-                <Field label="Display order (lower first)">
-                  <input
-                    type="number"
-                    min={0}
-                    className="input-dark"
-                    value={draft.order}
-                    onChange={(e) => patch({ order: Number(e.target.value) })}
-                  />
-                </Field>
-                <div className="rounded-md border border-slate-800 bg-slate-950/60 p-4 sm:col-span-2">
-                  <span className="telemetry text-cyan-400">COVER IMAGE</span>
-                  {draft.coverDataUrl ? (
-                    <div className="mt-3">
-                      <img
-                        src={draft.coverDataUrl}
-                        alt="Cover preview"
-                        className="aspect-[16/9] w-full max-w-md rounded-md object-cover"
-                      />
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 className="h-display text-base">Article</h3>
+                  <p className="mt-1 text-sm text-slate-400">
+                    {countWords(draft.body)} words ·{' '}
+                    {readingTimeMinutes(draft.body)} min read
+                    {draft.updatedAt && (
+                      <> · last saved {draft.updatedAt}</>
+                    )}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className={cx(
+                    'btn-ghost !px-3 !py-2 text-xs',
+                    showPreview && '!border-emerald-500/50 !text-emerald-300',
+                  )}
+                  onClick={() => setShowPreview((v) => !v)}
+                >
+                  <Eye className="h-3.5 w-3.5" />
+                  {showPreview ? 'Hide preview' : 'Live preview'}
+                </button>
+              </div>
+
+              <div className="mt-5 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+                {/* -------- main column -------- */}
+                <div className="min-w-0 space-y-4">
+                  <Field label="Title">
+                    <input
+                      className="input-dark"
+                      placeholder="e.g. Why your ROAS fell — and what actually fixes it"
+                      value={draft.title}
+                      onChange={(e) => handleTitleChange(e.target.value)}
+                    />
+                  </Field>
+                  <Field label="Excerpt">
+                    <textarea
+                      rows={2}
+                      className="input-dark"
+                      placeholder="1–2 sentences shown on the /notes card and under the title."
+                      value={draft.excerpt}
+                      onChange={(e) => patch({ excerpt: e.target.value })}
+                    />
+                  </Field>
+                  <div>
+                    <span className="label-dark">Body</span>
+                    {/* Toolbar */}
+                    <div className="mb-2 flex flex-wrap items-center gap-1.5">
                       <button
-                        className="mt-3 text-xs font-medium text-rose-400/80 transition-colors hover:text-rose-300"
-                        onClick={() => patch({ coverDataUrl: undefined })}
+                        type="button"
+                        className="btn-ghost !px-2.5 !py-1.5 text-xs"
+                        onClick={() => insertText('## ')}
+                        title="Insert a section heading"
                       >
-                        Remove cover image
+                        <Heading2 className="h-3.5 w-3.5" /> Heading
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-ghost !px-2.5 !py-1.5 text-xs"
+                        onClick={() => insertText('- ')}
+                        title="Start a bullet list line"
+                      >
+                        <List className="h-3.5 w-3.5" /> List
+                      </button>
+                      <div className="relative">
+                        <button
+                          type="button"
+                          className="btn-ghost !px-2.5 !py-1.5 text-xs"
+                          onClick={() => setOpenMenu(openMenu === 'link' ? null : 'link')}
+                        >
+                          <Link2 className="h-3.5 w-3.5" /> Link
+                          <ChevronDown className="h-3 w-3" />
+                        </button>
+                        {openMenu === 'link' && (
+                          <div className="absolute left-0 top-full z-20 mt-1 max-h-72 w-72 overflow-auto rounded-md border border-slate-700 bg-slate-900 py-1 shadow-2xl">
+                            <p className={menuGroupClass}>Service pages</p>
+                            {SERVICE_LINES.map((l) => (
+                              <button
+                                key={l.id}
+                                type="button"
+                                className={menuItemClass}
+                                onClick={() => insertLink(l.name, `/services/${l.id}`)}
+                              >
+                                {l.name}
+                                <span className="block font-mono text-[10px] text-slate-500">
+                                  /services/{l.id}
+                                </span>
+                              </button>
+                            ))}
+                            <p className={menuGroupClass}>Free tools</p>
+                            {TOOLS.map((t) => (
+                              <button
+                                key={t.slug}
+                                type="button"
+                                className={menuItemClass}
+                                onClick={() => insertLink(t.name, `/tools/${t.slug}`)}
+                              >
+                                {t.name}
+                                <span className="block font-mono text-[10px] text-slate-500">
+                                  /tools/{t.slug}
+                                </span>
+                              </button>
+                            ))}
+                            <p className={menuGroupClass}>Other notes</p>
+                            {articles
+                              .filter((a) => a.id !== draft.id)
+                              .map((a) => (
+                                <button
+                                  key={a.id}
+                                  type="button"
+                                  className={menuItemClass}
+                                  onClick={() => insertLink(a.title || a.id, `/notes/${a.id}`)}
+                                >
+                                  {a.title || a.id}
+                                  <span className="block font-mono text-[10px] text-slate-500">
+                                    /notes/{a.id}
+                                  </span>
+                                </button>
+                              ))}
+                            {articles.length <= 1 && (
+                              <p className="px-3 py-1.5 text-xs text-slate-500">
+                                No other notes yet.
+                              </p>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        className="btn-ghost !px-2.5 !py-1.5 text-xs"
+                        onClick={() =>
+                          insertBlockLine('[video: VIDEO_ID]', [8, 16])
+                        }
+                        title="Insert a YouTube embed block — replace VIDEO_ID with the video's ID"
+                      >
+                        <Youtube className="h-3.5 w-3.5" /> Video
+                      </button>
+                      <div className="relative">
+                        <button
+                          type="button"
+                          className="btn-ghost !px-2.5 !py-1.5 text-xs"
+                          onClick={() => setOpenMenu(openMenu === 'cta' ? null : 'cta')}
+                        >
+                          Service card
+                          <ChevronDown className="h-3 w-3" />
+                        </button>
+                        {openMenu === 'cta' && (
+                          <div className="absolute left-0 top-full z-20 mt-1 max-h-72 w-64 overflow-auto rounded-md border border-slate-700 bg-slate-900 py-1 shadow-2xl">
+                            {SERVICE_LINES.map((l) => (
+                              <button
+                                key={l.id}
+                                type="button"
+                                className={menuItemClass}
+                                onClick={() => {
+                                  insertBlockLine(`[cta: ${l.id}]`);
+                                  setOpenMenu(null);
+                                }}
+                              >
+                                {l.name}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                      <div className="relative">
+                        <button
+                          type="button"
+                          className="btn-ghost !px-2.5 !py-1.5 text-xs"
+                          onClick={() => setOpenMenu(openMenu === 'tool' ? null : 'tool')}
+                        >
+                          <Wrench className="h-3.5 w-3.5" /> Tool card
+                          <ChevronDown className="h-3 w-3" />
+                        </button>
+                        {openMenu === 'tool' && (
+                          <div className="absolute left-0 top-full z-20 mt-1 max-h-72 w-64 overflow-auto rounded-md border border-slate-700 bg-slate-900 py-1 shadow-2xl">
+                            {TOOLS.map((t) => (
+                              <button
+                                key={t.slug}
+                                type="button"
+                                className={menuItemClass}
+                                onClick={() => {
+                                  insertBlockLine(`[tool: ${t.slug}]`);
+                                  setOpenMenu(null);
+                                }}
+                              >
+                                {t.name}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                    <textarea
+                      ref={bodyRef}
+                      rows={18}
+                      className="input-dark font-mono text-[13px] leading-relaxed"
+                      placeholder={
+                        'Opening paragraph…\n\n## A section heading\n\nNext paragraph — link out with [the CAPI service](/services/capi)…\n\n- a bullet\n- another bullet'
+                      }
+                      value={draft.body}
+                      onChange={(e) => patch({ body: e.target.value })}
+                    />
+                  </div>
+
+                  {/* Case study fields */}
+                  <div className="rounded-md border border-slate-800 bg-slate-950/60 p-4">
+                    <span className="telemetry text-cyan-400">CASE STUDY DETAILS</span>
+                    <p className="mt-2 text-xs leading-relaxed text-slate-400">
+                      Fill these when this note is a case study (tag it &lsquo;case
+                      study&rsquo;). They appear as labelled sections on the note
+                      page, and the result line appears on the Case Studies page.
+                    </p>
+                    <div className="mt-3 grid gap-3">
+                      <Field label="The client (type of business — a name only with permission)">
+                        <input
+                          className="input-dark"
+                          value={draft.client ?? ''}
+                          onChange={(e) => patch({ client: e.target.value })}
+                        />
+                      </Field>
+                      <Field label="The problem">
+                        <textarea
+                          rows={2}
+                          className="input-dark"
+                          value={draft.problem ?? ''}
+                          onChange={(e) => patch({ problem: e.target.value })}
+                        />
+                      </Field>
+                      <Field label="What was done">
+                        <textarea
+                          rows={2}
+                          className="input-dark"
+                          value={draft.fix ?? ''}
+                          onChange={(e) => patch({ fix: e.target.value })}
+                        />
+                      </Field>
+                      <Field label="The result">
+                        <textarea
+                          rows={2}
+                          className="input-dark"
+                          value={draft.result ?? ''}
+                          onChange={(e) => patch({ result: e.target.value })}
+                        />
+                      </Field>
+                    </div>
+                  </div>
+                </div>
+
+                {/* -------- rail -------- */}
+                <div className="space-y-4">
+                  <RailPanel title="PUBLISH">
+                    <Field label="Article ID / slug (used in /notes/:id)">
+                      <input
+                        className="input-dark font-mono text-sm"
+                        placeholder="why-your-roas-fell"
+                        value={draft.id}
+                        onChange={(e) => {
+                          setIdTouched(true);
+                          patch({ id: e.target.value });
+                        }}
+                        onBlur={() => patch({ id: slugify(draft.id) })}
+                      />
+                    </Field>
+                    {slugTaken && (
+                      <p className="-mt-2 text-xs leading-relaxed text-amber-300">
+                        Another post already uses this slug — saving will
+                        overwrite that post. Pick a different slug.
+                      </p>
+                    )}
+                    {slugChanged && !slugTaken && (
+                      <p className="-mt-2 text-xs leading-relaxed text-amber-300">
+                        You are changing this post's slug: the old link{' '}
+                        <span className="font-mono">/notes/{selectedId}</span>{' '}
+                        will stop working once you save.
+                      </p>
+                    )}
+                    <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-slate-300">
+                      <input
+                        type="checkbox"
+                        className="h-4 w-4 rounded accent-emerald-500"
+                        checked={draft.published}
+                        onChange={(e) => patch({ published: e.target.checked })}
+                      />
+                      Published (visible on /notes)
+                    </label>
+                    <label className="inline-flex cursor-pointer items-start gap-2 text-sm text-slate-300">
+                      <input
+                        type="checkbox"
+                        className="mt-0.5 h-4 w-4 rounded accent-amber-400"
+                        checked={draft.cornerstone === true}
+                        onChange={(e) =>
+                          patch({ cornerstone: e.target.checked || undefined })
+                        }
+                      />
+                      <span>
+                        Cornerstone
+                        <span className="block text-xs text-slate-500">
+                          A pillar post others should link to — it ranks first
+                          in related notes and link suggestions.
+                        </span>
+                      </span>
+                    </label>
+                    <Field label="Publish date">
+                      <input
+                        type="date"
+                        className="input-dark"
+                        value={draft.publishedAt}
+                        onChange={(e) => patch({ publishedAt: e.target.value })}
+                      />
+                    </Field>
+                    <Field label="Display order (lower first)">
+                      <input
+                        type="number"
+                        min={0}
+                        className="input-dark"
+                        value={draft.order}
+                        onChange={(e) => patch({ order: Number(e.target.value) })}
+                      />
+                    </Field>
+                    <Field label="Category">
+                      <select
+                        className="input-dark"
+                        value={draft.category ?? ''}
+                        onChange={(e) =>
+                          patch({ category: e.target.value || undefined })
+                        }
+                      >
+                        <option value="">No category</option>
+                        {ARTICLE_CATEGORIES.map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
+                      </select>
+                    </Field>
+                    <Field label="Tags (comma-separated)">
+                      <input
+                        className="input-dark font-mono text-sm"
+                        placeholder="meta capi, data quality"
+                        value={tagsText}
+                        onChange={(e) => {
+                          setTagsText(e.target.value);
+                          patch({
+                            tags: e.target.value
+                              .split(',')
+                              .map((s) => s.trim())
+                              .filter(Boolean),
+                          });
+                        }}
+                      />
+                    </Field>
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      {draft.published && draft.id && (
+                        <a
+                          href={`/notes/${draft.id}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="btn-ghost !px-3 !py-2 text-xs"
+                        >
+                          <ExternalLink className="h-3.5 w-3.5" /> View live
+                        </a>
+                      )}
+                      <button
+                        type="button"
+                        className="btn-ghost !px-3 !py-2 text-xs"
+                        onClick={() => void duplicate()}
+                        disabled={!selectedId}
+                        title={
+                          selectedId
+                            ? 'Copy this post into a new draft'
+                            : 'Save the post first, then duplicate it'
+                        }
+                      >
+                        <Copy className="h-3.5 w-3.5" /> Duplicate post
                       </button>
                     </div>
-                  ) : (
-                    <div className="mt-3">
+                  </RailPanel>
+
+                  <RailPanel title="SEO">
+                    <Field label="SEO title">
+                      <input
+                        className="input-dark"
+                        placeholder="Defaults to the post title"
+                        value={draft.seoTitle ?? ''}
+                        onChange={(e) => patch({ seoTitle: e.target.value })}
+                      />
+                      <span className="mt-1 block text-[11px] text-slate-500">
+                        {(draft.seoTitle ?? '').length} characters · aim for
+                        ~50–60
+                      </span>
+                    </Field>
+                    <Field label="Meta description">
+                      <textarea
+                        rows={3}
+                        className="input-dark"
+                        placeholder="Defaults to the excerpt"
+                        value={draft.metaDescription ?? ''}
+                        onChange={(e) => patch({ metaDescription: e.target.value })}
+                      />
+                      <span className="mt-1 block text-[11px] text-slate-500">
+                        {(draft.metaDescription ?? '').length} characters · aim
+                        for ~150–160
+                      </span>
+                    </Field>
+                    <div>
+                      <span className="label-dark">How it looks on Google</span>
+                      <div className="rounded-md bg-white p-3.5">
+                        <p className="truncate text-xs text-slate-500">
+                          syncopsstudio.web.app › notes › {draft.id || 'your-slug'}
+                        </p>
+                        <p className="mt-0.5 truncate text-[17px] leading-snug text-[#1a0dab]">
+                          {draft.seoTitle?.trim() ||
+                            draft.title ||
+                            'Your post title'}
+                        </p>
+                        <p className="mt-0.5 text-[13px] leading-relaxed text-slate-600">
+                          {(
+                            draft.metaDescription?.trim() ||
+                            draft.excerpt ||
+                            'Your meta description — or the excerpt — appears here.'
+                          ).slice(0, 170)}
+                        </p>
+                      </div>
+                    </div>
+                    <div>
+                      <span className="label-dark">How it looks on Facebook</span>
+                      <div className="overflow-hidden rounded-md border border-slate-200 bg-white">
+                        {draft.coverDataUrl ? (
+                          <img
+                            src={draft.coverDataUrl}
+                            alt=""
+                            className="aspect-[1.91/1] w-full object-cover"
+                          />
+                        ) : (
+                          <div className="flex aspect-[1.91/1] w-full items-center justify-center bg-slate-200 px-4 text-center text-xs text-slate-500">
+                            No cover image — social shares show no picture
+                          </div>
+                        )}
+                        <div className="p-3">
+                          <p className="text-[11px] uppercase tracking-wide text-slate-500">
+                            syncopsstudio.web.app
+                          </p>
+                          <p className="mt-0.5 truncate text-[15px] font-semibold text-slate-900">
+                            {draft.seoTitle?.trim() || draft.title || 'Your post title'}
+                          </p>
+                          <p className="mt-0.5 line-clamp-2 text-[13px] leading-relaxed text-slate-600">
+                            {draft.metaDescription?.trim() ||
+                              draft.excerpt ||
+                              'Your meta description — or the excerpt — appears here.'}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                    <div>
+                      <span className="label-dark">How it looks on X</span>
+                      <div className="flex overflow-hidden rounded-md border border-slate-200 bg-white">
+                        {draft.coverDataUrl ? (
+                          <img
+                            src={draft.coverDataUrl}
+                            alt=""
+                            className="aspect-square w-24 shrink-0 object-cover"
+                          />
+                        ) : (
+                          <div className="flex aspect-square w-24 shrink-0 items-center justify-center bg-slate-200 px-2 text-center text-[10px] text-slate-500">
+                            No cover
+                          </div>
+                        )}
+                        <div className="min-w-0 p-3">
+                          <p className="truncate text-[14px] font-semibold text-slate-900">
+                            {draft.seoTitle?.trim() || draft.title || 'Your post title'}
+                          </p>
+                          <p className="mt-0.5 line-clamp-2 text-[12px] leading-relaxed text-slate-600">
+                            {draft.metaDescription?.trim() ||
+                              draft.excerpt ||
+                              'Your meta description — or the excerpt — appears here.'}
+                          </p>
+                          <p className="mt-1 text-[11px] text-slate-500">
+                            syncopsstudio.web.app
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                    <Field label="Focus keyphrase">
+                      <input
+                        className="input-dark"
+                        placeholder="e.g. meta capi setup"
+                        value={draft.focusKeyword ?? ''}
+                        onChange={(e) => patch({ focusKeyword: e.target.value })}
+                      />
+                    </Field>
+                    <Field label="Related keyphrases (up to 3, comma-separated)">
+                      <input
+                        className="input-dark"
+                        placeholder="e.g. server-side tracking, events manager"
+                        value={draft.relatedKeyphrases ?? ''}
+                        onChange={(e) => patch({ relatedKeyphrases: e.target.value })}
+                      />
+                    </Field>
+
+                    {/* Deterministic analysis (Part 5) */}
+                    {analysis && (
+                      <div className="border-t border-slate-800/80 pt-3">
+                        <span className="label-dark">SEO & readability analysis</span>
+                        <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+                          Guidance, not a score — plain-English checks computed
+                          from the post itself. Write for the reader first.
+                        </p>
+                        {(
+                          [
+                            ['Problems', analysis.problems, 'text-rose-300', 'bg-rose-400'],
+                            ['Improvements', analysis.improvements, 'text-amber-300', 'bg-amber-400'],
+                            ['Good results', analysis.good, 'text-emerald-300', 'bg-emerald-400'],
+                          ] as const
+                        ).map(([groupLabel, items, textClass, dotClass]) =>
+                          items.length > 0 ? (
+                            <div key={groupLabel} className="mt-3">
+                              <p className={cx('text-xs font-semibold', textClass)}>
+                                {groupLabel} · {items.length}
+                              </p>
+                              <ul className="mt-1.5 space-y-2">
+                                {items.map((f) => (
+                                  <li
+                                    key={f.label}
+                                    className="flex items-start gap-2 text-xs leading-relaxed text-slate-300"
+                                  >
+                                    <span
+                                      aria-hidden="true"
+                                      className={cx('mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full', dotClass)}
+                                    />
+                                    <span>
+                                      {f.label}
+                                      {f.detail && (
+                                        <span className="block text-slate-500">
+                                          {f.detail}
+                                        </span>
+                                      )}
+                                    </span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          ) : null,
+                        )}
+                        <p className="mt-3 text-[11px] text-slate-500">
+                          {analysis.wordCount} words
+                          {analysis.flesch !== null &&
+                            ` · Flesch reading ease ${analysis.flesch}`}
+                          {' '}· Linked from: {analysis.inboundLinks} post
+                          {analysis.inboundLinks === 1 ? '' : 's'}
+                        </p>
+                      </div>
+                    )}
+
+                    {/* Internal linking suggestions */}
+                    {analysis && analysis.suggestions.length > 0 && (
+                      <div className="border-t border-slate-800/80 pt-3">
+                        <span className="label-dark">Link to these posts</span>
+                        <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+                          Suggested from shared tags, category and your
+                          keyphrase — cornerstones first. Insert drops the link
+                          into the body at the cursor.
+                        </p>
+                        <div className="mt-2 space-y-2">
+                          {analysis.suggestions.map((s) => (
+                            <div
+                              key={s.id}
+                              className="flex items-start justify-between gap-2 rounded-md border border-slate-800 bg-slate-900/60 px-2.5 py-2"
+                            >
+                              <div className="min-w-0">
+                                <p className="truncate text-xs font-medium text-slate-200">
+                                  {s.cornerstone && (
+                                    <Star className="mr-1 inline h-3 w-3 fill-amber-400 text-amber-400" />
+                                  )}
+                                  {s.title}
+                                </p>
+                                <p className="mt-0.5 text-[11px] leading-relaxed text-slate-500">
+                                  {s.reason}
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                className="btn-ghost !px-2 !py-1 text-[11px]"
+                                onClick={() => insertLink(s.title, `/notes/${s.id}`)}
+                              >
+                                Insert link
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* AI assist (Part 6) */}
+                    <div className="border-t border-slate-800/80 pt-3">
+                      <span className="label-dark inline-flex items-center gap-1.5">
+                        <Sparkles className="h-3.5 w-3.5 text-emerald-400" />
+                        AI assist — Studio Assistant
+                      </span>
+                      {aiKey === undefined ? (
+                        <p className="mt-1.5 text-xs text-slate-500">
+                          Checking for your Gemini key…
+                        </p>
+                      ) : aiKey === null ? (
+                        <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
+                          Add a Gemini key in the API Keys tab to switch on AI
+                          drafting — the SEO suite above works fully without it.
+                        </p>
+                      ) : (
+                        <div className="mt-2">
+                          <div className="flex flex-wrap gap-1.5">
+                            <button
+                              type="button"
+                              className="btn-ghost !px-2.5 !py-1.5 text-xs"
+                              disabled={aiBusy !== null}
+                              onClick={() => void aiSuggestTitles()}
+                            >
+                              {aiBusy === 'titles' && (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              )}
+                              Suggest SEO titles
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-ghost !px-2.5 !py-1.5 text-xs"
+                              disabled={aiBusy !== null}
+                              onClick={() => void aiDraftMeta()}
+                            >
+                              {aiBusy === 'meta' && (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              )}
+                              Draft meta description
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-ghost !px-2.5 !py-1.5 text-xs"
+                              disabled={aiBusy !== null}
+                              onClick={() => void aiSuggestKeyphrases()}
+                            >
+                              {aiBusy === 'keyphrases' && (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              )}
+                              Suggest keyphrases
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-ghost !px-2.5 !py-1.5 text-xs"
+                              disabled={aiBusy !== null}
+                              onClick={() => void aiSuggestExcerpt()}
+                            >
+                              {aiBusy === 'excerpt' && (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              )}
+                              Suggest excerpt
+                            </button>
+                          </div>
+                          <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
+                            AI drafts — check before use. Nothing is applied or
+                            saved until you click a suggestion.
+                          </p>
+                          {aiError && (
+                            <p className="mt-2 text-xs leading-relaxed text-rose-400">
+                              {aiError}
+                            </p>
+                          )}
+                          {aiTitles.length > 0 && (
+                            <div className="mt-2 space-y-1.5">
+                              <p className="text-[11px] font-medium text-slate-400">
+                                SEO title suggestions — click to apply:
+                              </p>
+                              {aiTitles.map((t) => (
+                                <button
+                                  key={t}
+                                  type="button"
+                                  className="block w-full rounded-md border border-slate-800 bg-slate-900/60 px-2.5 py-2 text-left text-xs text-slate-200 transition-colors hover:border-emerald-500/40"
+                                  onClick={() => {
+                                    patch({ seoTitle: t });
+                                    setAiTitles((prev) => prev.filter((x) => x !== t));
+                                  }}
+                                >
+                                  {t}
+                                  <span className="block text-[10px] text-slate-500">
+                                    {t.length} characters
+                                  </span>
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                          {aiMeta && (
+                            <div className="mt-2">
+                              <p className="text-[11px] font-medium text-slate-400">
+                                Meta description draft — click to apply:
+                              </p>
+                              <button
+                                type="button"
+                                className="mt-1 block w-full rounded-md border border-slate-800 bg-slate-900/60 px-2.5 py-2 text-left text-xs text-slate-200 transition-colors hover:border-emerald-500/40"
+                                onClick={() => {
+                                  patch({ metaDescription: aiMeta });
+                                  setAiMeta('');
+                                }}
+                              >
+                                {aiMeta}
+                                <span className="block text-[10px] text-slate-500">
+                                  {aiMeta.length} characters
+                                </span>
+                              </button>
+                            </div>
+                          )}
+                          {aiKeys && (
+                            <div className="mt-2">
+                              <p className="text-[11px] font-medium text-slate-400">
+                                Keyphrase suggestions — click to apply:
+                              </p>
+                              <button
+                                type="button"
+                                className="mt-1 block w-full rounded-md border border-slate-800 bg-slate-900/60 px-2.5 py-2 text-left text-xs text-slate-200 transition-colors hover:border-emerald-500/40"
+                                onClick={() => {
+                                  patch({
+                                    focusKeyword: aiKeys.focus,
+                                    relatedKeyphrases: aiKeys.related.join(', '),
+                                  });
+                                  setAiKeys(null);
+                                }}
+                              >
+                                Focus: {aiKeys.focus}
+                                {aiKeys.related.length > 0 && (
+                                  <span className="block text-[11px] text-slate-400">
+                                    Related: {aiKeys.related.join(', ')}
+                                  </span>
+                                )}
+                              </button>
+                            </div>
+                          )}
+                          {aiExcerpt && (
+                            <div className="mt-2">
+                              <p className="text-[11px] font-medium text-slate-400">
+                                Excerpt draft — click to apply:
+                              </p>
+                              <button
+                                type="button"
+                                className="mt-1 block w-full rounded-md border border-slate-800 bg-slate-900/60 px-2.5 py-2 text-left text-xs text-slate-200 transition-colors hover:border-emerald-500/40"
+                                onClick={() => {
+                                  patch({ excerpt: aiExcerpt });
+                                  setAiExcerpt('');
+                                }}
+                              >
+                                {aiExcerpt}
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Slug history & hosting redirects */}
+                    <div className="border-t border-slate-800/80 pt-3">
+                      <span className="label-dark">Slug history & redirects</span>
+                      {articles.filter((a) => a.previousSlugs?.length).length === 0 ? (
+                        <p className="mt-1.5 text-[11px] leading-relaxed text-slate-500">
+                          No post has been renamed yet. When a slug changes on
+                          save, the old slug is recorded here with the redirect
+                          it needs.
+                        </p>
+                      ) : (
+                        articles
+                          .filter((a) => a.previousSlugs?.length)
+                          .map((a) => (
+                            <div key={a.id} className="mt-2 space-y-2">
+                              {(a.previousSlugs ?? []).map((old) => (
+                                <div key={old}>
+                                  <p className="text-xs text-slate-300">
+                                    /notes/{old} → /notes/{a.id}
+                                  </p>
+                                  <code className="mt-1 block overflow-x-auto whitespace-nowrap rounded bg-slate-900 px-2 py-1.5 font-mono text-[11px] text-emerald-300">
+                                    {`{ "source": "/notes/${old}", "destination": "/notes/${a.id}", "type": 301 }`}
+                                  </code>
+                                </div>
+                              ))}
+                            </div>
+                          ))
+                      )}
+                      <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
+                        Add each line to the “redirects” array in firebase.json —
+                        hosting redirects are applied on the next code push, not
+                        instantly from this console.
+                      </p>
+                    </div>
+                  </RailPanel>
+
+                  <RailPanel title="VIDEO">
+                    <Field label="YouTube link or video ID">
+                      <input
+                        className="input-dark font-mono text-sm"
+                        placeholder="Paste a full link — the ID is pulled out"
+                        value={videoInput}
+                        onChange={(e) => {
+                          setVideoInput(e.target.value);
+                          const id = extractYoutubeId(e.target.value);
+                          if (id) patch({ videoYoutubeId: id });
+                          else if (!e.target.value.trim())
+                            patch({ videoYoutubeId: undefined });
+                        }}
+                      />
+                    </Field>
+                    {videoInput.trim() && !isValidYoutubeId(draft.videoYoutubeId) && (
+                      <p className="-mt-2 text-xs text-amber-300">
+                        No valid video ID found in that yet — paste a full
+                        YouTube link or the 11-character ID.
+                      </p>
+                    )}
+                    {isValidYoutubeId(draft.videoYoutubeId) && (
+                      <div>
+                        <img
+                          src={`https://i.ytimg.com/vi/${draft.videoYoutubeId}/hqdefault.jpg`}
+                          alt="Video thumbnail preview"
+                          className="aspect-video w-full rounded-md border border-slate-800 object-cover"
+                        />
+                        <p className="mt-1.5 font-mono text-[11px] text-slate-500">
+                          Video ID: {draft.videoYoutubeId} · shows above the
+                          post body, tap-to-play
+                        </p>
+                      </div>
+                    )}
+                    <Field label="Video title / caption">
+                      <input
+                        className="input-dark"
+                        placeholder="e.g. Watch: the repair, walked through"
+                        value={draft.videoTitle ?? ''}
+                        onChange={(e) => patch({ videoTitle: e.target.value })}
+                      />
+                    </Field>
+                    <p className="text-[11px] leading-relaxed text-slate-500">
+                      This is where a Creative Learning Pro video (or any
+                      YouTube video) gets attached to the post it belongs with.
+                    </p>
+                  </RailPanel>
+
+                  <RailPanel title="COVER IMAGE">
+                    {draft.coverDataUrl ? (
+                      <div>
+                        <img
+                          src={draft.coverDataUrl}
+                          alt="Cover preview"
+                          className="aspect-[16/9] w-full rounded-md object-cover"
+                        />
+                        <button
+                          type="button"
+                          className="mt-3 text-xs font-medium text-rose-400/80 transition-colors hover:text-rose-300"
+                          onClick={() => patch({ coverDataUrl: undefined })}
+                        >
+                          Remove cover image
+                        </button>
+                      </div>
+                    ) : (
                       <input
                         type="file"
                         accept="image/*"
@@ -467,66 +1640,44 @@ export default function ArticlesTab() {
                           }
                         }}
                       />
-                      <p className="mt-2 text-xs text-slate-400">
-                        Shown at the top of the note and on its card. Compressed automatically —
-                        no hosting cost.
-                      </p>
-                    </div>
-                  )}
-                </div>
-                <div className="rounded-md border border-slate-800 bg-slate-950/60 p-4 sm:col-span-2">
-                  <span className="telemetry text-cyan-400">CASE STUDY DETAILS</span>
-                  <p className="mt-2 text-xs leading-relaxed text-slate-400">
-                    Fill these when this note is a case study (tag it &lsquo;case study&rsquo;).
-                    They appear as labelled sections on the note page, and the result line
-                    appears on the Case Studies page.
-                  </p>
-                  <div className="mt-3 grid gap-3">
-                    <Field label="The client (type of business — a name only with permission)">
-                      <input
-                        className="input-dark"
-                        value={draft.client ?? ''}
-                        onChange={(e) => patch({ client: e.target.value })}
-                      />
-                    </Field>
-                    <Field label="The problem">
-                      <textarea
-                        rows={2}
-                        className="input-dark"
-                        value={draft.problem ?? ''}
-                        onChange={(e) => patch({ problem: e.target.value })}
-                      />
-                    </Field>
-                    <Field label="What was done">
-                      <textarea
-                        rows={2}
-                        className="input-dark"
-                        value={draft.fix ?? ''}
-                        onChange={(e) => patch({ fix: e.target.value })}
-                      />
-                    </Field>
-                    <Field label="The result">
-                      <textarea
-                        rows={2}
-                        className="input-dark"
-                        value={draft.result ?? ''}
-                        onChange={(e) => patch({ result: e.target.value })}
-                      />
-                    </Field>
-                  </div>
-                </div>
-                <div className="flex items-end pb-1 sm:col-span-2">
-                  <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-slate-300">
-                    <input
-                      type="checkbox"
-                      className="h-4 w-4 rounded accent-emerald-500"
-                      checked={draft.published}
-                      onChange={(e) => patch({ published: e.target.checked })}
-                    />
-                    Published (visible on /notes)
-                  </label>
+                    )}
+                    <p className="text-[11px] leading-relaxed text-slate-500">
+                      Shown at the top of the note and on its card — and it
+                      doubles as the social-share image when the post is
+                      linked. Compressed automatically, no hosting cost.
+                    </p>
+                  </RailPanel>
                 </div>
               </div>
+
+              {/* Live preview */}
+              {showPreview && (
+                <div className="mt-6 rounded-lg border border-slate-800 bg-slate-950 p-5 sm:p-7">
+                  <p className="telemetry text-slate-500">
+                    LIVE PREVIEW — AS VISITORS SEE IT
+                  </p>
+                  <h3 className="h-display mt-4 text-2xl leading-tight sm:text-3xl">
+                    {draft.title || 'Untitled post'}
+                  </h3>
+                  {draft.excerpt && (
+                    <p className="mt-3 max-w-2xl leading-relaxed text-slate-400">
+                      {draft.excerpt}
+                    </p>
+                  )}
+                  {isValidYoutubeId(draft.videoYoutubeId) && (
+                    <div className="mt-6">
+                      <YouTubeEmbed
+                        youtubeId={draft.videoYoutubeId}
+                        title={draft.videoTitle}
+                      />
+                    </div>
+                  )}
+                  <div className="mt-8">
+                    <ArticleBody body={draft.body} />
+                  </div>
+                </div>
+              )}
+
               <div className="mt-5 flex items-center gap-2 border-t border-slate-800/80 pt-4 text-xs text-slate-400">
                 <Trash2 className="h-3.5 w-3.5 shrink-0 text-slate-600" />
                 Honest copy only — no invented client stats or results. Real
