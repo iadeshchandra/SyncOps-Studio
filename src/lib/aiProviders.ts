@@ -10,13 +10,24 @@
  *
  * Provider shapes:
  *  - gemini: Google's generateContent (x-goog-api-key header).
- *  - groq / openrouter / openai: the OpenAI chat-completions shape
- *    (Bearer key, { model, messages, temperature, max_tokens }).
+ *  - groq / openrouter / openai / deepseek / kimi / custom: the OpenAI
+ *    chat-completions shape (Bearer key, { model, messages,
+ *    temperature, max_tokens }). `custom` is a generic slot for ANY
+ *    OpenAI-compatible endpoint — its URL comes from the owner's
+ *    saved base URL instead of a hard-coded host.
  *  - anthropic: the Messages API (x-api-key + anthropic-version,
  *    { model, max_tokens, system?, messages }).
  */
 
-export type AiProviderId = 'gemini' | 'groq' | 'openrouter' | 'openai' | 'anthropic';
+export type AiProviderId =
+  | 'gemini'
+  | 'groq'
+  | 'openrouter'
+  | 'openai'
+  | 'anthropic'
+  | 'deepseek'
+  | 'kimi'
+  | 'custom';
 
 export type AiRole = 'drafting' | 'planning' | 'screening' | 'quick' | 'assistant';
 
@@ -48,13 +59,17 @@ export interface AiResult {
   label: string;
 }
 
-/** Registry order — the final fallback sequence in every chain. */
+/** Registry order — the final fallback sequence in every chain. New
+ * providers append at the end so the original five keep their order. */
 export const PROVIDER_ORDER: AiProviderId[] = [
   'gemini',
   'groq',
   'openrouter',
   'openai',
   'anthropic',
+  'deepseek',
+  'kimi',
+  'custom',
 ];
 
 export const PROVIDER_LABELS: Record<AiProviderId, string> = {
@@ -63,6 +78,9 @@ export const PROVIDER_LABELS: Record<AiProviderId, string> = {
   openrouter: 'OpenRouter',
   openai: 'OpenAI',
   anthropic: 'Anthropic',
+  deepseek: 'DeepSeek',
+  kimi: 'Kimi (Moonshot)',
+  custom: 'Custom (OpenAI-compatible)',
 };
 
 /** Conservative editable defaults. The Gemini entry mirrors the first
@@ -75,6 +93,10 @@ export const DEFAULT_MODELS: Record<AiProviderId, string> = {
   openrouter: 'meta-llama/llama-3.3-70b-instruct:free',
   openai: 'gpt-4o-mini',
   anthropic: 'claude-sonnet-4-5',
+  deepseek: 'deepseek-chat',
+  kimi: 'moonshot-v1-8k',
+  // No default: the owner types the model their own endpoint expects.
+  custom: '',
 };
 
 export const AI_ROLES: AiRole[] = ['drafting', 'planning', 'screening', 'quick', 'assistant'];
@@ -138,9 +160,23 @@ function openAiMessages(prompt: string, opts: AiCallOpts): ChatMessage[] {
 }
 
 /**
+ * The chat-completions URL for the generic Custom slot, from the
+ * owner's saved base URL. Tolerates a trailing slash, and a base URL
+ * that already IS the full endpoint (…/chat/completions) is used
+ * as-is. Returns '' for an empty base — the router refuses to call
+ * an unconfigured custom endpoint before it ever gets here.
+ */
+export function customChatCompletionsUrl(baseUrl: string): string {
+  const base = baseUrl.trim().replace(/\/+$/, '');
+  if (!base) return '';
+  return base.endsWith('/chat/completions') ? base : `${base}/chat/completions`;
+}
+
+/**
  * Build the exact HTTP request for one provider call. Pure: the same
  * inputs always produce the same request, so the harness can pin the
- * wire shape of every provider.
+ * wire shape of every provider. `baseUrl` is read only by the Custom
+ * slot; every other provider's host is fixed.
  */
 export function buildRequest(
   id: AiProviderId,
@@ -148,6 +184,7 @@ export function buildRequest(
   model: string,
   prompt: string,
   opts: AiCallOpts = {},
+  baseUrl?: string,
 ): AiRequest {
   const temperature = opts.temperature ?? DEFAULT_TEMPERATURE;
   const maxTokens = opts.maxOutputTokens ?? DEFAULT_MAX_TOKENS;
@@ -174,13 +211,22 @@ export function buildRequest(
     }
     case 'groq':
     case 'openrouter':
-    case 'openai': {
+    case 'openai':
+    case 'deepseek':
+    case 'kimi':
+    case 'custom': {
       const url =
         id === 'groq'
           ? 'https://api.groq.com/openai/v1/chat/completions'
           : id === 'openrouter'
             ? 'https://openrouter.ai/api/v1/chat/completions'
-            : 'https://api.openai.com/v1/chat/completions';
+            : id === 'openai'
+              ? 'https://api.openai.com/v1/chat/completions'
+              : id === 'deepseek'
+                ? 'https://api.deepseek.com/chat/completions'
+                : id === 'kimi'
+                  ? 'https://api.moonshot.ai/v1/chat/completions'
+                  : customChatCompletionsUrl(baseUrl ?? '');
       return {
         url,
         headers: {
@@ -239,7 +285,10 @@ export function parseResponse(id: AiProviderId, json: unknown): string {
     }
     case 'groq':
     case 'openrouter':
-    case 'openai': {
+    case 'openai':
+    case 'deepseek':
+    case 'kimi':
+    case 'custom': {
       const choices = data.choices as
         | { message?: { content?: string } }[]
         | undefined;
@@ -259,7 +308,7 @@ export function parseResponse(id: AiProviderId, json: unknown): string {
 }
 
 /** The provider's own error words from a failure payload, when it
- * sent any. All five providers use the { error: { message } } shape. */
+ * sent any. All providers use the { error: { message } } shape. */
 export function providerErrorMessage(json: unknown): string | null {
   const data = json as { error?: { message?: string } } | null;
   const msg = data?.error?.message;

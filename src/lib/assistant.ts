@@ -331,28 +331,10 @@ async function generateContentDetailed(
     contents,
     generationConfig,
   });
-  let res: Response | null = null;
-  let usedModel = '';
   let lastDetail = '';
   let lastStatus = 0;
+  let sawEmpty = false;
   for (const model of ordered) {
-    try {
-      res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-          body: requestBody,
-        },
-      );
-    } catch {
-      throw new AssistantError('Could not reach the Gemini service — check the connection and try again.');
-    }
-    if (res.ok) {
-      winnerModel = model;
-      usedModel = model;
-      break;
-    }
     // EVERY failure falls through to the next candidate: 404 (listed but
     // refused), 429/5xx (per-model quota and load), and even 400/403 —
     // the fourth proof run showed a model answering one question and
@@ -361,33 +343,69 @@ async function generateContentDetailed(
     // chain fails, the error carries the last status and Google's words,
     // so the failure explains itself (a truly invalid key fails on every
     // model and its message says so).
-    lastStatus = res.status;
+    let res: Response;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 75000);
     try {
-      const errData = (await res.clone().json()) as { error?: { message?: string } };
-      if (errData.error?.message) lastDetail = errData.error.message.slice(0, 300);
+      res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+          body: requestBody,
+          signal: ctrl.signal,
+        },
+      );
     } catch {
-      /* keep the previous detail */
+      // A 75-second timeout aborts the attempt and falls through like
+      // any other per-model failure — one stuck model must never freeze
+      // the surface that asked. A plain network failure does the same;
+      // if every candidate fails this way, the connection error below
+      // is the honest summary.
+      clearTimeout(timer);
+      if (winnerModel === model) winnerModel = null;
+      continue;
     }
+    clearTimeout(timer);
+    if (!res.ok) {
+      lastStatus = res.status;
+      try {
+        const errData = (await res.clone().json()) as { error?: { message?: string } };
+        if (errData.error?.message) lastDetail = errData.error.message.slice(0, 300);
+      } catch {
+        /* keep the previous detail */
+      }
+      if (winnerModel === model) winnerModel = null;
+      continue;
+    }
+    const data = (await res.json()) as {
+      candidates?: { content?: { parts?: { text?: string }[] } }[];
+    };
+    const text = (data.candidates?.[0]?.content?.parts ?? [])
+      .map((p) => p.text ?? '')
+      .join('')
+      .trim();
+    if (text) {
+      winnerModel = model;
+      return { text, model };
+    }
+    // An ok-but-empty answer is a per-model failure, not a verdict on
+    // the key: a thinking model can spend its whole token budget on
+    // thought and return no visible text. Fall through — the router's
+    // law ("empty answers count as failures") applies inside the
+    // Gemini path too.
+    sawEmpty = true;
     if (winnerModel === model) winnerModel = null;
-    res = null;
-    continue;
   }
-  if (!res) {
-    throw new AssistantError(
-      `No Gemini model available to this key would answer (last HTTP ${lastStatus}).${lastDetail ? ` Google said: ${lastDetail}` : ''}`,
-    );
-  }
-  const data = (await res.json()) as {
-    candidates?: { content?: { parts?: { text?: string }[] } }[];
-  };
-  const text = (data.candidates?.[0]?.content?.parts ?? [])
-    .map((p) => p.text ?? '')
-    .join('')
-    .trim();
-  if (!text) {
+  if (sawEmpty) {
     throw new AssistantError('Gemini returned an empty answer. Try asking again.');
   }
-  return { text, model: usedModel };
+  if (!lastStatus) {
+    throw new AssistantError('Could not reach the Gemini service — check the connection and try again.');
+  }
+  throw new AssistantError(
+    `No Gemini model available to this key would answer (last HTTP ${lastStatus}).${lastDetail ? ` Google said: ${lastDetail}` : ''}`,
+  );
 }
 
 async function generateContent(

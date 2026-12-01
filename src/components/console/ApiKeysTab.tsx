@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { BellRing, CheckCircle2, Eye, EyeOff, KeyRound, Loader2, Plus, RefreshCw, Send, Sparkles, Trash2, XCircle } from 'lucide-react';
 import { firestoreSdk, getDb, isDemoMode } from '../../lib/firebase';
 import {
+  configuredProviders,
   loadAiConfig,
   saveAiConfig,
   testProvider,
@@ -376,18 +377,22 @@ const AI_ROLE_LABELS: Record<AiRole, string> = {
 
 /**
  * AI providers — the multi-provider router's desk (lib/aiRouter).
- * Five providers, one per row: a write-only key field (the saved key
+ * Eight providers, one per row: a write-only key field (the saved key
  * is never rendered back — the field only reports that one exists),
  * an editable model, a live Test that asks that provider alone, and
- * per-role routing under it. Everything persists into the same
- * owner-only apiKeys document, under its `ai` field; the Gemini key
- * saved in the generic desk below already counts as the Gemini key
- * here until a dedicated one is saved.
+ * per-role routing under it. The Custom row adds a base-URL field —
+ * it is the generic slot for any OpenAI-compatible endpoint, so it
+ * only counts as configured once key, base URL and model are all
+ * saved. Everything persists into the same owner-only apiKeys
+ * document, under its `ai` field; the Gemini key saved in the generic
+ * desk below already counts as the Gemini key here until a dedicated
+ * one is saved.
  */
 function AiProvidersCard() {
   const [cfg, setCfg] = useState<AiConfig | null>(null);
   const [keyDrafts, setKeyDrafts] = useState<Partial<Record<AiProviderId, string>>>({});
   const [modelDrafts, setModelDrafts] = useState<Partial<Record<AiProviderId, string>>>({});
+  const [baseUrlDrafts, setBaseUrlDrafts] = useState<Partial<Record<AiProviderId, string>>>({});
   const [testing, setTesting] = useState<AiProviderId | null>(null);
   const [testResults, setTestResults] = useState<
     Partial<Record<AiProviderId, { ok: boolean; message: string }>>
@@ -399,6 +404,7 @@ function AiProvidersCard() {
     const c = await loadAiConfig();
     setCfg(c);
     setModelDrafts({ ...c.models });
+    setBaseUrlDrafts({ ...c.baseUrls });
   }, []);
 
   useEffect(() => {
@@ -415,7 +421,7 @@ function AiProvidersCard() {
     );
   }
 
-  const configured = PROVIDER_ORDER.filter((id) => cfg.keys[id]);
+  const configured = configuredProviders(cfg);
   const month = usageMonthKey();
   const usageParts = PROVIDER_ORDER.filter(
     (id) => (cfg.usage[month]?.[id] ?? 0) > 0,
@@ -429,11 +435,17 @@ function AiProvidersCard() {
         ...cfg,
         keys: { ...cfg.keys },
         models: { ...cfg.models },
+        baseUrls: { ...cfg.baseUrls },
       };
       const typed = (keyDrafts[id] ?? '').trim();
       if (typed) next.keys[id] = typed;
       const model = (modelDrafts[id] ?? '').trim();
       if (model) next.models[id] = model;
+      if (id === 'custom') {
+        const baseUrl = (baseUrlDrafts[id] ?? '').trim();
+        if (baseUrl) next.baseUrls[id] = baseUrl;
+        else delete next.baseUrls[id];
+      }
       await saveAiConfig(next);
       await logAudit('ai.provider.save', PROVIDER_LABELS[id]);
       setKeyDrafts((d) => ({ ...d, [id]: '' }));
@@ -502,8 +514,10 @@ function AiProvidersCard() {
             assistant chat — calls the router, not one provider. Each role tries its chosen
             provider first, then the default, then the rest, and every answer names the
             provider that actually produced it. Free tiers first: Gemini, Groq and
-            OpenRouter&rsquo;s free models cost nothing; OpenAI and Anthropic are paid and
-            stay dark until you save their keys. Keys live in this same owner-only document
+            OpenRouter&rsquo;s free models cost nothing; OpenAI, Anthropic, DeepSeek and
+            Kimi (Moonshot) are paid and stay dark until you save their keys — and the
+            Custom slot at the end takes any other OpenAI-compatible API by base URL.
+            Keys live in this same owner-only document
             and are never shown back — a saved key only reports that it exists.
             {isDemoMode && ' Demo mode: AI settings are kept for this session only.'}
           </p>
@@ -542,12 +556,39 @@ function AiProvidersCard() {
                   <span className="label-dark">Model</span>
                   <input
                     className="input-dark font-mono text-sm"
+                    placeholder={id === 'custom' ? 'The model name this endpoint expects' : undefined}
                     value={modelDrafts[id] ?? ''}
                     onChange={(e) => setModelDrafts((d) => ({ ...d, [id]: e.target.value }))}
                     autoComplete="off"
                   />
                 </label>
               </div>
+              {id === 'custom' && (
+                <div className="mt-3">
+                  <label className="block">
+                    <span className="label-dark">Base URL</span>
+                    <input
+                      className="input-dark font-mono text-sm"
+                      placeholder="https://api.example.com/v1"
+                      value={baseUrlDrafts[id] ?? ''}
+                      onChange={(e) => setBaseUrlDrafts((d) => ({ ...d, [id]: e.target.value }))}
+                      autoComplete="off"
+                    />
+                  </label>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-500">
+                    One slot for any OpenAI-compatible API — Mistral, xAI Grok, Together,
+                    Perplexity, or your own server. Paste the base URL and the router appends
+                    /chat/completions; a pasted URL already ending in /chat/completions is
+                    used as-is.
+                  </p>
+                  {saved && !configured.includes('custom') && (
+                    <p className="mt-1 text-xs text-amber-300">
+                      Key saved — Custom joins the rotation once a base URL and a model are
+                      saved too.
+                    </p>
+                  )}
+                </div>
+              )}
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <button
                   className="btn-primary !px-3 !py-1.5 text-xs"

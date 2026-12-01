@@ -1,9 +1,11 @@
 /**
  * AI router — the impure half of the multi-provider layer.
  *
- * The Studio Assistant no longer depends on a single Gemini key: five
- * providers (Gemini, Groq, OpenRouter, OpenAI, Anthropic) sit behind
- * one complete() call, routed per role with automatic fallback. The
+ * The Studio Assistant no longer depends on a single Gemini key: eight
+ * providers (Gemini, Groq, OpenRouter, OpenAI, Anthropic, DeepSeek,
+ * Kimi, and a generic Custom slot for any OpenAI-compatible endpoint)
+ * sit behind one complete() call, routed per role with automatic
+ * fallback. The
  * pure shapes (requests, parsers, chain resolution) live in
  * lib/aiProviders.ts; this module owns storage and the network.
  *
@@ -61,6 +63,9 @@ export {
 export interface AiConfig {
   keys: Partial<Record<AiProviderId, string>>;
   models: Record<AiProviderId, string>;
+  /** Per-provider endpoint base URL — only the Custom slot reads it;
+   * the other providers' hosts are fixed in the registry. */
+  baseUrls: Partial<Record<AiProviderId, string>>;
   routing: AiRouting;
   usage: Record<string, Partial<Record<AiProviderId, number>>>;
 }
@@ -68,6 +73,7 @@ export interface AiConfig {
 interface StoredAiBlob {
   keys?: Partial<Record<AiProviderId, string>>;
   models?: Partial<Record<AiProviderId, string>>;
+  baseUrls?: Partial<Record<AiProviderId, string>>;
   routing?: Partial<AiRouting>;
   usage?: Record<string, Partial<Record<AiProviderId, number>>>;
 }
@@ -136,6 +142,17 @@ function cleanKeys(
   return out;
 }
 
+function cleanBaseUrls(
+  baseUrls: Partial<Record<AiProviderId, string>> | undefined,
+): Partial<Record<AiProviderId, string>> {
+  const out: Partial<Record<AiProviderId, string>> = {};
+  for (const id of PROVIDER_ORDER) {
+    const v = baseUrls?.[id]?.trim();
+    if (v) out[id] = v;
+  }
+  return out;
+}
+
 /** The full AI configuration with defaults filled: per-provider keys
  * (the desk's existing Gemini key counts until the AI section saves
  * its own), editable models, per-role routing, monthly usage. */
@@ -149,20 +166,40 @@ export async function loadAiConfig(): Promise<AiConfig> {
     if (m) models[id] = m;
   }
   const routing: AiRouting = { ...DEFAULT_ROUTING, ...(blob.routing ?? {}) };
-  return { keys, models, routing, usage: blob.usage ?? {} };
+  return {
+    keys,
+    models,
+    baseUrls: cleanBaseUrls(blob.baseUrls),
+    routing,
+    usage: blob.usage ?? {},
+  };
 }
 
 export async function saveAiConfig(cfg: AiConfig): Promise<void> {
   await writeAiBlob({
     keys: cleanKeys(cfg.keys),
     models: cfg.models,
+    baseUrls: cleanBaseUrls(cfg.baseUrls),
     routing: cfg.routing,
     usage: cfg.usage,
   });
 }
 
+/**
+ * A provider counts as configured when the router can actually call
+ * it: a saved key — and for the Custom slot, also the base URL and
+ * the model the owner's endpoint expects (it has no defaults).
+ */
+export function isProviderConfigured(cfg: AiConfig, id: AiProviderId): boolean {
+  if (!cfg.keys[id]?.trim()) return false;
+  if (id === 'custom') {
+    return !!cfg.baseUrls.custom?.trim() && !!cfg.models.custom?.trim();
+  }
+  return true;
+}
+
 export function configuredProviders(cfg: AiConfig): AiProviderId[] {
-  return PROVIDER_ORDER.filter((id) => !!cfg.keys[id]?.trim());
+  return PROVIDER_ORDER.filter((id) => isProviderConfigured(cfg, id));
 }
 
 export function hasAnyProvider(cfg: AiConfig): boolean {
@@ -184,6 +221,25 @@ async function callProvider(
   const model = cfg.models[id]?.trim() || DEFAULT_MODELS[id];
   const system = opts.system ?? DRAFT_SYSTEM_PROMPT;
 
+  if (id === 'custom') {
+    // The Custom slot has no built-in endpoint or model: name what is
+    // missing in plain words instead of letting a raw fetch fail.
+    if (!cfg.baseUrls.custom?.trim()) {
+      throw new AiProviderError(
+        id,
+        0,
+        'The Custom provider has no base URL saved yet — add the endpoint base URL in the API Keys tab (for example https://api.example.com/v1), save, and try again.',
+      );
+    }
+    if (!cfg.models.custom?.trim()) {
+      throw new AiProviderError(
+        id,
+        0,
+        'The Custom provider has no model saved yet — type the model name the endpoint expects in the API Keys tab, save, and try again.',
+      );
+    }
+  }
+
   if (id === 'gemini') {
     // The proven single-key path: per-key model listing + fall-through
     // in lib/assistant. Its errors already carry Google's own words.
@@ -201,7 +257,7 @@ async function callProvider(
     return { text, model: used || model };
   }
 
-  const req = buildRequest(id, key, model, prompt, { ...opts, system });
+  const req = buildRequest(id, key, model, prompt, { ...opts, system }, cfg.baseUrls[id]);
   let res: Response;
   try {
     res = await fetch(req.url, {
@@ -284,10 +340,29 @@ export async function testProvider(
   if (!cfg.keys[id]?.trim()) {
     return { ok: false, error: `No ${PROVIDER_LABELS[id]} key is saved yet.` };
   }
+  if (id === 'custom') {
+    if (!cfg.baseUrls.custom?.trim()) {
+      return {
+        ok: false,
+        error:
+          'No base URL is saved for the Custom provider yet — paste the endpoint base URL (for example https://api.example.com/v1), save, then test.',
+      };
+    }
+    if (!cfg.models.custom?.trim()) {
+      return {
+        ok: false,
+        error:
+          'No model is saved for the Custom provider yet — type the model name the endpoint expects, save, then test.',
+      };
+    }
+  }
   try {
     const { text, model } = await callProvider(cfg, id, 'Reply with exactly: OK', {
       temperature: 0,
-      maxOutputTokens: 16,
+      // 512, not a handful: thinking models spend part of the budget
+      // on thought before any visible text exists — a 16-token test
+      // budget starved Gemini into a guaranteed empty answer.
+      maxOutputTokens: 512,
     });
     if (!text.trim()) {
       return { ok: false, error: `${PROVIDER_LABELS[id]} answered with an empty reply.` };
