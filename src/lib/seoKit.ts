@@ -175,6 +175,36 @@ function cleanLine(line: string): string {
     .trim();
 }
 
+/**
+ * The garble guard — shared by the kit parser and the editor's older
+ * "Suggest SEO titles" button. A live sighting (2026-12-02) applied
+ * the string "i-o-n-s- -D-o-n-'-t- -M-a-t" as an SEO title: a response
+ * corrupted into alternating character-hyphen pairs, accepted because
+ * the old parsing took any line. A plausible title has real words in
+ * it: at least 3 words, at least 15 characters, hyphens as seasoning
+ * (≤ 30% of the characters), and never the alternating char-hyphen
+ * pattern itself.
+ */
+export function isPlausibleTitle(title: string): boolean {
+  const t = title.trim();
+  if (t.length < 15) return false;
+  if (t.split(/\s+/).filter(Boolean).length < 3) return false;
+  const hyphens = (t.match(/-/g) ?? []).length;
+  if (hyphens / t.length > 0.3) return false;
+  if (/^(.\-)+./.test(t)) return false;
+  return true;
+}
+
+/** Trim to at most `max` characters at the last word boundary that
+ *  fits — an over-long field is shortened, never dropped whole. */
+function trimAtWordBoundary(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max);
+  const lastSpace = cut.lastIndexOf(' ');
+  const base = lastSpace > 0 ? cut.slice(0, lastSpace) : cut;
+  return base.replace(/[\s,;:.!?\-–—]+$/, '').trim();
+}
+
 type KitSection =
   | 'primary'
   | 'related'
@@ -196,22 +226,38 @@ const SECTION_HEADS: Record<string, KitSection> = {
   LINKS: 'links',
 };
 
+/** A parsed kit plus the plain-words record of every repair and
+ *  absence the salvage made — the card shows them, so nothing the
+ *  parser touched is ever silent. */
+export interface ParsedSeoKit {
+  kit: SeoKit;
+  notes: string[];
+}
+
 /**
- * Parse Gemini's structured kit reply. Strict by design — the same law
- * as the evidence parser in the editor: anything that doesn't fit the
- * shape is dropped, never repaired by guessing. Internal-link slugs
- * are validated against the real published shelf (`validLinkSlugs`);
- * an invented slug is dropped, however good its anchor text sounds.
- * The slug is normalised to kebab and capped at 60 characters.
+ * Parse Gemini's structured kit reply — SALVAGE parsing, since the
+ * live defect of 2026-12-02: a reply cut off mid-stream (the kit call
+ * ran on the 700-token short-draft budget) lost its titles and meta
+ * silently, because strict parsing dropped whatever didn't fit. Now
+ * every complete field that arrived is kept: however many title lines
+ * survived (≥ 1 is a valid kit), over-long titles and meta are trimmed
+ * at a word boundary instead of dropped, and garbled title lines are
+ * rejected by isPlausibleTitle. Each repair or absence is recorded in
+ * `notes` in plain words for the card to show. Internal-link slugs
+ * are still validated against the real published shelf
+ * (`validLinkSlugs`); an invented slug is dropped, however good its
+ * anchor text sounds. The slug is normalised to kebab and capped at
+ * 60 characters.
  *
- * Returns null when the reply carries none of the kit's core (no
- * primary keyword, no titles, no meta) — the caller then shows the
- * raw output instead of a half-invented kit.
+ * Returns null only when the reply carries no parseable primary
+ * keyword at all — the caller then shows the raw output instead of a
+ * half-invented kit. A kit with a primary keyword but no titles and
+ * no meta is still a kit; its notes say what is missing.
  */
 export function parseSeoKit(
   raw: string,
   validLinkSlugs: ReadonlySet<string>,
-): SeoKit | null {
+): ParsedSeoKit | null {
   const sections: Record<KitSection, string[]> = {
     primary: [],
     related: [],
@@ -245,11 +291,62 @@ export function parseSeoKit(
     .map((s) => cleanLine(s))
     .filter(Boolean)
     .slice(0, 6);
-  const seoTitles = sections.titles
-    .map(cleanLine)
-    .filter((l) => l.length > 3)
-    .slice(0, 3);
-  const metaDescription = firstClean(sections.meta);
+
+  const notes: string[] = [];
+
+  /* Titles — keep every complete line that arrived. Garbled lines are
+   * rejected by the guard; over-long ones are trimmed at a word
+   * boundary. Both repairs are counted for the notes. */
+  const seoTitles: string[] = [];
+  let trimmedTitles = 0;
+  let garbledTitles = 0;
+  for (const line of sections.titles) {
+    const cleaned = cleanLine(line);
+    if (!cleaned) continue;
+    if (!isPlausibleTitle(cleaned)) {
+      garbledTitles += 1;
+      continue;
+    }
+    if (cleaned.length > 60) {
+      trimmedTitles += 1;
+      seoTitles.push(trimAtWordBoundary(cleaned, 60));
+    } else {
+      seoTitles.push(cleaned);
+    }
+    if (seoTitles.length >= 3) break;
+  }
+  if (trimmedTitles > 0) {
+    notes.push(
+      `${trimmedTitles} title${trimmedTitles === 1 ? ' was' : 's were'} trimmed to fit 60 characters.`,
+    );
+  }
+  if (garbledTitles > 0) {
+    notes.push(
+      `${garbledTitles} title${garbledTitles === 1 ? '' : 's'} came back garbled and ${garbledTitles === 1 ? 'was' : 'were'} dropped.`,
+    );
+  }
+  if (seoTitles.length === 0) {
+    notes.push(
+      'No usable SEO titles arrived — use the “Suggest SEO titles” button below or write one yourself.',
+    );
+  } else if (seoTitles.length < 3) {
+    notes.push(
+      `Only ${seoTitles.length} of the 3 SEO titles arrived — the answer may have been cut off.`,
+    );
+  }
+
+  /* Meta — trimmed at a word boundary when over-long; absent stays
+   * absent, and the absence is named on the card, never silent. */
+  let metaDescription = firstClean(sections.meta);
+  if (metaDescription.length > 160) {
+    metaDescription = trimAtWordBoundary(metaDescription, 160);
+    notes.push('The meta description was trimmed to fit 160 characters.');
+  }
+  if (!metaDescription) {
+    notes.push(
+      'No meta description arrived — draft one with the button below or write it yourself.',
+    );
+  }
 
   let slug = slugifyKit(firstClean(sections.slug));
   if (slug.length > 60) slug = slug.slice(0, 60).replace(/-+$/, '');
@@ -278,17 +375,20 @@ export function parseSeoKit(
     if (internalLinks.length >= 4) break;
   }
 
-  if (!primaryKeyword && seoTitles.length === 0 && !metaDescription) {
+  if (!primaryKeyword) {
     return null;
   }
   return {
-    primaryKeyword,
-    relatedKeyphrases,
-    seoTitles,
-    metaDescription,
-    slug,
-    excerpt,
-    internalLinks,
+    kit: {
+      primaryKeyword,
+      relatedKeyphrases,
+      seoTitles,
+      metaDescription,
+      slug,
+      excerpt,
+      internalLinks,
+    },
+    notes,
   };
 }
 

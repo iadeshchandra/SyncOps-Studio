@@ -60,6 +60,7 @@ import { strikingDistance } from '../../lib/opportunities';
 import {
   composeEvidence,
   isKitEmpty,
+  isPlausibleTitle,
   matchQueriesToTopic,
   parseSeoKit,
   pickSiblings,
@@ -207,6 +208,9 @@ export default function ArticlesTab() {
   const [aiKey, setAiKey] = useState<string | null | undefined>(undefined);
   const [aiBusy, setAiBusy] = useState<string | null>(null);
   const [aiError, setAiError] = useState('');
+  /* The raw Gemini answer behind a garbled AI result — kept so the
+   * panel can show what actually came back instead of a silent blank. */
+  const [aiRaw, setAiRaw] = useState('');
   const [aiTitles, setAiTitles] = useState<string[]>([]);
   const [aiMeta, setAiMeta] = useState('');
   const [aiKeys, setAiKeys] = useState<{ focus: string; related: string[] } | null>(null);
@@ -232,6 +236,7 @@ export default function ArticlesTab() {
   const [kitTopic, setKitTopic] = useState('');
   const [kit, setKit] = useState<{
     data: SeoKit;
+    notes: string[];
     line: string;
     note: string | null;
   } | null>(null);
@@ -611,6 +616,7 @@ export default function ArticlesTab() {
     if (!aiKey || aiBusy) return;
     setAiBusy(action);
     setAiError('');
+    setAiRaw('');
     try {
       await fn(aiKey);
     } catch (e) {
@@ -635,7 +641,23 @@ export default function ArticlesTab() {
         key,
         `Post title: ${draft.title || '(untitled)'}\nFocus keyphrase: ${draft.focusKeyword || '(none set)'}\nPost opening:\n${draft.body.slice(0, 900)}\n\nWrite exactly 3 SEO title options for this blog post — one per line, no numbering, no quotes, each roughly 50–60 characters, plain English.`,
       );
-      setAiTitles(cleanAiLines(out).slice(0, 3));
+      /* Garble guard (shared with the kit parser): a corrupted answer
+       * — alternating character-hyphen pairs, as applied live on
+       * 2026-12-02 — must never reach the apply buttons. When every
+       * candidate is filtered out, say so plainly and keep the raw
+       * answer visible under the error. */
+      const good = cleanAiLines(out).filter(isPlausibleTitle);
+      if (good.length === 0) {
+        setAiTitles([]);
+        if (out.trim()) {
+          setAiError(
+            "The assistant's answer came back garbled — nothing was applied. Try again.",
+          );
+          setAiRaw(out);
+        }
+        return;
+      }
+      setAiTitles(good.slice(0, 3));
     });
 
   const aiDraftMeta = () =>
@@ -921,7 +943,9 @@ export default function ArticlesTab() {
         '<slug> | <anchor text>',
         '(up to 4 LINKS lines, slugs only from the PUBLISHED list above; omit the LINKS section entirely if no published post genuinely fits)',
       ].join('\n');
-      const out = await draftWithGemini(aiKey, prompt);
+      const out = await draftWithGemini(aiKey, prompt, {
+        maxOutputTokens: 2048,
+      });
       const parsed = parseSeoKit(
         out,
         new Set(publishedShelf.map((a) => a.id)),
@@ -938,7 +962,12 @@ export default function ArticlesTab() {
         queryCount: tokenSeen && !queriesFailed ? matched.length : null,
         queriesFailed,
       });
-      setKit({ data: parsed, line: ev.line, note: ev.note });
+      setKit({
+        data: parsed.kit,
+        notes: parsed.notes,
+        line: ev.line,
+        note: ev.note,
+      });
     } catch (e) {
       setKitError(
         e instanceof Error ? e.message : 'The assistant could not answer — try again.',
@@ -1898,6 +1927,13 @@ export default function ArticlesTab() {
                                 {kit.note}
                               </p>
                             )}
+                            {kit.notes.length > 0 && (
+                              <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11px] leading-relaxed text-slate-400">
+                                {kit.notes.map((n) => (
+                                  <li key={n}>{n}</li>
+                                ))}
+                              </ul>
+                            )}
                           </div>
                           {(kit.data.primaryKeyword ||
                             kit.data.relatedKeyphrases.length > 0 ||
@@ -2508,6 +2544,16 @@ export default function ArticlesTab() {
                             <p className="mt-2 text-xs leading-relaxed text-rose-400">
                               {aiError}
                             </p>
+                          )}
+                          {aiError && aiRaw && (
+                            <details className="mt-2">
+                              <summary className="cursor-pointer text-[11px] text-slate-400 hover:text-slate-200">
+                                The assistant&rsquo;s raw answer
+                              </summary>
+                              <pre className="mt-1.5 max-h-48 overflow-auto whitespace-pre-wrap rounded bg-slate-900 p-2 text-[11px] leading-relaxed text-slate-400">
+                                {aiRaw}
+                              </pre>
+                            </details>
                           )}
                           {evidenceNote && (
                             <p className="mt-2 text-xs leading-relaxed text-slate-400">
