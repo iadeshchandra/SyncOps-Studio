@@ -5,7 +5,7 @@ import Header from '../components/Header';
 import Footer from '../components/Footer';
 import { usePageMeta } from '../lib/meta';
 import { usePublicServiceLines } from '../lib/siteConfig';
-import { displayPrice } from '../data/services';
+import { displayPrice, SERVICE_LINES } from '../data/services';
 import { useHireModal } from '../components/HireModal';
 import PackageCard from '../components/PackageCard';
 
@@ -23,6 +23,10 @@ export default function ServiceDetail() {
   );
 
   if (!line) return <Navigate to="/" replace />;
+  // The guarantee is a code-level promise, not book data: the console's
+  // saved service book has no guarantee field and drops it on save, so the
+  // strip reads it from the built-in line by id and can never be saved away.
+  const guarantee = SERVICE_LINES.find((l) => l.id === line.id)?.guarantee;
   const Icon = ICONS[line.icon] ?? Satellite;
   const others = lines.filter((l) => l.id !== line.id);
 
@@ -82,12 +86,12 @@ export default function ServiceDetail() {
           ))}
         </div>
 
-        {line.guarantee && (
+        {guarantee && (
           <div className="mt-8 flex gap-3 rounded-lg border border-emerald-800/50 bg-emerald-950/20 px-5 py-4">
             <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-300" />
             <p className="text-sm leading-relaxed text-slate-300">
               <span className="font-semibold text-slate-100">The Verification Guarantee. </span>
-              {line.guarantee}
+              {guarantee}
             </p>
           </div>
         )}
