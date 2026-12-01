@@ -344,12 +344,16 @@ service cloud.firestore {
     // only the owner may read or delete. No listing for strangers, no updates.
     match /leads/{leadId} {
       allow read: if isOwner();
-      allow create: if request.resource.data.keys().hasOnly(['email', 'domain', 'score', 'grade', 'createdAt', 'source', 'quote'])
+      allow create: if request.resource.data.keys().hasOnly(['email', 'domain', 'score', 'grade', 'createdAt', 'source', 'quote', 'entryPage'])
         && request.resource.data.email is string
         && request.resource.data.email.size() > 3
         && request.resource.data.email.size() < 160
         && (!('source' in request.resource.data)
             || (request.resource.data.source is string && request.resource.data.source.size() <= 40))
+        && (!('entryPage' in request.resource.data)
+            || (request.resource.data.entryPage is string
+                && request.resource.data.entryPage.size() <= 200
+                && request.resource.data.entryPage.matches('^/.*')))
         && (!('quote' in request.resource.data)
             || (request.resource.data.quote is map
                 && request.resource.data.quote.keys().hasOnly(['serviceLineId', 'platforms', 'adSpendBand', 'storeCount', 'problem', 'whatsapp'])

@@ -137,8 +137,19 @@ const checks = [
     'Lead create is shape-locked (exact hasOnly field list)',
     () =>
       leadsBlock.includes(
-        "hasOnly(['email', 'domain', 'score', 'grade', 'createdAt', 'source', 'quote'])",
+        "hasOnly(['email', 'domain', 'score', 'grade', 'createdAt', 'source', 'quote', 'entryPage'])",
       ),
+  ],
+  [
+    'Lead entryPage is optional (absent-or-guarded create field)',
+    () => leadsBlock.includes("!('entryPage' in request.resource.data)"),
+  ],
+  [
+    'Lead entryPage is a bounded path string (string, <= 200, starts with /)',
+    () =>
+      leadsBlock.includes('request.resource.data.entryPage is string') &&
+      leadsBlock.includes('request.resource.data.entryPage.size() <= 200') &&
+      leadsBlock.includes("request.resource.data.entryPage.matches('^/.*')"),
   ],
   [
     'Lead email is a bounded string (4–159 chars)',
