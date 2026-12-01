@@ -1,5 +1,5 @@
 import { Link, Navigate, useParams } from 'react-router-dom';
-import { ArrowRight, ArrowUpRight, Satellite, Radar, AppWindow, Bot, ScanSearch } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Satellite, Radar, AppWindow, Bot, ScanSearch, ShieldCheck } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
@@ -81,6 +81,16 @@ export default function ServiceDetail() {
             />
           ))}
         </div>
+
+        {line.guarantee && (
+          <div className="mt-8 flex gap-3 rounded-lg border border-emerald-800/50 bg-emerald-950/20 px-5 py-4">
+            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-300" />
+            <p className="text-sm leading-relaxed text-slate-300">
+              <span className="font-semibold text-slate-100">The Verification Guarantee. </span>
+              {line.guarantee}
+            </p>
+          </div>
+        )}
 
         <div className="glass mt-12 flex flex-col gap-3 rounded-lg p-6 sm:flex-row sm:items-center sm:justify-between">
           <div>

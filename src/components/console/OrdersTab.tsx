@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Loader2, X, Trash2, PackageCheck, ExternalLink, History, MessageSquare, Plus, Star, Banknote, ListChecks, Wallet,
   FileEdit,
   Download,
+  ShieldCheck,
 } from 'lucide-react';
 import {
   listOrders,
@@ -15,9 +16,12 @@ import {
   paidTotal,
   STAGES,
   orderRef,
+  VERIFICATION_RESULT_LABELS,
   type Order,
   type Delivery,
+  type VerificationResult,
 } from '../../lib/portal';
+import { downloadVerificationPack } from '../../lib/verificationPdf';
 import { getReview, setReviewPublished, type Review } from '../../lib/reviews';
 import { listClaims, decideClaim, type PaymentClaim } from '../../lib/payments';
 import { getIntakeForm, listRevisions, decideRevision, type IntakeForm, type RevisionRequest } from '../../lib/portal';
@@ -45,6 +49,12 @@ const DELIVERY_TONE: Record<Delivery['status'], string> = {
   pending: 'border-amber-700/60 bg-amber-950/40 text-amber-300',
   accepted: 'border-emerald-700/60 bg-emerald-950/40 text-emerald-300',
   revision: 'border-rose-800/60 bg-rose-950/40 text-rose-300',
+};
+
+const VERIFICATION_TONE: Record<VerificationResult, string> = {
+  verified: 'border-emerald-700/60 bg-emerald-950/40 text-emerald-300',
+  issues: 'border-amber-700/60 bg-amber-950/40 text-amber-300',
+  'not-firing': 'border-rose-800/60 bg-rose-950/40 text-rose-300',
 };
 
 function ageDays(ts: number): string {
@@ -118,6 +128,12 @@ export default function OrdersTab() {
   const [dNote, setDNote] = useState('');
   const [dLinks, setDLinks] = useState('');
   const [dBusy, setDBusy] = useState(false);
+  const [vPlatform, setVPlatform] = useState('');
+  const [vEvent, setVEvent] = useState('');
+  const [vResult, setVResult] = useState<VerificationResult>('verified');
+  const [vNote, setVNote] = useState('');
+  const [vRemoveArmedId, setVRemoveArmedId] = useState<string | null>(null);
+  const [vPackBusy, setVPackBusy] = useState(false);
 
   const refreshDeliveries = useCallback(async (orderId: string) => {
     try {
@@ -477,6 +493,60 @@ export default function OrdersTab() {
       setNotice(e instanceof Error ? e.message : 'Delivery failed.');
     } finally {
       setDBusy(false);
+    }
+  };
+
+  const handleAddVerification = (order: Order) =>
+    mutate(
+      async () => {
+        const row = {
+          id: `vc-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
+          platform: vPlatform.trim(),
+          event: vEvent.trim(),
+          result: vResult,
+          checkedAt: Date.now(),
+          note: vNote.trim() || undefined,
+        };
+        const verification = [...(order.verification ?? []), row];
+        const activity = appendActivity(
+          order,
+          'verification',
+          `Verification recorded — ${row.platform} · ${row.event}: ${VERIFICATION_RESULT_LABELS[row.result]}.`,
+          'architect',
+        );
+        await updateOrder(order.id, { verification, activity });
+        setSelected((s) => (s && s.id === order.id ? { ...s, verification, activity } : s));
+        setVPlatform('');
+        setVEvent('');
+        setVNote('');
+      },
+      'order.verification',
+      `${order.id} ${vPlatform.trim()} ${vEvent.trim()} -> ${vResult}`,
+    );
+
+  const handleRemoveVerification = (order: Order, rowId: string) =>
+    mutate(
+      async () => {
+        const verification = (order.verification ?? []).filter((r) => r.id !== rowId);
+        const activity = appendActivity(order, 'verification', 'A verification row was removed.', 'architect');
+        await updateOrder(order.id, { verification, activity });
+        setSelected((s) => (s && s.id === order.id ? { ...s, verification, activity } : s));
+        setVRemoveArmedId(null);
+      },
+      'order.verification.remove',
+      `${order.id} ${rowId}`,
+    );
+
+  const handleDownloadPack = async (order: Order) => {
+    setVPackBusy(true);
+    setNotice(null);
+    try {
+      const ok = await downloadVerificationPack(order);
+      if (!ok) {
+        setNotice('The verification pack could not be generated — no rows recorded, or the PDF engine failed.');
+      }
+    } finally {
+      setVPackBusy(false);
     }
   };
 
@@ -1313,6 +1383,115 @@ export default function OrdersTab() {
                 </button>
               </div>
             )}
+
+            {/* Verification — the recorded test-log checks behind the guarantee */}
+            <div className="mt-6 border-t border-slate-800/80 pt-5">
+              <p className="label-dark flex items-center gap-2">
+                <ShieldCheck className="h-4 w-4 text-emerald-400" /> Verification — test-log checks
+              </p>
+              <div className="space-y-3">
+                {(selected.verification ?? []).map((row) => (
+                  <div key={row.id} className="rounded-md border border-slate-800/80 bg-slate-950/60 p-3.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className={cx('rounded border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider', VERIFICATION_TONE[row.result])}>
+                        {VERIFICATION_RESULT_LABELS[row.result]}
+                      </span>
+                      <span className="text-sm font-semibold text-slate-200">{row.platform}</span>
+                      <span className="text-sm text-slate-300">{row.event}</span>
+                      <span className="telemetry">{new Date(row.checkedAt).toLocaleString()}</span>
+                      {vRemoveArmedId === row.id ? (
+                        <span className="ml-auto flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => void handleRemoveVerification(selected, row.id)}
+                            className="text-xs font-semibold text-rose-300 hover:text-rose-200"
+                          >
+                            Confirm remove
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setVRemoveArmedId(null)}
+                            className="text-xs font-semibold text-slate-400 hover:text-slate-300"
+                          >
+                            Keep
+                          </button>
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setVRemoveArmedId(row.id)}
+                          className="ml-auto text-xs font-semibold text-slate-500 hover:text-slate-300"
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                    {row.note && <p className="mt-2 text-sm leading-relaxed text-slate-400">{row.note}</p>}
+                  </div>
+                ))}
+                {(selected.verification ?? []).length === 0 && (
+                  <p className="telemetry">
+                    no checks recorded yet — record each event you verify in the platform&apos;s test
+                    log; the verification pack is generated from these rows only.
+                  </p>
+                )}
+              </div>
+              <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+                <input
+                  value={vPlatform}
+                  onChange={(e) => setVPlatform(e.target.value)}
+                  placeholder="Platform — Meta, GA4, TikTok…"
+                  className="input-dark w-full"
+                  aria-label="Verification platform"
+                />
+                <input
+                  value={vEvent}
+                  onChange={(e) => setVEvent(e.target.value)}
+                  placeholder="Event — Purchase, Lead, AddToCart…"
+                  className="input-dark w-full"
+                  aria-label="Verification event name"
+                />
+                <select
+                  value={vResult}
+                  onChange={(e) => setVResult(e.target.value as VerificationResult)}
+                  className="input-dark w-full"
+                  aria-label="Verification result"
+                >
+                  <option value="verified">Verified</option>
+                  <option value="issues">Firing with issues</option>
+                  <option value="not-firing">Not firing</option>
+                </select>
+                <input
+                  value={vNote}
+                  onChange={(e) => setVNote(e.target.value)}
+                  placeholder="Note (optional) — EMQ 9.4, dedup confirmed…"
+                  className="input-dark w-full"
+                  aria-label="Verification note"
+                />
+              </div>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  disabled={saving || vPlatform.trim().length < 2 || vEvent.trim().length < 1}
+                  onClick={() => void handleAddVerification(selected)}
+                  className="btn-primary px-4 py-2.5 text-sm disabled:opacity-50"
+                >
+                  <ShieldCheck className="h-4 w-4" /> Record check
+                </button>
+                {(selected.verification ?? []).length > 0 ? (
+                  <button
+                    type="button"
+                    disabled={vPackBusy}
+                    onClick={() => void handleDownloadPack(selected)}
+                    className="btn-ghost px-4 py-2.5 text-sm disabled:opacity-50"
+                  >
+                    <Download className="h-4 w-4" /> {vPackBusy ? 'Preparing…' : 'Download verification pack'}
+                  </button>
+                ) : (
+                  <p className="telemetry">the pack download appears once at least one check is recorded.</p>
+                )}
+              </div>
+            </div>
 
             {/* Deliveries */}
             <div className="mt-6 border-t border-slate-800/80 pt-5">

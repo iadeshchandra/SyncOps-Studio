@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { cx } from '../lib/format';
+import { VERIFICATION_GUARANTEE } from '../data/services';
 
 export interface FaqItem {
   q: string;
@@ -54,6 +55,10 @@ export const EXTRA_FAQS: FaqItem[] = [
   {
     q: 'What if it does not work out — refunds?',
     a: 'Before work starts, verified payments are refunded in full (minus only a fee the payment rail itself keeps). After work starts, undelivered stages are refunded pro-rata; a delivered and accepted stage is not refundable, and you keep its artifacts and documentation. The full policy is written in plain language on the Terms & Refunds page.',
+  },
+  {
+    q: 'What if it doesn\u2019t work?',
+    a: `${VERIFICATION_GUARANTEE} That is the Verification Guarantee. It covers every measurement package (CAPI Infrastructure, Analytics & Pixel Setup, ChatGPT Ads Measurement) and Deep Test + Fix & Verify, and every delivery includes a verification pack — the recorded test-log checks — so you can re-check each event in the platform\u2019s own test tools yourself. The guarantee is about our workmanship: whether the events verify. It is never a promise about ad performance or revenue — no honest studio can promise those, and we won\u2019t pretend to.`,
   },
   {
     q: 'Can I order through Fiverr instead?',

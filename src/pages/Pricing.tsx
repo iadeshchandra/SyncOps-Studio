@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, Check } from 'lucide-react';
+import { ArrowRight, Check, ShieldCheck } from 'lucide-react';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import { useConfigPageMeta } from '../lib/meta';
 import { usePublicServiceLines } from '../lib/siteConfig';
-import { displayPrice } from '../data/services';
+import { displayPrice, VERIFICATION_GUARANTEE } from '../data/services';
 import { useHireModal } from '../components/HireModal';
 import PackageCard from '../components/PackageCard';
 
@@ -72,6 +72,27 @@ export default function Pricing() {
             Get a fixed quote
             <ArrowRight className="h-4 w-4" />
           </Link>
+        </div>
+
+        <div className="glass mt-14 rounded-lg border-emerald-800/40 p-6">
+          <div className="flex gap-3">
+            <ShieldCheck className="mt-1 h-6 w-6 shrink-0 text-emerald-300" />
+            <div>
+              <h2 className="h-display text-xl text-slate-100">The Verification Guarantee</h2>
+              <p className="mt-3 max-w-3xl text-sm leading-relaxed text-slate-300">
+                {VERIFICATION_GUARANTEE}
+              </p>
+              <p className="mt-3 max-w-3xl text-sm leading-relaxed text-slate-400">
+                It covers every measurement package — CAPI Infrastructure, Analytics &amp;
+                Pixel Setup and ChatGPT Ads Measurement — and Deep Test + Fix &amp; Verify.
+                It is a promise about our workmanship: whether the events verify. What your
+                ads earn is never something an honest studio can promise, so we never do.
+                Every delivery ships with a verification pack — the recorded test-log checks
+                behind this promise — so you can re-check each row in your own platform
+                test tools.
+              </p>
+            </div>
+          </div>
         </div>
 
         <div className="mt-14 grid gap-6 lg:grid-cols-2">

@@ -27,6 +27,27 @@ export interface PaymentEntry {
   claimId?: string;
 }
 
+export type VerificationResult = 'verified' | 'issues' | 'not-firing';
+
+/** One recorded test-log check behind the Verification Guarantee: an event
+ * the architect actually fired and watched land (or not) in the platform's
+ * own test tools. Recorded by the owner in the console; rendered into the
+ * Verification Pack PDF the client can re-check row by row. */
+export interface VerificationCheck {
+  id: string;
+  platform: string;
+  event: string;
+  result: VerificationResult;
+  checkedAt: number;
+  note?: string;
+}
+
+export const VERIFICATION_RESULT_LABELS: Record<VerificationResult, string> = {
+  verified: 'Verified',
+  issues: 'Firing with issues',
+  'not-firing': 'Not firing',
+};
+
 export interface Order {
   id: string;
   clientName: string;
@@ -48,6 +69,8 @@ export interface Order {
   cancelReason?: string;
   /** Access checklist state: item id -> done. Written by the client. */
   checklist?: Record<string, boolean>;
+  /** Recorded test-log verification rows (owner-written, console only). */
+  verification?: VerificationCheck[];
 }
 
 function parsePayments(raw: unknown): PaymentEntry[] | undefined {
@@ -61,6 +84,28 @@ function parsePayments(raw: unknown): PaymentEntry[] | undefined {
         method: String(r.method ?? 'other'),
         note: typeof r.note === 'string' ? r.note : undefined,
         at: Number(r.at ?? 0),
+      });
+    }
+  }
+  return out.length ? out : undefined;
+}
+
+function parseVerification(raw: unknown): VerificationCheck[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const out: VerificationCheck[] = [];
+  for (const e of raw) {
+    if (e && typeof e === 'object') {
+      const r = e as Record<string, unknown>;
+      out.push({
+        id: String(r.id ?? ''),
+        platform: String(r.platform ?? ''),
+        event: String(r.event ?? ''),
+        result:
+          r.result === 'issues' || r.result === 'not-firing'
+            ? r.result
+            : ('verified' as VerificationResult),
+        checkedAt: Number(r.checkedAt ?? 0),
+        note: typeof r.note === 'string' ? r.note : undefined,
       });
     }
   }
@@ -282,6 +327,7 @@ export async function getOrder(id: string): Promise<Order | null> {
       d.checklist && typeof d.checklist === 'object'
         ? (d.checklist as Record<string, boolean>)
         : undefined,
+    verification: parseVerification(d.verification),
   };
 }
 
@@ -831,6 +877,7 @@ function mapOrder(id: string, d: Record<string, unknown>): Order {
       d.checklist && typeof d.checklist === 'object'
         ? (d.checklist as Record<string, boolean>)
         : undefined,
+    verification: parseVerification(d.verification),
   };
 }
 

@@ -19,6 +19,17 @@ export interface ServiceLineProof {
   urlLabel: string;
 }
 
+/** The Verification Guarantee — the studio's workmanship promise on every
+ * measurement setup. Bounded on purpose: it promises the events verify in
+ * the platform's own test log (work we control), never ad results, revenue
+ * or platform approvals (things no honest studio controls). One home for
+ * the wording so the pricing page, service pages, FAQ and the Verification
+ * Pack PDF can never drift apart. */
+export const VERIFICATION_GUARANTEE =
+  'Every setup is verified in the platform\u2019s own test log before we call it done. ' +
+  'If your events don\u2019t verify, we keep working at no charge until they do. ' +
+  'If we can\u2019t make them verify, you get a full refund for that package.';
+
 export interface ServiceLine {
   id: string;
   name: string;
@@ -30,6 +41,9 @@ export interface ServiceLine {
   proof?: ServiceLineProof;
   /** Optional concierge note rendered above the CTA. */
   migrationNote?: string;
+  /** Optional assurance line rendered under the packages (the Verification
+   * Guarantee on the measurement lines). */
+  guarantee?: string;
   /** Storefront visibility (console Services tab): absent/true = shown on
    * every public surface; false = hidden from the homepage, pricing, the
    * hire modal and its own page. Existing orders and the console are
@@ -67,6 +81,7 @@ export const SERVICE_LINES: ServiceLine[] = [
     },
     migrationNote:
       'On Stape, PixelFly or plain GTM? We migrate your tracking to done-for-you infrastructure — free with any package.',
+    guarantee: VERIFICATION_GUARANTEE,
     packages: [
       {
         id: 'single-capi-node',
@@ -135,6 +150,7 @@ export const SERVICE_LINES: ServiceLine[] = [
       url: 'https://www.fiverr.com/adesh_chandra',
       urlLabel: 'Read the reviews',
     },
+    guarantee: VERIFICATION_GUARANTEE,
     packages: [
       {
         id: 'pixel-foundation',
@@ -248,6 +264,7 @@ export const SERVICE_LINES: ServiceLine[] = [
       url: 'https://www.fiverr.com/adesh_chandra',
       urlLabel: 'Read the reviews',
     },
+    guarantee: VERIFICATION_GUARANTEE,
     packages: [
       {
         id: 'chatgpt-ads-addon',
@@ -319,6 +336,8 @@ export const SERVICE_LINES: ServiceLine[] = [
         priceUsd: 490,
         blurb: 'The core flows, the security probes, the truthfulness checks — the cracks that hurt first.',
         features: [
+          'Report within 48 hours — at least 10 verified findings, or the test is free',
+          '\u201cVerified findings\u201d means reproduced, evidence-backed issues — never guesses or padding',
           'Full walk of the core flows (up to ~15 screens, every state)',
           'Security probes: stranger and signed-in read/write tests on your main data',
           'Truthfulness checks — "saved" states, placeholder data shown as real',
@@ -334,6 +353,8 @@ export const SERVICE_LINES: ServiceLine[] = [
         priceUsd: 1490,
         blurb: 'The complete method: every screen, every rule, every role — plus the floor test.',
         features: [
+          'Report within 4 business days — at least 20 verified findings, or the test is free',
+          '\u201cVerified findings\u201d means reproduced, evidence-backed issues — never guesses or padding',
           'Everything in Essentials Test, across the whole app — no screen cap',
           'Full database-rules audit: every collection, every role, the wrong-user tests',
           'Floor test: weak phone, weak network, interrupted connections',
@@ -351,6 +372,7 @@ export const SERVICE_LINES: ServiceLine[] = [
         blurb: 'The full test, then we come back and prove the fixes actually fixed it.',
         features: [
           'Everything in Full Deep Test',
+          'Covered by the Verification Guarantee: fixes are re-tested, and if a fix does not verify we keep working at no charge until the re-test passes — if it cannot be made to pass, a full refund for this package',
           'Fix guidance notes on every critical and serious finding',
           'A full verification re-test after your fixes: every finding re-walked',
           'Each finding closed out as fixed or still open — no honour system',
