@@ -369,5 +369,67 @@ service cloud.firestore {
                         && request.resource.data.quote.whatsapp.size() <= 32))));
       allow update, delete: if isOwner();
     }
+
+    // Field-note comments — one top-level doc per comment (replies carry
+    // parentId, one level deep). Born pending and invisible: a comment
+    // becomes public only when the owner approves it from the console
+    // moderation queue. The author can always read their own; the owner
+    // reads everything. The aiClass/aiDraft screening fields are born
+    // null and writable only by the owner, so a commenter can never
+    // pre-seed a fake classification or a fake studio reply.
+    match /comments/{commentId} {
+      allow read: if resource.data.status == 'approved'
+        || (isSignedIn() && resource.data.authorUid == request.auth.uid)
+        || isOwner();
+
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly([
+             'postId', 'authorUid', 'authorName', 'body', 'status',
+             'parentId', 'isOwner', 'aiClass', 'aiDraft', 'createdAt'
+           ])
+        && request.resource.data.keys().hasAll([
+             'postId', 'authorUid', 'authorName', 'body', 'status',
+             'parentId', 'isOwner', 'aiClass', 'aiDraft', 'createdAt'
+           ])
+        && request.resource.data.authorUid == request.auth.uid
+        && request.resource.data.postId is string
+        && request.resource.data.postId.size() > 0
+        && request.resource.data.postId.size() <= 120
+        && request.resource.data.authorName is string
+        && request.resource.data.authorName.size() > 0
+        && request.resource.data.authorName.size() <= 80
+        && request.resource.data.body is string
+        && request.resource.data.body.size() > 0
+        && request.resource.data.body.size() <= 1000
+        && (request.resource.data.parentId == null
+            || (request.resource.data.parentId is string
+                && request.resource.data.parentId.size() > 0
+                && request.resource.data.parentId.size() <= 128))
+        && request.resource.data.aiClass == null
+        && request.resource.data.aiDraft == null
+        && request.resource.data.createdAt == request.time
+        && ((!isOwner()
+             && request.resource.data.isOwner == false
+             && request.resource.data.status == 'pending')
+            || (isOwner()
+                && request.resource.data.isOwner == true
+                && request.resource.data.status in ['pending', 'approved']));
+
+      // Moderation only: the owner may change the status and the AI
+      // screening fields — never the words someone wrote. The diff guard
+      // makes body/author forgery impossible even with owner credentials
+      // used from an unexpected client.
+      allow update: if isOwner()
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status', 'aiClass', 'aiDraft'])
+        && request.resource.data.status in ['pending', 'approved', 'rejected', 'spam']
+        && (request.resource.data.aiClass == null
+            || request.resource.data.aiClass in ['spam', 'question', 'feedback', 'lead'])
+        && (request.resource.data.aiDraft == null
+            || (request.resource.data.aiDraft is string
+                && request.resource.data.aiDraft.size() <= 2000));
+
+      allow delete: if isOwner();
+    }
   }
 }

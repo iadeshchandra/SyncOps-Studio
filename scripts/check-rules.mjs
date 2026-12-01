@@ -28,7 +28,8 @@ const configBlock = slice('match /platformConfig/{docId}', 'match /platformConfi
 const usersBlock = slice('match /users/{userId}', 'match /phoneRegistry');
 const registryBlock = slice('match /phoneRegistry/{phone}', '// Client roster records');
 const clientErrorsBlock = slice('match /clientErrors/{errorId}', '// Client roster records');
-const leadsBlock = slice('match /leads/{leadId}', '\n  }\n}');
+const leadsBlock = slice('match /leads/{leadId}', 'match /comments/{commentId}');
+const commentsBlock = slice('match /comments/{commentId}', '\n  }\n}');
 
 const checks = [
   [
@@ -184,6 +185,66 @@ const checks = [
     () =>
       leadsBlock.includes('request.resource.data.quote.whatsapp is string') &&
       leadsBlock.includes('request.resource.data.quote.whatsapp.size() <= 32'),
+  ],
+  [
+    'Comments are public only once approved (never world-readable raw)',
+    () =>
+      commentsBlock.includes("resource.data.status == 'approved'") &&
+      !commentsBlock.includes('allow read: if true'),
+  ],
+  [
+    'Comment authors can read their own comments at any status',
+    () => commentsBlock.includes('resource.data.authorUid == request.auth.uid'),
+  ],
+  [
+    'Comment create is shape-locked (exact hasOnly field list)',
+    () =>
+      commentsBlock.includes(
+        "'postId', 'authorUid', 'authorName', 'body', 'status',",
+      ) &&
+      commentsBlock.includes(
+        "'parentId', 'isOwner', 'aiClass', 'aiDraft', 'createdAt'",
+      ),
+  ],
+  [
+    'Comment create is bound to the writer uid',
+    () => commentsBlock.includes('request.resource.data.authorUid == request.auth.uid'),
+  ],
+  [
+    'Non-owner comments are born pending and never owner-flagged',
+    () =>
+      commentsBlock.includes('request.resource.data.isOwner == false') &&
+      commentsBlock.includes("request.resource.data.status == 'pending'"),
+  ],
+  [
+    'Comment body is capped in the rules (1-1000 chars)',
+    () =>
+      commentsBlock.includes('request.resource.data.body is string') &&
+      commentsBlock.includes('request.resource.data.body.size() <= 1000'),
+  ],
+  [
+    'Comment author name is capped in the rules (<= 80 chars)',
+    () => commentsBlock.includes('request.resource.data.authorName.size() <= 80'),
+  ],
+  [
+    'Comment screening fields are born null (no pre-seeded class or draft)',
+    () =>
+      commentsBlock.includes('request.resource.data.aiClass == null') &&
+      commentsBlock.includes('request.resource.data.aiDraft == null'),
+  ],
+  [
+    'Comment createdAt is server time (== request.time)',
+    () => commentsBlock.includes('request.resource.data.createdAt == request.time'),
+  ],
+  [
+    'Comment updates are owner-only and diff-guarded to status/aiClass/aiDraft',
+    () =>
+      commentsBlock.includes('allow update: if isOwner()') &&
+      commentsBlock.includes(".hasOnly(['status', 'aiClass', 'aiDraft'])"),
+  ],
+  [
+    'Comment delete is owner-only',
+    () => commentsBlock.includes('allow delete: if isOwner();'),
   ],
 ];
 
