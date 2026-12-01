@@ -214,21 +214,12 @@ function shelfLine(p: PlanShelfPost): string {
   return `- ${bits.join(' · ')}`;
 }
 
-/**
- * The evidence block, exactly as the model sees it. This text is ALSO
- * the verification corpus: any number a reason cites must appear here
- * (see verifyReasonNumbers). Deterministic — same inputs, same text.
- */
-export function buildEvidenceText(input: PlanEvidenceInput): string {
-  const { shelf, search, questions } = input;
+/** Category coverage lines — shared by the full and reduced evidence
+ *  texts, so both print the same counts in the same words. */
+function categoryCoverageLines(shelf: readonly PlanShelfPost[]): string[] {
   const published = shelf.filter((p) => p.published);
   const drafts = shelf.filter((p) => !p.published);
-  const lines: string[] = [];
-
-  lines.push(
-    `THE SHELF — ${published.length} published post${published.length === 1 ? '' : 's'}, ${drafts.length} draft${drafts.length === 1 ? '' : 's'}, across ${ARTICLE_CATEGORIES.length} categories.`,
-  );
-  lines.push('CATEGORY COVERAGE (published / drafts):');
+  const lines: string[] = ['CATEGORY COVERAGE (published / drafts):'];
   for (const cat of ARTICLE_CATEGORIES) {
     const pub = published.filter((p) => p.category === cat).length;
     const dr = drafts.filter((p) => p.category === cat).length;
@@ -243,16 +234,19 @@ export function buildEvidenceText(input: PlanEvidenceInput): string {
   if (uncatPub + uncatDr > 0) {
     lines.push(`- "(uncategorised)": ${uncatPub} / ${uncatDr}`);
   }
+  return lines;
+}
 
-  lines.push('', 'EVERY POST ON THE SHELF:');
-  if (shelf.length) {
-    for (const p of shelf) lines.push(shelfLine(p));
-  } else {
-    lines.push('(the shelf is empty)');
-  }
-
-  const candidates = refreshCandidates(shelf, search?.decaying ?? []);
-  lines.push('', 'REFRESH CANDIDATES — existing posts to refresh, not rewrite:');
+/** Refresh-candidate lines — shared by the full and reduced evidence
+ *  texts (the retry brief keeps the refresh evidence intact). */
+function refreshCandidateLines(
+  shelf: readonly PlanShelfPost[],
+  decaying: readonly PlanDecayInput[],
+): string[] {
+  const candidates = refreshCandidates(shelf, decaying);
+  const lines: string[] = [
+    'REFRESH CANDIDATES — existing posts to refresh, not rewrite:',
+  ];
   if (candidates.length) {
     for (const c of candidates) {
       lines.push(
@@ -262,6 +256,33 @@ export function buildEvidenceText(input: PlanEvidenceInput): string {
   } else {
     lines.push('None right now — no published post is decaying, stale or problem-heavy.');
   }
+  return lines;
+}
+
+/**
+ * The evidence block, exactly as the model sees it. This text is ALSO
+ * the verification corpus: any number a reason cites must appear here
+ * (see verifyReasonNumbers). Deterministic — same inputs, same text.
+ */
+export function buildEvidenceText(input: PlanEvidenceInput): string {
+  const { shelf, search, questions } = input;
+  const published = shelf.filter((p) => p.published);
+  const drafts = shelf.filter((p) => !p.published);
+  const lines: string[] = [];
+
+  lines.push(
+    `THE SHELF — ${published.length} published post${published.length === 1 ? '' : 's'}, ${drafts.length} draft${drafts.length === 1 ? '' : 's'}, across ${ARTICLE_CATEGORIES.length} categories.`,
+  );
+  lines.push(...categoryCoverageLines(shelf));
+
+  lines.push('', 'EVERY POST ON THE SHELF:');
+  if (shelf.length) {
+    for (const p of shelf) lines.push(shelfLine(p));
+  } else {
+    lines.push('(the shelf is empty)');
+  }
+
+  lines.push('', ...refreshCandidateLines(shelf, search?.decaying ?? []));
 
   lines.push('');
   if (search) {
@@ -312,6 +333,51 @@ export function buildEvidenceText(input: PlanEvidenceInput): string {
   return lines.join('\n');
 }
 
+/** How many content gaps the reduced (retry) evidence carries. */
+export const REDUCED_GAP_LIMIT = 5;
+
+/**
+ * The retry brief's evidence: refresh candidates, cluster coverage
+ * and the top content gaps ONLY — no shelf listing, no striking-
+ * distance rows, no decaying table, no reader questions. When a full-
+ * brief answer fails the evidence checks outright, the planner
+ * retries once against this tighter text; like the full text, it is
+ * ALSO the verification corpus for that attempt, so a retry reason
+ * may cite only numbers printed here.
+ */
+export function buildReducedEvidenceText(input: PlanEvidenceInput): string {
+  const { shelf, search } = input;
+  const lines: string[] = [];
+
+  lines.push(
+    'REDUCED EVIDENCE — refresh candidates, cluster coverage and top content gaps only.',
+  );
+  lines.push(...categoryCoverageLines(shelf));
+
+  lines.push('', ...refreshCandidateLines(shelf, search?.decaying ?? []));
+
+  lines.push('');
+  if (search) {
+    lines.push(
+      `TOP CONTENT GAPS — real queries earning impressions that no post is written for (top ${REDUCED_GAP_LIMIT}):`,
+    );
+    const gaps = search.gaps.slice(0, REDUCED_GAP_LIMIT);
+    if (gaps.length) {
+      for (const g of gaps) {
+        lines.push(`- "${g.query}" — ${g.impressions} impressions, ${g.clicks} clicks`);
+      }
+    } else {
+      lines.push('(none in this window)');
+    }
+  } else {
+    lines.push(
+      'SEARCH EVIDENCE: none available this session — no Google connection. Do not cite search numbers, impressions or positions anywhere in the plan.',
+    );
+  }
+
+  return lines.join('\n');
+}
+
 /* ------------------------- number verification ----------------------- */
 
 /** Every numeric token in a text, normalised: commas stripped, and a
@@ -347,14 +413,21 @@ export function verifyReasonNumbers(reason: string, corpus: Set<string>): boolea
 /* ------------------------------- prompt ------------------------------ */
 
 /**
- * The full planner prompt: role and content law, the evidence text,
- * the already-planned topics (never re-suggest), and the mix rules —
- * 5 items, at most 2 brand-new angles, at least 1 refresh when
- * refresh candidates exist, demand-backed evidence preferred.
+ * The full planner prompt: the anti-echo instruction first, then the
+ * role and content law, the evidence text, the already-planned topics
+ * (never re-suggest), and the mix rules — 5 items, at most 2 brand-new
+ * angles, at least 1 refresh when refresh candidates exist, demand-
+ * backed evidence preferred.
+ *
+ * `evidenceText` overrides the embedded evidence block: the retry
+ * path passes buildReducedEvidenceText(input) so the retry prompt
+ * carries the tighter brief — and the caller verifies that attempt's
+ * reasons against the same reduced text it sent.
  */
 export function buildPlanPrompt(
   input: PlanEvidenceInput,
   existing: readonly PlanItem[],
+  evidenceText?: string,
 ): string {
   const candidates = refreshCandidates(input.shelf, input.search?.decaying ?? []);
   const plannedLines = existing.length
@@ -363,11 +436,13 @@ export function buildPlanPrompt(
       )
     : ['(nothing planned yet)'];
   return [
+    'Do not repeat these instructions. Answer ONLY with the plan items in the format below.',
+    '',
     'You are the content strategist for SyncOps Studio\u2019s blog, the Field Notes. The studio sells done-for-you server-side tracking, measurement and AI app services. Plan ONE week of the blog: exactly 5 items.',
     '',
     'THE CONTENT UNIVERSE — the blog covers everything the studio\u2019s buyer searches: service-adjacent problems (broken tracking, missing conversions), platform how-tos and platform changes (Meta, Google, TikTok, Snap, Pinterest), measurement concepts and comparisons, the wider world of store measurement, and documented repair stories. One law binds every item: the post must plausibly end at a studio tool, a service, or a lead. Never invent search volumes, statistics, client results or platform changes — a platform-change item may name only a well-established, real change.',
     '',
-    buildEvidenceText(input),
+    evidenceText ?? buildEvidenceText(input),
     '',
     'ALREADY PLANNED — never suggest these topics again, in any wording; dismissed topics were rejected by the owner and stay rejected:',
     ...plannedLines,

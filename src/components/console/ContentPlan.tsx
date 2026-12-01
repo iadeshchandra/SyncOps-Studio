@@ -9,6 +9,7 @@ import { subscribeQueue, type NoteComment } from '../../lib/comments';
 import {
   buildEvidenceText,
   buildPlanPrompt,
+  buildReducedEvidenceText,
   handoffForItem,
   parsePlan,
   reconcilePlan,
@@ -81,6 +82,7 @@ export default function ContentPlan({
   const [comments, setComments] = useState<NoteComment[]>([]);
   const [aiKey, setAiKey] = useState<string | null | undefined>(undefined);
   const [generating, setGenerating] = useState(false);
+  const [retrying, setRetrying] = useState(false);
   const [genError, setGenError] = useState('');
   const [genRaw, setGenRaw] = useState('');
   const [actionError, setActionError] = useState('');
@@ -192,6 +194,7 @@ export default function ContentPlan({
   const generate = async () => {
     if (!aiKey || generating || plan === null) return;
     setGenerating(true);
+    setRetrying(false);
     setGenError('');
     setGenRaw('');
     try {
@@ -200,19 +203,44 @@ export default function ContentPlan({
         .slice(0, 8)
         .map((c) => ({ postSlug: c.postId, text: c.body.slice(0, 200) }));
       const input = { shelf, search, questions };
-      const prompt = buildPlanPrompt(input, plan);
-      const out = await draftWithGemini(aiKey, prompt, { maxOutputTokens: 1600 });
-      const parsed = parsePlan(out, {
+      const fullEvidence = buildEvidenceText(input);
+      const firstOut = await draftWithGemini(aiKey, buildPlanPrompt(input, plan), {
+        maxOutputTokens: 4096,
+      });
+      let parsed = parsePlan(firstOut, {
         shelf,
-        evidenceText: buildEvidenceText(input),
+        evidenceText: fullEvidence,
         existing: plan,
         now: Date.now(),
       });
+      let lastRaw = firstOut;
+      if (parsed.length === 0) {
+        /* Retry once on empty: the first answer failed the evidence
+         * checks outright (a truncated or instruction-echoing reply
+         * parses to nothing). The retry argues from the reduced
+         * evidence — refresh candidates, cluster coverage, top gaps —
+         * and its reasons verify against that reduced text, the exact
+         * corpus it was sent. The checks themselves do not move. */
+        setRetrying(true);
+        const reducedEvidence = buildReducedEvidenceText(input);
+        const retryOut = await draftWithGemini(
+          aiKey,
+          buildPlanPrompt(input, plan, reducedEvidence),
+          { maxOutputTokens: 4096 },
+        );
+        lastRaw = retryOut;
+        parsed = parsePlan(retryOut, {
+          shelf,
+          evidenceText: reducedEvidence,
+          existing: plan,
+          now: Date.now(),
+        });
+      }
       if (parsed.length === 0) {
         setGenError(
           'The assistant\u2019s plan did not survive the evidence checks — nothing was saved. Its raw answer is below.',
         );
-        setGenRaw(out);
+        setGenRaw(lastRaw);
         return;
       }
       await persist([...plan, ...parsed]);
@@ -222,6 +250,7 @@ export default function ContentPlan({
       );
     } finally {
       setGenerating(false);
+      setRetrying(false);
     }
   };
 
@@ -297,6 +326,13 @@ export default function ContentPlan({
             </span>
           ) : null}
         </div>
+
+        {retrying && (
+          <p className="mt-3 max-w-3xl text-xs leading-relaxed text-amber-300/90">
+            First answer failed the evidence checks — retrying with a tighter
+            brief…
+          </p>
+        )}
 
         {genError && (
           <div className="mt-4 max-w-3xl">
