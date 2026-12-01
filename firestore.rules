@@ -356,7 +356,13 @@ service cloud.firestore {
                 && request.resource.data.quote.serviceLineId is string
                 && request.resource.data.quote.platforms is list
                 && request.resource.data.quote.adSpendBand is string
-                && request.resource.data.quote.storeCount is string));
+                && request.resource.data.quote.storeCount is string
+                && (!('problem' in request.resource.data.quote)
+                    || (request.resource.data.quote.problem is string
+                        && request.resource.data.quote.problem.size() <= 1200))
+                && (!('whatsapp' in request.resource.data.quote)
+                    || (request.resource.data.quote.whatsapp is string
+                        && request.resource.data.quote.whatsapp.size() <= 32))));
       allow update, delete: if isOwner();
     }
   }

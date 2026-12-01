@@ -28,6 +28,7 @@ const configBlock = slice('match /platformConfig/{docId}', 'match /platformConfi
 const usersBlock = slice('match /users/{userId}', 'match /phoneRegistry');
 const registryBlock = slice('match /phoneRegistry/{phone}', '// Client roster records');
 const clientErrorsBlock = slice('match /clientErrors/{errorId}', '// Client roster records');
+const leadsBlock = slice('match /leads/{leadId}', '\n  }\n}');
 
 const checks = [
   [
@@ -131,6 +132,47 @@ const checks = [
     () =>
       clientErrorsBlock.includes('allow read, update, delete: if isOwner();') &&
       !clientErrorsBlock.includes('allow read: if true'),
+  ],
+  [
+    'Lead create is shape-locked (exact hasOnly field list)',
+    () =>
+      leadsBlock.includes(
+        "hasOnly(['email', 'domain', 'score', 'grade', 'createdAt', 'source', 'quote'])",
+      ),
+  ],
+  [
+    'Lead email is a bounded string (4–159 chars)',
+    () =>
+      leadsBlock.includes('request.resource.data.email is string') &&
+      leadsBlock.includes('request.resource.data.email.size() > 3') &&
+      leadsBlock.includes('request.resource.data.email.size() < 160'),
+  ],
+  [
+    'Quote map keys are allowlisted (hasOnly)',
+    () =>
+      leadsBlock.includes(
+        "quote.keys().hasOnly(['serviceLineId', 'platforms', 'adSpendBand', 'storeCount', 'problem', 'whatsapp'])",
+      ),
+  ],
+  [
+    'Quote map required fields are typed (serviceLineId/platforms/adSpendBand/storeCount)',
+    () =>
+      leadsBlock.includes('request.resource.data.quote.serviceLineId is string') &&
+      leadsBlock.includes('request.resource.data.quote.platforms is list') &&
+      leadsBlock.includes('request.resource.data.quote.adSpendBand is string') &&
+      leadsBlock.includes('request.resource.data.quote.storeCount is string'),
+  ],
+  [
+    'Quote problem free-text is capped (string, <= 1200)',
+    () =>
+      leadsBlock.includes('request.resource.data.quote.problem is string') &&
+      leadsBlock.includes('request.resource.data.quote.problem.size() <= 1200'),
+  ],
+  [
+    'Quote whatsapp free-text is capped (string, <= 32)',
+    () =>
+      leadsBlock.includes('request.resource.data.quote.whatsapp is string') &&
+      leadsBlock.includes('request.resource.data.quote.whatsapp.size() <= 32'),
   ],
 ];
 
