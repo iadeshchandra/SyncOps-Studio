@@ -242,7 +242,7 @@ export async function buildSnapshot(lines: ServiceLine[]): Promise<AssistantSnap
   return { takenAt, sources, text: parts.join('\n\n') };
 }
 
-const SYSTEM_PROMPT = `You are the Studio Assistant inside the SyncOps Studio owner console. You advise the studio's owner. You are READ-ONLY: you cannot change anything, and you must never claim you changed, saved, sent or will do anything in the console. If the owner asks you to make a change, explain what you would change and where he can do it (which console tab), and offer to draft the exact text or values for him to apply.
+export const ASSISTANT_SYSTEM_PROMPT = `You are the Studio Assistant inside the SyncOps Studio owner console. You advise the studio's owner. You are READ-ONLY: you cannot change anything, and you must never claim you changed, saved, sent or will do anything in the console. If the owner asks you to make a change, explain what you would change and where he can do it (which console tab), and offer to draft the exact text or values for him to apply.
 
 ACCURACY LAWS — these override everything else:
 1. Answer ONLY from the CONSOLE DATA block in the latest message. It is a live snapshot of the owner's real records.
@@ -305,7 +305,7 @@ function listCandidateModels(key: string): Promise<string[]> {
   return candidatesCache;
 }
 
-interface GeminiContent {
+export interface GeminiContent {
   role: string;
   parts: { text: string }[];
 }
@@ -316,12 +316,12 @@ interface GeminiContent {
  * model fall-through, same error law: every failure tries the next
  * candidate, and a total failure surfaces Google's own words.
  */
-async function generateContent(
+async function generateContentDetailed(
   key: string,
   systemInstruction: string,
   contents: GeminiContent[],
   generationConfig: { temperature: number; maxOutputTokens: number },
-): Promise<string> {
+): Promise<{ text: string; model: string }> {
   const candidates = await listCandidateModels(key);
   const ordered = winnerModel
     ? [winnerModel, ...candidates.filter((c) => c !== winnerModel)]
@@ -332,6 +332,7 @@ async function generateContent(
     generationConfig,
   });
   let res: Response | null = null;
+  let usedModel = '';
   let lastDetail = '';
   let lastStatus = 0;
   for (const model of ordered) {
@@ -349,6 +350,7 @@ async function generateContent(
     }
     if (res.ok) {
       winnerModel = model;
+      usedModel = model;
       break;
     }
     // EVERY failure falls through to the next candidate: 404 (listed but
@@ -385,7 +387,34 @@ async function generateContent(
   if (!text) {
     throw new AssistantError('Gemini returned an empty answer. Try asking again.');
   }
+  return { text, model: usedModel };
+}
+
+async function generateContent(
+  key: string,
+  systemInstruction: string,
+  contents: GeminiContent[],
+  generationConfig: { temperature: number; maxOutputTokens: number },
+): Promise<string> {
+  const { text } = await generateContentDetailed(
+    key,
+    systemInstruction,
+    contents,
+    generationConfig,
+  );
   return text;
+}
+
+/** The router-facing Gemini path (lib/aiRouter): the same model
+ * fall-through as generateContent, but the winning model is reported
+ * so the router can name its provenance honestly. */
+export const generateWithGemini = generateContentDetailed;
+
+/** The user-turn text for an assistant question: the live snapshot,
+ * composed exactly as askAssistant has always sent it. Exported so the
+ * AI router's assistant role sends the identical words. */
+export function assistantUserText(snapshot: AssistantSnapshot, question: string): string {
+  return `CONSOLE DATA (live snapshot, ${new Date(snapshot.takenAt).toLocaleString('en-GB')}):\n${snapshot.text}\n\nQUESTION: ${question}`;
 }
 
 /** Ask Gemini with the fresh snapshot attached to the owner's question. */
@@ -399,20 +428,16 @@ export async function askAssistant(
     ...history.slice(-6).map((t) => ({ role: t.role, parts: [{ text: t.text }] })),
     {
       role: 'user',
-      parts: [
-        {
-          text: `CONSOLE DATA (live snapshot, ${new Date(snapshot.takenAt).toLocaleString('en-GB')}):\n${snapshot.text}\n\nQUESTION: ${question}`,
-        },
-      ],
+      parts: [{ text: assistantUserText(snapshot, question) }],
     },
   ];
-  return generateContent(key, SYSTEM_PROMPT, contents, {
+  return generateContent(key, ASSISTANT_SYSTEM_PROMPT, contents, {
     temperature: 0.2,
     maxOutputTokens: 1200,
   });
 }
 
-const DRAFT_SYSTEM_PROMPT = `You draft short SEO and editorial text for SyncOps Studio, a done-for-you server-side tracking and measurement SERVICE studio — it sells expert services, never hosting, servers or infrastructure. Rules: plain English; honest — never invent client results, statistics, prices or capabilities; return ONLY the requested text in the exact format asked for, with no preamble, no explanation and no markdown code fences.`;
+export const DRAFT_SYSTEM_PROMPT = `You draft short SEO and editorial text for SyncOps Studio, a done-for-you server-side tracking and measurement SERVICE studio — it sells expert services, never hosting, servers or infrastructure. Rules: plain English; honest — never invent client results, statistics, prices or capabilities; return ONLY the requested text in the exact format asked for, with no preamble, no explanation and no markdown code fences.`;
 
 /**
  * One drafting completion for the blog editor's AI assist (SEO titles,

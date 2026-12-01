@@ -48,7 +48,7 @@ import {
   isStale,
   type SeoAnalysis,
 } from '../../lib/seoAnalysis';
-import { draftWithGemini, loadGeminiKey } from '../../lib/assistant';
+import { complete, hasAnyProvider, loadAiConfig } from '../../lib/aiRouter';
 import {
   clearGoogleToken,
   fetchGscQueries,
@@ -203,9 +203,12 @@ export default function ArticlesTab() {
   const [videoInput, setVideoInput] = useState('');
   const bodyRef = useRef<HTMLTextAreaElement | null>(null);
 
-  /* AI assist (Part 6): the Studio Assistant's Gemini key, loaded once.
+  /* AI assist (Part 6): the Studio Assistant's AI availability, loaded once.
    * undefined = still checking, null = no key configured. */
-  const [aiKey, setAiKey] = useState<string | null | undefined>(undefined);
+  /* Tri-state AI availability through the router (lib/aiRouter):
+   * undefined = still checking, null = no provider key configured,
+   * true = at least one provider is ready. */
+  const [aiKey, setAiKey] = useState<boolean | null | undefined>(undefined);
   const [aiBusy, setAiBusy] = useState<string | null>(null);
   const [aiError, setAiError] = useState('');
   /* The raw Gemini answer behind a garbled AI result — kept so the
@@ -226,6 +229,8 @@ export default function ArticlesTab() {
     titles: string[];
     meta: string;
     links: { id: string; title: string; anchor: string }[];
+    /** Router provenance of the answering provider. */
+    by: string;
   } | null>(null);
   /* SEO starter kit (topic-first): the owner types one topic and the
    * kit is drafted from the topic + this draft + the shelf + any real
@@ -255,12 +260,14 @@ export default function ArticlesTab() {
   >(null);
   const [draftAiError, setDraftAiError] = useState('');
   const [aiBodyBanner, setAiBodyBanner] = useState(false);
+  /** Provenance of the last body AI pass ("Groq (Gemini failed)"). */
+  const [bodyAiBy, setBodyAiBy] = useState('');
 
   useEffect(() => {
     let cancelled = false;
-    loadGeminiKey()
-      .then((k) => {
-        if (!cancelled) setAiKey(k);
+    loadAiConfig()
+      .then((cfg) => {
+        if (!cancelled) setAiKey(hasAnyProvider(cfg) ? true : null);
       })
       .catch(() => {
         if (!cancelled) setAiKey(null);
@@ -331,6 +338,7 @@ export default function ArticlesTab() {
     setPendingBodyAction(null);
     setDraftAiError('');
     setAiBodyBanner(false);
+    setBodyAiBy('');
   };
 
   const select = (id: string) => {
@@ -612,13 +620,13 @@ export default function ArticlesTab() {
 
   /* ------------------------- AI assist ------------------------- */
 
-  const runAi = async (action: string, fn: (key: string) => Promise<void>) => {
+  const runAi = async (action: string, fn: () => Promise<void>) => {
     if (!aiKey || aiBusy) return;
     setAiBusy(action);
     setAiError('');
     setAiRaw('');
     try {
-      await fn(aiKey);
+      await fn();
     } catch (e) {
       setAiError(
         e instanceof Error ? e.message : 'The assistant could not answer — try again.',
@@ -635,12 +643,14 @@ export default function ArticlesTab() {
       .filter((l) => l.length > 3);
 
   const aiSuggestTitles = () =>
-    runAi('titles', async (key) => {
+    runAi('titles', async () => {
       if (!draft) return;
-      const out = await draftWithGemini(
-        key,
-        `Post title: ${draft.title || '(untitled)'}\nFocus keyphrase: ${draft.focusKeyword || '(none set)'}\nPost opening:\n${draft.body.slice(0, 900)}\n\nWrite exactly 3 SEO title options for this blog post — one per line, no numbering, no quotes, each roughly 50–60 characters, plain English.`,
-      );
+      const out = (
+        await complete(
+          'quick',
+          `Post title: ${draft.title || '(untitled)'}\nFocus keyphrase: ${draft.focusKeyword || '(none set)'}\nPost opening:\n${draft.body.slice(0, 900)}\n\nWrite exactly 3 SEO title options for this blog post — one per line, no numbering, no quotes, each roughly 50–60 characters, plain English.`,
+        )
+      ).text;
       /* Garble guard (shared with the kit parser): a corrupted answer
        * — alternating character-hyphen pairs, as applied live on
        * 2026-12-02 — must never reach the apply buttons. When every
@@ -661,22 +671,26 @@ export default function ArticlesTab() {
     });
 
   const aiDraftMeta = () =>
-    runAi('meta', async (key) => {
+    runAi('meta', async () => {
       if (!draft) return;
-      const out = await draftWithGemini(
-        key,
-        `Write one meta description for a blog post titled “${draft.title}”. At most 160 characters, plain text, a single line, no quotes. Base it only on this text:\n${draft.body.slice(0, 1200)}`,
-      );
+      const out = (
+        await complete(
+          'quick',
+          `Write one meta description for a blog post titled “${draft.title}”. At most 160 characters, plain text, a single line, no quotes. Base it only on this text:\n${draft.body.slice(0, 1200)}`,
+        )
+      ).text;
       setAiMeta(cleanAiLines(out)[0] ?? '');
     });
 
   const aiSuggestKeyphrases = () =>
-    runAi('keyphrases', async (key) => {
+    runAi('keyphrases', async () => {
       if (!draft) return;
-      const out = await draftWithGemini(
-        key,
-        `Suggest search keyphrases for a blog post titled “${draft.title}”. Base them only on this text:\n${draft.body.slice(0, 1200)}\n\nReply in exactly this format, nothing else:\nFOCUS: <one keyphrase a buyer would type>\nRELATED: <up to 3 supporting keyphrases, comma-separated>`,
-      );
+      const out = (
+        await complete(
+          'quick',
+          `Suggest search keyphrases for a blog post titled “${draft.title}”. Base them only on this text:\n${draft.body.slice(0, 1200)}\n\nReply in exactly this format, nothing else:\nFOCUS: <one keyphrase a buyer would type>\nRELATED: <up to 3 supporting keyphrases, comma-separated>`,
+        )
+      ).text;
       let focus = '';
       let related: string[] = [];
       for (const line of out.split('\n')) {
@@ -690,19 +704,21 @@ export default function ArticlesTab() {
     });
 
   const aiSuggestExcerpt = () =>
-    runAi('excerpt', async (key) => {
+    runAi('excerpt', async () => {
       if (!draft) return;
-      const out = await draftWithGemini(
-        key,
-        `Write a 1–2 sentence excerpt (at most 200 characters) summarising this blog post for its listing card. Plain text, no quotes. Base it only on this text:\n${draft.body.slice(0, 1200)}`,
-      );
+      const out = (
+        await complete(
+          'quick',
+          `Write a 1–2 sentence excerpt (at most 200 characters) summarising this blog post for its listing card. Plain text, no quotes. Base it only on this text:\n${draft.body.slice(0, 1200)}`,
+        )
+      ).text;
       setAiExcerpt(cleanAiLines(out)[0] ?? '');
     });
 
   /* ------------- AI from real search evidence (this post) -------------
    * The one AI action that starts from fetched facts, not the text:
    * it reads this post's own Search Console query rows and only calls
-   * Gemini when rows exist. No token or no rows is a plain stop, never
+   * the AI when rows exist. No token or no rows is a plain stop, never
    * a quiet fall-back to guessing — an evidence-free "suggestion"
    * wearing evidence's clothes is exactly what this layer exists to
    * prevent. */
@@ -791,7 +807,8 @@ export default function ArticlesTab() {
         '<slug> | <anchor text>',
         '(up to 3 LINKS lines, only where the link genuinely serves the reader; omit the LINKS section entirely if no sibling fits)',
       ].join('\n');
-      const out = await draftWithGemini(aiKey, prompt);
+      const res = await complete('quick', prompt);
+      const out = res.text;
       /* Parse the three sections. Anything that doesn't fit the shape
        * is dropped, never repaired by guessing — and link slugs are
        * validated against the real shelf before they can be offered. */
@@ -835,7 +852,7 @@ export default function ArticlesTab() {
         setAiError('The assistant answered in an unexpected shape — try again.');
         return;
       }
-      setEvidence({ queryCount: mine.length, titles, meta, links });
+      setEvidence({ queryCount: mine.length, titles, meta, links, by: res.label });
     } catch (e) {
       setAiError(
         e instanceof Error ? e.message : 'The assistant could not answer — try again.',
@@ -943,9 +960,10 @@ export default function ArticlesTab() {
         '<slug> | <anchor text>',
         '(up to 4 LINKS lines, slugs only from the PUBLISHED list above; omit the LINKS section entirely if no published post genuinely fits)',
       ].join('\n');
-      const out = await draftWithGemini(aiKey, prompt, {
+      const kitRes = await complete('drafting', prompt, {
         maxOutputTokens: 2048,
       });
+      const out = kitRes.text;
       const parsed = parseSeoKit(
         out,
         new Set(publishedShelf.map((a) => a.id)),
@@ -965,7 +983,7 @@ export default function ArticlesTab() {
       setKit({
         data: parsed.kit,
         notes: parsed.notes,
-        line: ev.line,
+        line: `${ev.line} · by ${kitRes.label}`,
         note: ev.note,
       });
     } catch (e) {
@@ -1064,10 +1082,10 @@ export default function ArticlesTab() {
         tools: TOOLS.map((t) => ({ slug: t.slug, name: t.name })),
         experienceNotes: expNotes,
       });
-      const out = await draftWithGemini(aiKey, prompt, {
+      const res = await complete('drafting', prompt, {
         maxOutputTokens: 4096,
       });
-      const cleaned = cleanDraftOutput(out);
+      const cleaned = cleanDraftOutput(res.text);
       const check = validateDraftBody(cleaned);
       if (!check.ok) {
         setDraftAiError(
@@ -1077,6 +1095,7 @@ export default function ArticlesTab() {
       }
       patch({ body: cleaned, published: false });
       setAiBodyBanner(true);
+      setBodyAiBy(res.label);
       setPendingBodyAction(null);
     } catch (e) {
       setDraftAiError(
@@ -1093,10 +1112,10 @@ export default function ArticlesTab() {
     setAiBusy('polish');
     setDraftAiError('');
     try {
-      const out = await draftWithGemini(aiKey, buildPolishPrompt(before), {
+      const res = await complete('drafting', buildPolishPrompt(before), {
         maxOutputTokens: 4096,
       });
-      const cleaned = cleanDraftOutput(out);
+      const cleaned = cleanDraftOutput(res.text);
       const check = validatePolishResult(before, cleaned);
       if (!check.ok) {
         setDraftAiError(check.reason);
@@ -1104,6 +1123,7 @@ export default function ArticlesTab() {
       }
       patch({ body: cleaned });
       setAiBodyBanner(true);
+      setBodyAiBy(res.label);
       setPendingBodyAction(null);
     } catch (e) {
       setDraftAiError(
@@ -1504,6 +1524,7 @@ export default function ArticlesTab() {
                     <div className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-xs font-medium leading-relaxed text-amber-200">
                       AI draft — read it, add your own experience, then
                       publish. Never publish an AI draft unedited.
+                      {bodyAiBy && <> Last AI pass by {bodyAiBy}.</>}
                     </div>
                   )}
                   <div>
@@ -1871,7 +1892,7 @@ export default function ArticlesTab() {
                           }
                           title={
                             aiKey === null
-                              ? 'Add a Gemini key in the API Keys tab to enable the SEO starter kit'
+                              ? 'Add an AI provider key in the API Keys tab to enable the SEO starter kit'
                               : undefined
                           }
                           onClick={() => void draftSeoKit()}
@@ -1892,11 +1913,11 @@ export default function ArticlesTab() {
                       </p>
                       {aiKey === undefined ? (
                         <p className="mt-1.5 text-xs text-slate-500">
-                          Checking for your Gemini key…
+                          Checking for an AI key…
                         </p>
                       ) : aiKey === null ? (
                         <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
-                          Add a Gemini key in the API Keys tab to switch on AI
+                          Add an AI provider key in the API Keys tab to switch on AI
                           drafting — the checklist below works fully without
                           it.
                         </p>
@@ -2162,7 +2183,7 @@ export default function ArticlesTab() {
                           }
                           title={
                             aiKey === null
-                              ? 'Add a Gemini key in the API Keys tab to enable article drafting'
+                              ? 'Add an AI provider key in the API Keys tab to enable article drafting'
                               : undefined
                           }
                           onClick={() => requestBodyAction('draft')}
@@ -2182,7 +2203,7 @@ export default function ArticlesTab() {
                           }
                           title={
                             aiKey === null
-                              ? 'Add a Gemini key in the API Keys tab to enable the polish pass'
+                              ? 'Add an AI provider key in the API Keys tab to enable the polish pass'
                               : 'Human-rhythm pass over the current body — facts, blocks and links stay exactly as they are'
                           }
                           onClick={() => requestBodyAction('polish')}
@@ -2197,11 +2218,11 @@ export default function ArticlesTab() {
                       </div>
                       {aiKey === undefined ? (
                         <p className="mt-1.5 text-xs text-slate-500">
-                          Checking for your Gemini key…
+                          Checking for an AI key…
                         </p>
                       ) : aiKey === null ? (
                         <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
-                          Add a Gemini key in the API Keys tab to switch on AI
+                          Add an AI provider key in the API Keys tab to switch on AI
                           drafting — the checklist below works fully without
                           it.
                         </p>
@@ -2470,11 +2491,11 @@ export default function ArticlesTab() {
                       </span>
                       {aiKey === undefined ? (
                         <p className="mt-1.5 text-xs text-slate-500">
-                          Checking for your Gemini key…
+                          Checking for an AI key…
                         </p>
                       ) : aiKey === null ? (
                         <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
-                          Add a Gemini key in the API Keys tab to switch on AI
+                          Add an AI provider key in the API Keys tab to switch on AI
                           drafting — the SEO suite above works fully without it.
                         </p>
                       ) : (
@@ -2565,7 +2586,8 @@ export default function ArticlesTab() {
                               <p className="text-[11px] font-medium text-slate-400">
                                 Based on {evidence.queryCount} real quer
                                 {evidence.queryCount === 1 ? 'y' : 'ies'} from Search
-                                Console, last 28 days — click to apply:
+                                Console, last 28 days · by {evidence.by} — click
+                                to apply:
                               </p>
                               {evidence.titles.length > 0 && (
                                 <div className="space-y-1.5">

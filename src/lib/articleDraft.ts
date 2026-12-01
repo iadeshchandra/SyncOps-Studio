@@ -21,7 +21,7 @@
  * Everything here is pure (no fetch, no storage, no imports), so the
  * prompt assembly, the word counting, the short-draft rejection and
  * the block-preservation check are harness-testable. The component
- * (ArticlesTab) does the Gemini call via draftWithGemini.
+ * (ArticlesTab) does the AI call via the router (lib/aiRouter).
  */
 
 /* ------------------------------ inputs ------------------------------ */
@@ -191,7 +191,7 @@ export function buildDraftPrompt(input: ArticleDraftInput): string {
   parts.push('');
   if (notes) {
     parts.push(
-      'OWNER\u2019S EXPERIENCE NOTES — the originality core of this post. Weave these real field details in as first-person studio experience ("in one audit we ran\u2026", "the mistake we see most often is\u2026"). Use ONLY what is written here — do not embellish it, add numbers to it, or extend the story beyond these notes. These notes are the owner\u2019s FIRST-PARTY facts: reproduce their figures, percentages and specifics EXACTLY as written — the no-invention rule forbids ADDING numbers, never removing or softening the owner\u2019s own:',
+      'OWNER\u2019S EXPERIENCE NOTES — the originality core of this post. Weave these real field details in as first-person studio experience ("in one audit we ran\u2026", "the mistake we see most often is\u2026"). Use ONLY what is written here — do not embellish it, add numbers to it, or extend the story beyond these notes. These notes are the owner\u2019s FIRST-PARTY facts: reproduce their figures, percentages and specifics EXACTLY as written — the no-invention rule forbids ADDING numbers, never removing or softening the owner\u2019s own. Keep the owner\u2019s numerals as numerals exactly as given \u2014 write 73%, not seventy-three percent:',
       notes,
     );
   } else {

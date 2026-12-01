@@ -4,7 +4,7 @@ import type { Article } from '../../data/articles';
 import { loadContentPlan, saveContentPlan } from '../../lib/articles';
 import { analysePost, inboundLinkCounts, isStale } from '../../lib/seoAnalysis';
 import { contentGaps, decaying, strikingDistance } from '../../lib/opportunities';
-import { draftWithGemini, loadGeminiKey } from '../../lib/assistant';
+import { complete, hasAnyProvider, loadAiConfig } from '../../lib/aiRouter';
 import { subscribeQueue, type NoteComment } from '../../lib/comments';
 import {
   buildEvidenceText,
@@ -80,11 +80,15 @@ export default function ContentPlan({
 }) {
   const [plan, setPlan] = useState<PlanItem[] | null>(null);
   const [comments, setComments] = useState<NoteComment[]>([]);
-  const [aiKey, setAiKey] = useState<string | null | undefined>(undefined);
+  /* Tri-state AI availability through the router (lib/aiRouter):
+   * undefined = checking, null = no provider key, true = ready. */
+  const [aiKey, setAiKey] = useState<boolean | null | undefined>(undefined);
   const [generating, setGenerating] = useState(false);
   const [retrying, setRetrying] = useState(false);
   const [genError, setGenError] = useState('');
   const [genRaw, setGenRaw] = useState('');
+  /** Router provenance of the last successful plan generation. */
+  const [genBy, setGenBy] = useState('');
   const [actionError, setActionError] = useState('');
 
   /* The shelf with its SEO facts — the same derivations the Health
@@ -122,9 +126,9 @@ export default function ContentPlan({
 
   useEffect(() => {
     let cancelled = false;
-    loadGeminiKey()
-      .then((k) => {
-        if (!cancelled) setAiKey(k);
+    loadAiConfig()
+      .then((cfg) => {
+        if (!cancelled) setAiKey(hasAnyProvider(cfg) ? true : null);
       })
       .catch(() => {
         if (!cancelled) setAiKey(null);
@@ -197,6 +201,7 @@ export default function ContentPlan({
     setRetrying(false);
     setGenError('');
     setGenRaw('');
+    setGenBy('');
     try {
       const questions = comments
         .filter((c) => c.status === 'approved' && c.aiClass === 'question')
@@ -204,9 +209,10 @@ export default function ContentPlan({
         .map((c) => ({ postSlug: c.postId, text: c.body.slice(0, 200) }));
       const input = { shelf, search, questions };
       const fullEvidence = buildEvidenceText(input);
-      const firstOut = await draftWithGemini(aiKey, buildPlanPrompt(input, plan), {
+      const firstRes = await complete('planning', buildPlanPrompt(input, plan), {
         maxOutputTokens: 4096,
       });
+      const firstOut = firstRes.text;
       let parsed = parsePlan(firstOut, {
         shelf,
         evidenceText: fullEvidence,
@@ -214,6 +220,7 @@ export default function ContentPlan({
         now: Date.now(),
       });
       let lastRaw = firstOut;
+      let answeredBy = firstRes.label;
       if (parsed.length === 0) {
         /* Retry once on empty: the first answer failed the evidence
          * checks outright (a truncated or instruction-echoing reply
@@ -223,11 +230,13 @@ export default function ContentPlan({
          * corpus it was sent. The checks themselves do not move. */
         setRetrying(true);
         const reducedEvidence = buildReducedEvidenceText(input);
-        const retryOut = await draftWithGemini(
-          aiKey,
+        const retryRes = await complete(
+          'planning',
           buildPlanPrompt(input, plan, reducedEvidence),
           { maxOutputTokens: 4096 },
         );
+        const retryOut = retryRes.text;
+        answeredBy = retryRes.label;
         lastRaw = retryOut;
         parsed = parsePlan(retryOut, {
           shelf,
@@ -243,6 +252,7 @@ export default function ContentPlan({
         setGenRaw(lastRaw);
         return;
       }
+      setGenBy(answeredBy);
       await persist([...plan, ...parsed]);
     } catch (e) {
       setGenError(
@@ -318,14 +328,20 @@ export default function ContentPlan({
           </button>
           {aiKey === undefined ? (
             <span className="text-xs text-slate-500">
-              Checking for your Gemini key…
+              Checking for an AI key…
             </span>
           ) : aiKey === null ? (
             <span className="text-xs text-slate-500">
-              Add a Gemini key in the API Keys tab to switch on AI planning.
+              Add an AI provider key in the API Keys tab to switch on AI planning.
             </span>
           ) : null}
         </div>
+
+        {genBy && (
+          <p className="mt-2 text-xs text-slate-500">
+            Last plan drafted by {genBy}.
+          </p>
+        )}
 
         {retrying && (
           <p className="mt-3 max-w-3xl text-xs leading-relaxed text-amber-300/90">

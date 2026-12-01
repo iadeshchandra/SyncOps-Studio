@@ -13,11 +13,12 @@ import {
   X,
 } from 'lucide-react';
 import {
-  askAssistant,
+  ASSISTANT_SYSTEM_PROMPT,
+  assistantUserText,
   buildSnapshot,
-  loadGeminiKey,
   type ChatTurn,
 } from '../../lib/assistant';
+import { complete, hasAnyProvider, loadAiConfig } from '../../lib/aiRouter';
 import {
   approveBriefItem,
   computeBrief,
@@ -381,7 +382,8 @@ export default function AssistantPanel({
 }) {
   const lines = useServiceLines();
   const [keyState, setKeyState] = useState<'checking' | 'missing' | 'ready'>('checking');
-  const keyRef = useRef<string | null>(null);
+  /** True once any router provider is configured (lib/aiRouter). */
+  const keyRef = useRef<boolean>(false);
   const [messages, setMessages] = useState<PanelMessage[]>([]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
@@ -390,14 +392,15 @@ export default function AssistantPanel({
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const openedOnce = useRef(false);
 
-  // Load the Gemini key the first time the panel opens.
+  // Check the AI router's providers the first time the panel opens.
   useEffect(() => {
     if (!open || openedOnce.current) return;
     openedOnce.current = true;
-    loadGeminiKey()
-      .then((k) => {
-        keyRef.current = k;
-        setKeyState(k ? 'ready' : 'missing');
+    loadAiConfig()
+      .then((cfg) => {
+        const ready = hasAnyProvider(cfg);
+        keyRef.current = ready;
+        setKeyState(ready ? 'ready' : 'missing');
       })
       .catch(() => setKeyState('missing'));
   }, [open ]);
@@ -428,11 +431,16 @@ export default function AssistantPanel({
     setMessages((m) => [...m, { role: 'user', text: question }]);
     try {
       const snapshot = await buildSnapshot(lines);
-      const answer = await askAssistant(keyRef.current, history, snapshot, question);
+      const res = await complete('assistant', assistantUserText(snapshot, question), {
+        system: ASSISTANT_SYSTEM_PROMPT,
+        history: history.slice(-6),
+        temperature: 0.2,
+        maxOutputTokens: 1200,
+      });
       const provenance = `Read: ${snapshot.sources.join(' · ')} — ${new Date(
         snapshot.takenAt,
-      ).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;
-      setMessages((m) => [...m, { role: 'model', text: answer, provenance }]);
+      ).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })} · Answered by ${res.label}`;
+      setMessages((m) => [...m, { role: 'model', text: res.text, provenance }]);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Something went wrong. Try again.');
     } finally {
@@ -471,7 +479,7 @@ export default function AssistantPanel({
 
         {keyState === 'checking' && (
           <div className="flex flex-1 items-center justify-center gap-2 text-sm text-slate-400">
-            <Loader2 className="h-4 w-4 animate-spin text-emerald-400" /> Checking for your Gemini key…
+            <Loader2 className="h-4 w-4 animate-spin text-emerald-400" /> Checking for your AI key…
           </div>
         )}
 

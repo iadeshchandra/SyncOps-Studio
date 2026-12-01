@@ -1,6 +1,21 @@
 import { useCallback, useEffect, useState } from 'react';
-import { BellRing, CheckCircle2, Eye, EyeOff, KeyRound, Loader2, Plus, RefreshCw, Send, Trash2, XCircle } from 'lucide-react';
+import { BellRing, CheckCircle2, Eye, EyeOff, KeyRound, Loader2, Plus, RefreshCw, Send, Sparkles, Trash2, XCircle } from 'lucide-react';
 import { firestoreSdk, getDb, isDemoMode } from '../../lib/firebase';
+import {
+  loadAiConfig,
+  saveAiConfig,
+  testProvider,
+  type AiConfig,
+} from '../../lib/aiRouter';
+import {
+  AI_ROLES,
+  PROVIDER_LABELS,
+  PROVIDER_ORDER,
+  usageMonthKey,
+  type AiProviderId,
+  type AiRole,
+  type AiRouting,
+} from '../../lib/aiProviders';
 import { logAudit } from '../../lib/admin';
 import { cx } from '../../lib/format';
 import { saveSiteConfig, useSiteConfig } from '../../lib/siteConfig';
@@ -351,6 +366,282 @@ function BrevoQuoteCard() {
   );
 }
 
+const AI_ROLE_LABELS: Record<AiRole, string> = {
+  drafting: 'Drafting — article drafts, polish pass, SEO kits',
+  planning: 'Planning — the weekly content plan',
+  screening: 'Screening — comment classification and reply drafts',
+  quick: 'Quick help — titles, meta, keyphrases, evidence suggestions',
+  assistant: 'Assistant — the Studio Assistant chat',
+};
+
+/**
+ * AI providers — the multi-provider router's desk (lib/aiRouter).
+ * Five providers, one per row: a write-only key field (the saved key
+ * is never rendered back — the field only reports that one exists),
+ * an editable model, a live Test that asks that provider alone, and
+ * per-role routing under it. Everything persists into the same
+ * owner-only apiKeys document, under its `ai` field; the Gemini key
+ * saved in the generic desk below already counts as the Gemini key
+ * here until a dedicated one is saved.
+ */
+function AiProvidersCard() {
+  const [cfg, setCfg] = useState<AiConfig | null>(null);
+  const [keyDrafts, setKeyDrafts] = useState<Partial<Record<AiProviderId, string>>>({});
+  const [modelDrafts, setModelDrafts] = useState<Partial<Record<AiProviderId, string>>>({});
+  const [testing, setTesting] = useState<AiProviderId | null>(null);
+  const [testResults, setTestResults] = useState<
+    Partial<Record<AiProviderId, { ok: boolean; message: string }>>
+  >({});
+  const [saving, setSaving] = useState<string | null>(null);
+  const [note, setNote] = useState('');
+
+  const refresh = useCallback(async () => {
+    const c = await loadAiConfig();
+    setCfg(c);
+    setModelDrafts({ ...c.models });
+  }, []);
+
+  useEffect(() => {
+    void refresh().catch(() => setCfg(null));
+  }, [refresh]);
+
+  if (!cfg) {
+    return (
+      <section className="glass rounded-lg p-5">
+        <div className="flex items-center gap-2 text-sm text-slate-500">
+          <Loader2 className="h-4 w-4 animate-spin" /> Loading AI providers…
+        </div>
+      </section>
+    );
+  }
+
+  const configured = PROVIDER_ORDER.filter((id) => cfg.keys[id]);
+  const month = usageMonthKey();
+  const usageParts = PROVIDER_ORDER.filter(
+    (id) => (cfg.usage[month]?.[id] ?? 0) > 0,
+  ).map((id) => `${PROVIDER_LABELS[id]} ${cfg.usage[month]?.[id]}`);
+
+  const saveProvider = async (id: AiProviderId) => {
+    setSaving(id);
+    setNote('');
+    try {
+      const next: AiConfig = {
+        ...cfg,
+        keys: { ...cfg.keys },
+        models: { ...cfg.models },
+      };
+      const typed = (keyDrafts[id] ?? '').trim();
+      if (typed) next.keys[id] = typed;
+      const model = (modelDrafts[id] ?? '').trim();
+      if (model) next.models[id] = model;
+      await saveAiConfig(next);
+      await logAudit('ai.provider.save', PROVIDER_LABELS[id]);
+      setKeyDrafts((d) => ({ ...d, [id]: '' }));
+      setNote(`${PROVIDER_LABELS[id]} saved.`);
+      await refresh();
+    } catch {
+      setNote('Could not save just now — check the connection and try again.');
+    } finally {
+      setSaving(null);
+    }
+  };
+
+  const removeProvider = async (id: AiProviderId) => {
+    setSaving(id);
+    setNote('');
+    try {
+      const next: AiConfig = { ...cfg, keys: { ...cfg.keys } };
+      delete next.keys[id];
+      await saveAiConfig(next);
+      await logAudit('ai.provider.remove', PROVIDER_LABELS[id]);
+      setKeyDrafts((d) => ({ ...d, [id]: '' }));
+      setTestResults((r) => ({ ...r, [id]: undefined }));
+      setNote(`${PROVIDER_LABELS[id]} key removed.`);
+      await refresh();
+    } catch {
+      setNote('Could not save just now — check the connection and try again.');
+    } finally {
+      setSaving(null);
+    }
+  };
+
+  const runTest = async (id: AiProviderId) => {
+    setTesting(id);
+    const r = await testProvider(id);
+    setTestResults((prev) => ({
+      ...prev,
+      [id]: r.ok
+        ? { ok: true, message: `✓ Answered — model ${r.model}.` }
+        : { ok: false, message: r.error ?? 'The test call failed.' },
+    }));
+    setTesting(null);
+  };
+
+  const saveRouting = async (patch: Partial<AiRouting>) => {
+    const next: AiConfig = { ...cfg, routing: { ...cfg.routing, ...patch } };
+    setCfg(next);
+    try {
+      await saveAiConfig(next);
+      await logAudit('ai.routing', JSON.stringify(patch));
+    } catch {
+      setNote('Routing could not be saved — check the connection and try again.');
+      void refresh();
+    }
+  };
+
+  return (
+    <section className="glass rounded-lg p-5">
+      <div className="flex items-start gap-3">
+        <span className="icon-chip">
+          <Sparkles className="h-4 w-4" />
+        </span>
+        <div>
+          <h3 className="h-display text-base">AI providers — the Studio Assistant&rsquo;s brains</h3>
+          <p className="mt-1 text-sm text-slate-400">
+            Every AI surface in this console — drafting, planning, comment screening, the
+            assistant chat — calls the router, not one provider. Each role tries its chosen
+            provider first, then the default, then the rest, and every answer names the
+            provider that actually produced it. Free tiers first: Gemini, Groq and
+            OpenRouter&rsquo;s free models cost nothing; OpenAI and Anthropic are paid and
+            stay dark until you save their keys. Keys live in this same owner-only document
+            and are never shown back — a saved key only reports that it exists.
+            {isDemoMode && ' Demo mode: AI settings are kept for this session only.'}
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-5 space-y-5">
+        {PROVIDER_ORDER.map((id) => {
+          const saved = !!cfg.keys[id];
+          const result = testResults[id];
+          return (
+            <div key={id} className="border-t border-slate-800/80 pt-4 first:border-0 first:pt-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-sm font-semibold text-slate-100">{PROVIDER_LABELS[id]}</p>
+                {saved ? (
+                  <span className="inline-flex items-center gap-1 text-xs text-emerald-400">
+                    <CheckCircle2 className="h-3 w-3" /> Saved ✓
+                  </span>
+                ) : (
+                  <span className="text-xs text-slate-500">No key saved</span>
+                )}
+              </div>
+              <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                <label className="block">
+                  <span className="label-dark">API key</span>
+                  <input
+                    type="password"
+                    className="input-dark font-mono text-sm"
+                    placeholder={saved ? 'Key saved — paste a new one to replace it' : `Paste the ${PROVIDER_LABELS[id]} key`}
+                    value={keyDrafts[id] ?? ''}
+                    onChange={(e) => setKeyDrafts((d) => ({ ...d, [id]: e.target.value }))}
+                    autoComplete="off"
+                  />
+                </label>
+                <label className="block">
+                  <span className="label-dark">Model</span>
+                  <input
+                    className="input-dark font-mono text-sm"
+                    value={modelDrafts[id] ?? ''}
+                    onChange={(e) => setModelDrafts((d) => ({ ...d, [id]: e.target.value }))}
+                    autoComplete="off"
+                  />
+                </label>
+              </div>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <button
+                  className="btn-primary !px-3 !py-1.5 text-xs"
+                  disabled={saving === id}
+                  onClick={() => void saveProvider(id)}
+                >
+                  {saving === id ? 'Saving…' : 'Save'}
+                </button>
+                <button
+                  className="btn-ghost !px-3 !py-1.5 text-xs"
+                  disabled={!saved || testing === id}
+                  onClick={() => void runTest(id)}
+                >
+                  {testing === id ? 'Testing…' : 'Test'}
+                </button>
+                {saved && (
+                  <button
+                    className="btn-ghost !px-3 !py-1.5 text-xs"
+                    disabled={saving === id}
+                    onClick={() => void removeProvider(id)}
+                  >
+                    Remove key
+                  </button>
+                )}
+                {result && (
+                  <span className={cx('text-xs', result.ok ? 'text-emerald-400' : 'text-rose-400')}>
+                    {result.message}
+                  </span>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="mt-6 border-t border-slate-800/80 pt-4">
+        <p className="text-sm font-semibold text-slate-100">Routing</p>
+        <p className="mt-1 text-xs leading-relaxed text-slate-500">
+          A role with no provider of its own uses the default; a provider with no saved key
+          is always skipped.
+        </p>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <label className="block">
+            <span className="label-dark">Default provider</span>
+            <select
+              className="input-dark"
+              value={cfg.routing.default ?? ''}
+              onChange={(e) =>
+                void saveRouting({
+                  default: (e.target.value || null) as AiProviderId | null,
+                })
+              }
+            >
+              <option value="">First available</option>
+              {configured.map((id) => (
+                <option key={id} value={id}>
+                  {PROVIDER_LABELS[id]}
+                </option>
+              ))}
+            </select>
+          </label>
+          {AI_ROLES.map((role) => (
+            <label key={role} className="block">
+              <span className="label-dark">{AI_ROLE_LABELS[role]}</span>
+              <select
+                className="input-dark"
+                value={cfg.routing[role]}
+                onChange={(e) =>
+                  void saveRouting({
+                    [role]: e.target.value as AiRouting[AiRole],
+                  })
+                }
+              >
+                <option value="default">Use default</option>
+                {configured.map((id) => (
+                  <option key={id} value={id}>
+                    {PROVIDER_LABELS[id]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ))}
+        </div>
+        {usageParts.length > 0 && (
+          <p className="mt-4 text-xs text-slate-400">
+            This month: {usageParts.join(' · ')}
+          </p>
+        )}
+        {note && <p className="mt-3 text-sm text-emerald-300">{note}</p>}
+      </div>
+    </section>
+  );
+}
+
 export default function ApiKeysTab() {
   const [keys, setKeys] = useState<KeyEntry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -546,6 +837,8 @@ export default function ApiKeysTab() {
           </button>
         </div>
       </div>
+
+      <AiProvidersCard />
 
       <LeadAlertCard />
 

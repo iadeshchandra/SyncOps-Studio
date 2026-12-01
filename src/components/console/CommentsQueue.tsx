@@ -12,7 +12,7 @@ import {
 import { cx } from '../../lib/format';
 import { useAuth } from '../../lib/auth';
 import { useAllArticles } from '../../lib/articles';
-import { draftWithGemini, loadGeminiKey } from '../../lib/assistant';
+import { complete, hasAnyProvider, loadAiConfig } from '../../lib/aiRouter';
 import {
   deleteComment,
   postOwnerReply,
@@ -58,6 +58,8 @@ const fmtWhen = (ms: number) =>
 interface ScreenResult {
   cls: CommentClass;
   reason: string;
+  /** Router provenance of the answering provider. */
+  by?: string;
 }
 
 const CLASSES: CommentClass[] = ['spam', 'question', 'feedback', 'lead'];
@@ -95,7 +97,9 @@ export default function CommentsQueue() {
   const [comments, setComments] = useState<NoteComment[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [filter, setFilter] = useState<Filter>('pending');
-  const [aiKey, setAiKey] = useState<string | null | undefined>(undefined);
+  /* Tri-state AI availability through the router (lib/aiRouter):
+   * undefined = checking, null = no provider key, true = ready. */
+  const [aiKey, setAiKey] = useState<boolean | null | undefined>(undefined);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [screeningId, setScreeningId] = useState<string | null>(null);
   const [rowError, setRowError] = useState<Record<string, string>>({});
@@ -107,9 +111,9 @@ export default function CommentsQueue() {
 
   useEffect(() => {
     let cancelled = false;
-    loadGeminiKey()
-      .then((k) => {
-        if (!cancelled) setAiKey(k);
+    loadAiConfig()
+      .then((cfg) => {
+        if (!cancelled) setAiKey(hasAnyProvider(cfg) ? true : null);
       })
       .catch(() => {
         if (!cancelled) setAiKey(null);
@@ -184,9 +188,7 @@ export default function CommentsQueue() {
     clearError(c.id);
     try {
       const title = titleById.get(c.postId) ?? c.postId;
-      const raw = await draftWithGemini(
-        aiKey,
-        [
+      const res = await complete('screening', [
           `A reader commented on the SyncOps Studio field note titled "${title}".`,
           '',
           `COMMENT by ${c.authorName}:`,
@@ -205,16 +207,18 @@ export default function CommentsQueue() {
           'CLASS: <spam|question|feedback|lead>',
           'REASON: <one line>',
           'REPLY: <the draft reply, or NONE>',
-        ].join('\n'),
-      );
-      const { result, draft } = parseScreen(raw);
+        ].join('\n'));
+      const { result, draft } = parseScreen(res.text);
       await saveAiScreen(c.id, result.cls, draft);
-      setScreenNotes((prev) => ({ ...prev, [c.id]: result }));
+      setScreenNotes((prev) => ({
+        ...prev,
+        [c.id]: { ...result, by: res.label },
+      }));
       if (draft) {
         setReplyDrafts((prev) => ({ ...prev, [c.id]: draft }));
       }
     } catch (err) {
-      // Gemini's own words, verbatim — and nothing was saved.
+      // The provider's own words, verbatim — and nothing was saved.
       setError(c.id, err instanceof Error ? err.message : 'Screening failed — nothing was saved.');
     } finally {
       setScreeningId(null);
@@ -355,6 +359,7 @@ export default function CommentsQueue() {
                       <p className="mt-1.5">
                         Classified <span className="text-slate-200">{note.cls}</span>
                         {note.reason ? <> — {note.reason}</> : null}
+                        {note.by ? <> · by {note.by}</> : null}
                       </p>
                     ) : (
                       <p className="mt-1.5">
@@ -409,7 +414,7 @@ export default function CommentsQueue() {
                       disabled={screeningId === c.id || aiKey === undefined || !aiKey}
                       title={
                         aiKey === null
-                          ? 'Add a Gemini key in the API Keys tab to enable AI screening'
+                          ? 'Add an AI provider key in the API Keys tab to enable AI screening'
                           : undefined
                       }
                     >
@@ -440,7 +445,7 @@ export default function CommentsQueue() {
 
                 {aiKey === null && c.status === 'pending' && (
                   <p className="mt-2 text-xs text-slate-500">
-                    AI screening needs a Gemini key — add one in the API Keys tab.
+                    AI screening needs an AI provider key — add one in the API Keys tab.
                   </p>
                 )}
 
