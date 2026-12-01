@@ -52,10 +52,14 @@ export default function Login() {
   }));
   const navigate = useNavigate();
   const location = useLocation();
-  // Only client destinations are honoured — never an arbitrary URL.
+  // Only known in-app destinations are honoured — never an arbitrary
+  // URL. '/notes/…' is the field-note discussion's return path: a reader
+  // sent here to sign in lands back on the note they were reading.
   const fromState = (location.state as { from?: string } | null)?.from;
   const destination =
-    fromState && fromState.startsWith('/client/') ? fromState : '/client/dashboard';
+    fromState && (fromState.startsWith('/client/') || fromState.startsWith('/notes/'))
+      ? fromState
+      : '/client/dashboard';
   const [tab, setTab] = useState<'signin' | 'signup'>('signin');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');

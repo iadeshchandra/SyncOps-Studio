@@ -57,6 +57,8 @@ import {
 import { strikingDistance } from '../../lib/opportunities';
 import ArticleBody, { YouTubeEmbed } from '../ArticleBody';
 import BlogAnalytics from './BlogAnalytics';
+import CommentsQueue from './CommentsQueue';
+import { subscribeQueue } from '../../lib/comments';
 
 /* ------------------------------------------------------------------ */
 /* Article types come from the studio-wide model in src/lib/articles.ts */
@@ -157,9 +159,23 @@ export default function ArticlesTab() {
   const [showPreview, setShowPreview] = useState(false);
   const [listQuery, setListQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
-  /** Posts | Analytics view switch. Switching never discards the draft —
-   *  the editor's state lives here, only the rendered branch changes. */
-  const [view, setView] = useState<'posts' | 'analytics'>('posts');
+  /** Posts | Analytics | Comments view switch. Switching never discards
+   *  the draft — the editor's state lives here, only the rendered branch
+   *  changes. */
+  const [view, setView] = useState<'posts' | 'analytics' | 'comments'>('posts');
+  /** Pending-comment count for the Comments switch badge — the queue
+   *  subscription is owner-only (rules), and this tab only ever renders
+   *  inside the console. A failed subscription simply leaves the badge
+   *  off; the queue view itself reports the failure. */
+  const [pendingComments, setPendingComments] = useState(0);
+  useEffect(
+    () =>
+      subscribeQueue(
+        (list) => setPendingComments(list.filter((c) => c.status === 'pending').length),
+        () => setPendingComments(0),
+      ),
+    [],
+  );
   const [openMenu, setOpenMenu] = useState<ToolbarMenu>(null);
   const [videoInput, setVideoInput] = useState('');
   const bodyRef = useRef<HTMLTextAreaElement | null>(null);
@@ -710,7 +726,18 @@ export default function ArticlesTab() {
         [
           ['posts', 'Posts'],
           ['analytics', 'Analytics'],
-        ] as ['posts' | 'analytics', string][]
+          [
+            'comments',
+            <>
+              Comments
+              {pendingComments > 0 && (
+                <span className="ml-1.5 rounded-full bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-300">
+                  {pendingComments}
+                </span>
+              )}
+            </>,
+          ],
+        ] as ['posts' | 'analytics' | 'comments', ReactNode][]
       ).map(([value, label]) => (
         <button
           key={value}
@@ -745,6 +772,26 @@ export default function ArticlesTab() {
           {viewSwitch}
         </div>
         <BlogAnalytics />
+      </div>
+    );
+  }
+
+  if (view === 'comments') {
+    return (
+      <div className="space-y-6">
+        <div className="glass-strong flex flex-col gap-3 rounded-lg p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="h-display text-lg">Field Notes — Comments</h2>
+            <p className="mt-1 max-w-2xl text-sm text-slate-400">
+              Reader comments wait here until you approve them — nothing is
+              public before that. Screen a pending comment with AI to classify
+              it and draft the studio's reply; you still approve, edit and
+              post everything yourself.
+            </p>
+          </div>
+          {viewSwitch}
+        </div>
+        <CommentsQueue />
       </div>
     );
   }

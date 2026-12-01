@@ -11,6 +11,7 @@ import { ArrowLeft, ArrowRight, FileQuestion, Rocket } from 'lucide-react';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import ArticleBody, { extractHeadings, YouTubeEmbed } from '../components/ArticleBody';
+import NoteComments from '../components/NoteComments';
 import { ArticleCard } from './Notes';
 import { useHireModal } from '../components/HireModal';
 import {
@@ -315,6 +316,13 @@ export default function NoteDetail() {
               </div>
             </div>
           </section>
+        </div>
+
+        {/* Discussion — approved comments public, own pending visible
+            to their author; the component degrades on its own and can
+            never break the article around it. */}
+        <div className="mx-auto max-w-4xl px-4 pb-20 sm:px-6">
+          <NoteComments postId={article.id} />
         </div>
 
         {/* Related notes — no dead ends */}
