@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BadgeCheck, Loader2, LogIn, MessageSquare, Send } from 'lucide-react';
 import { useAuth } from '../lib/auth';
+import { isOwnerEmail } from '../lib/admin';
 import {
   addComment,
   subscribeApproved,
@@ -145,6 +146,7 @@ export default function NoteComments({ postId }: { postId: string }) {
       authorUid: user.uid,
       authorName: user.name || user.email.split('@')[0] || 'Reader',
       body: text,
+      authorIsOwner: isOwnerEmail(user.email),
     });
     setPosting(false);
     if (created) {

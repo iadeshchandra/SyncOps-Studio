@@ -226,6 +226,13 @@ export interface NewCommentInput {
   authorName: string;
   body: string;
   parentId?: string | null;
+  /** True when the signed-in author is the studio owner (client-side
+   *  isOwnerEmail). The rules verify this against the real owner check:
+   *  a comment's isOwner flag must equal the writer's actual status, so
+   *  the public composer must declare it honestly or the owner's own
+   *  comments are denied (proven live 2026-12-02: owner posts failed
+   *  12/12 while the shape was hardcoded false). */
+  authorIsOwner?: boolean;
 }
 
 /** Post a reader comment (born 'pending'). Never throws — resolves the
@@ -251,18 +258,18 @@ export async function addComment(input: NewCommentInput): Promise<NoteComment | 
       const ref = await addDoc(collection(liveDb, COLLECTION), {
         ...base,
         status: 'pending',
-        isOwner: false,
+        isOwner: input.authorIsOwner === true,
         aiClass: null,
         aiDraft: null,
         createdAt: serverTimestamp(),
       });
-      return { ...base, id: ref.id, status: 'pending', isOwner: false, aiClass: null, aiDraft: null, createdAt: Date.now() };
+      return { ...base, id: ref.id, status: 'pending', isOwner: input.authorIsOwner === true, aiClass: null, aiDraft: null, createdAt: Date.now() };
     }
     const created: NoteComment = {
       ...base,
       id: `cmt_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`,
       status: 'pending',
-      isOwner: false,
+      isOwner: input.authorIsOwner === true,
       aiClass: null,
       aiDraft: null,
       createdAt: Date.now(),

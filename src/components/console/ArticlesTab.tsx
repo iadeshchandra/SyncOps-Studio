@@ -55,6 +55,14 @@ import {
   type GscQueryRow,
 } from '../../lib/googleData';
 import { strikingDistance } from '../../lib/opportunities';
+import {
+  composeEvidence,
+  isKitEmpty,
+  matchQueriesToTopic,
+  parseSeoKit,
+  pickSiblings,
+  type SeoKit,
+} from '../../lib/seoKit';
 import ArticleBody, { YouTubeEmbed } from '../ArticleBody';
 import BlogAnalytics from './BlogAnalytics';
 import CommentsQueue from './CommentsQueue';
@@ -201,6 +209,20 @@ export default function ArticlesTab() {
     meta: string;
     links: { id: string; title: string; anchor: string }[];
   } | null>(null);
+  /* SEO starter kit (topic-first): the owner types one topic and the
+   * kit is drafted from the topic + this draft + the shelf + any real
+   * Search Console queries that match the topic. Like the evidence
+   * state it is keyed to one draft, so it clears on a post switch; a
+   * parse failure keeps Gemini's raw answer for the collapsible —
+   * never a silent blank. */
+  const [kitTopic, setKitTopic] = useState('');
+  const [kit, setKit] = useState<{
+    data: SeoKit;
+    line: string;
+    note: string | null;
+  } | null>(null);
+  const [kitError, setKitError] = useState('');
+  const [kitRaw, setKitRaw] = useState('');
 
   useEffect(() => {
     let cancelled = false;
@@ -269,6 +291,10 @@ export default function ArticlesTab() {
     setOpenMenu(null);
     setEvidence(null);
     setEvidenceNote('');
+    setKit(null);
+    setKitTopic('');
+    setKitError('');
+    setKitRaw('');
   };
 
   const select = (id: string) => {
@@ -704,6 +730,168 @@ export default function ArticlesTab() {
     } finally {
       setAiBusy(null);
     }
+  };
+
+  /* --------------- SEO starter kit (topic-first) ---------------
+   * The middle layer between the generic checklist and the per-post
+   * evidence action: one topic in, a full kit out. The evidence is
+   * assembled BEFORE the Gemini call and the card says what fed it —
+   * topic, draft text, shelf size, and the count of real Search
+   * Console queries that matched the topic. The Google fetch is
+   * allSettled-isolated: a failure (or an expired token, cleared here
+   * exactly as the evidence action clears it) degrades the evidence
+   * line and never blocks the kit. */
+  const draftSeoKit = async () => {
+    if (!draft || !aiKey || aiBusy) return;
+    const topic = kitTopic.trim();
+    if (!topic) {
+      setKitError('Type the topic first — one plain sentence is enough.');
+      return;
+    }
+    setAiBusy('kit');
+    setKitError('');
+    setKitRaw('');
+    setKit(null);
+    try {
+      const publishedShelf = articles.filter((a) => a.published);
+      const siblings = pickSiblings(articles, {
+        excludeId: selectedId,
+        category: draft.category,
+        topic,
+        draftTitle: draft.title,
+        draftFocus: draft.focusKeyword,
+      });
+
+      let matched: GscQueryRow[] = [];
+      let queriesFailed = false;
+      let tokenSeen = false;
+      const token = getGoogleToken();
+      if (token) {
+        tokenSeen = true;
+        const [res] = await Promise.allSettled([fetchGscQueries(token)]);
+        if (res.status === 'fulfilled') {
+          matched = matchQueriesToTopic(res.value, topic, 15);
+        } else if (
+          res.reason instanceof GoogleDataError &&
+          res.reason.status === 401
+        ) {
+          clearGoogleToken();
+          tokenSeen = false;
+        } else {
+          queriesFailed = true;
+        }
+      }
+
+      const shelfLine = (a: Article) =>
+        `- slug "${a.id}" — "${a.title}"${a.focusKeyword ? ` · focus keyphrase: ${a.focusKeyword}` : ''}${a.category ? ` · category: ${a.category}` : ''}`;
+      const prompt = [
+        'Draft a complete SEO starter kit for ONE blog post for SyncOps Studio, a done-for-you server-side tracking and measurement service studio. Base it on the topic, the draft so far, the shelf and — when listed — the real search queries below. Never invent search volumes, statistics or results.',
+        '',
+        'TOPIC — what the owner wants this post to rank for:',
+        topic,
+        '',
+        'THE POST SO FAR:',
+        `Title: ${draft.title || '(not written yet)'}`,
+        'Opening:',
+        draft.body.slice(0, 1200) || '(no draft text yet)',
+        '',
+        'PUBLISHED NOTES ON THE SHELF — internal links may point ONLY to these; refer to each by its slug:',
+        ...(publishedShelf.length ? publishedShelf.map(shelfLine) : ['(none published yet)']),
+        '',
+        'UNPUBLISHED DRAFTS — context only, never link to these:',
+        ...(articles.some((a) => !a.published)
+          ? articles.filter((a) => !a.published).map(shelfLine)
+          : ['(none)']),
+        '',
+        'CLOSEST SIBLING POSTS — prefer these for the internal links:',
+        ...(siblings.length
+          ? siblings.map((s) => `- slug "${s.id}" — "${s.title}"`)
+          : ['(none identified)']),
+        ...(matched.length
+          ? [
+              '',
+              'REAL QUERIES FROM THE STUDIO\u2019S OWN SEARCH CONSOLE (last 28 days) that match this topic — real searches that already surfaced this site; lean the primary keyword and the titles toward them:',
+              ...matched.map(
+                (r) =>
+                  `- "${r.query}" — ${r.impressions} impressions, average position ${r.position.toFixed(1)}`,
+              ),
+            ]
+          : []),
+        '',
+        'Reply in exactly this format, nothing else:',
+        'PRIMARY: <one primary keyword — the single search phrase this post is written for>',
+        'RELATED: <4–6 supporting keyphrases, comma-separated>',
+        'TITLES:',
+        '<exactly 3 SEO title options, one per line, each at most 60 characters>',
+        'META: <one meta description, at most 160 characters>',
+        'SLUG: <one kebab-case URL slug, at most 60 characters>',
+        'EXCERPT: <one listing excerpt, at most 200 characters>',
+        'LINKS:',
+        '<slug> | <anchor text>',
+        '(up to 4 LINKS lines, slugs only from the PUBLISHED list above; omit the LINKS section entirely if no published post genuinely fits)',
+      ].join('\n');
+      const out = await draftWithGemini(aiKey, prompt);
+      const parsed = parseSeoKit(
+        out,
+        new Set(publishedShelf.map((a) => a.id)),
+      );
+      if (!parsed) {
+        setKitError(
+          'The assistant answered in an unexpected shape — nothing was applied. Its raw answer is below.',
+        );
+        setKitRaw(out);
+        return;
+      }
+      const ev = composeEvidence({
+        shelfCount: publishedShelf.length,
+        queryCount: tokenSeen && !queriesFailed ? matched.length : null,
+        queriesFailed,
+      });
+      setKit({ data: parsed, line: ev.line, note: ev.note });
+    } catch (e) {
+      setKitError(
+        e instanceof Error ? e.message : 'The assistant could not answer — try again.',
+      );
+    } finally {
+      setAiBusy(null);
+    }
+  };
+
+  /** Apply one piece of the kit into the draft's normal fields (so the
+   *  live checklist scores it immediately) and remove that piece from
+   *  the card; when nothing is left, the card goes away. */
+  const updateKit = (fn: (k: SeoKit) => SeoKit) => {
+    setKit((prev) => {
+      if (!prev) return prev;
+      const next = fn(prev.data);
+      return isKitEmpty(next) ? null : { ...prev, data: next };
+    });
+  };
+
+  const kitApplyAll = () => {
+    if (!draft || !kit) return;
+    const k = kit.data;
+    const p: Partial<Article> = {};
+    if (k.primaryKeyword) p.focusKeyword = k.primaryKeyword;
+    if (k.relatedKeyphrases.length)
+      p.relatedKeyphrases = k.relatedKeyphrases.join(', ');
+    if (k.seoTitles.length) p.seoTitle = k.seoTitles[0];
+    if (k.metaDescription) p.metaDescription = k.metaDescription;
+    if (k.slug) {
+      setIdTouched(true);
+      p.id = k.slug;
+    }
+    if (k.excerpt) p.excerpt = k.excerpt;
+    patch(p);
+    updateKit((prev) => ({
+      ...prev,
+      primaryKeyword: '',
+      relatedKeyphrases: [],
+      seoTitles: [],
+      metaDescription: '',
+      slug: '',
+      excerpt: '',
+    }));
   };
 
   if (loading) {
@@ -1409,6 +1597,286 @@ export default function ArticlesTab() {
                   </RailPanel>
 
                   <RailPanel title="SEO">
+                    {/* SEO starter kit — topic-first drafting. One topic
+                        in, a full kit out, headed by the evidence that
+                        fed it. Applied values land in the normal fields
+                        below, so the live checklist scores them at once. */}
+                    <div className="rounded-md border border-emerald-500/25 bg-emerald-500/5 p-3">
+                      <span className="label-dark">Start from a topic</span>
+                      <div className="mt-2 flex gap-1.5">
+                        <input
+                          className="input-dark min-w-0 flex-1"
+                          placeholder="why GA4 conversions don't match Google Ads"
+                          value={kitTopic}
+                          onChange={(e) => setKitTopic(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              void draftSeoKit();
+                            }
+                          }}
+                        />
+                        <button
+                          type="button"
+                          className="btn-ghost shrink-0 !px-2.5 !py-1.5 text-xs"
+                          disabled={
+                            aiBusy !== null ||
+                            aiKey === undefined ||
+                            !aiKey ||
+                            !kitTopic.trim()
+                          }
+                          title={
+                            aiKey === null
+                              ? 'Add a Gemini key in the API Keys tab to enable the SEO starter kit'
+                              : undefined
+                          }
+                          onClick={() => void draftSeoKit()}
+                        >
+                          {aiBusy === 'kit' ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Sparkles className="h-3.5 w-3.5 text-emerald-400" />
+                          )}
+                          Draft my SEO kit
+                        </button>
+                      </div>
+                      <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
+                        Drafted by AI from your topic, this post and your own
+                        data — not live search volumes. No tool can promise a
+                        ranking; this gives the post its strongest honest
+                        start.
+                      </p>
+                      {aiKey === undefined ? (
+                        <p className="mt-1.5 text-xs text-slate-500">
+                          Checking for your Gemini key…
+                        </p>
+                      ) : aiKey === null ? (
+                        <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
+                          Add a Gemini key in the API Keys tab to switch on AI
+                          drafting — the checklist below works fully without
+                          it.
+                        </p>
+                      ) : null}
+                      {kitError && (
+                        <p className="mt-2 text-xs leading-relaxed text-rose-400">
+                          {kitError}
+                        </p>
+                      )}
+                      {kitError && kitRaw && (
+                        <details className="mt-2">
+                          <summary className="cursor-pointer text-[11px] text-slate-400 hover:text-slate-200">
+                            The assistant&rsquo;s raw answer
+                          </summary>
+                          <pre className="mt-1.5 max-h-48 overflow-auto whitespace-pre-wrap rounded bg-slate-900 p-2 text-[11px] leading-relaxed text-slate-400">
+                            {kitRaw}
+                          </pre>
+                        </details>
+                      )}
+                      {kit && (
+                        <div className="mt-3 space-y-2.5 border-t border-emerald-500/15 pt-3">
+                          <div>
+                            <p className="text-[11px] font-medium leading-relaxed text-slate-300">
+                              {kit.line}
+                            </p>
+                            {kit.note && (
+                              <p className="mt-0.5 text-[11px] leading-relaxed text-amber-300/90">
+                                {kit.note}
+                              </p>
+                            )}
+                          </div>
+                          {(kit.data.primaryKeyword ||
+                            kit.data.relatedKeyphrases.length > 0 ||
+                            kit.data.seoTitles.length > 0 ||
+                            kit.data.metaDescription ||
+                            kit.data.slug ||
+                            kit.data.excerpt) && (
+                            <button
+                              type="button"
+                              className="btn-ghost !px-2.5 !py-1.5 text-xs"
+                              onClick={kitApplyAll}
+                            >
+                              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+                              Apply all
+                            </button>
+                          )}
+                          {kit.data.primaryKeyword && (
+                            <div className="flex items-start justify-between gap-2 rounded-md border border-slate-800 bg-slate-900/60 px-2.5 py-2">
+                              <div className="min-w-0">
+                                <p className="text-[11px] text-slate-500">
+                                  Primary keyword
+                                </p>
+                                <p className="mt-0.5 text-xs font-medium text-slate-200">
+                                  {kit.data.primaryKeyword}
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                className="btn-ghost shrink-0 !px-2 !py-1 text-[11px]"
+                                onClick={() => {
+                                  patch({ focusKeyword: kit.data.primaryKeyword });
+                                  updateKit((k) => ({ ...k, primaryKeyword: '' }));
+                                }}
+                              >
+                                Apply
+                              </button>
+                            </div>
+                          )}
+                          {kit.data.relatedKeyphrases.length > 0 && (
+                            <div className="flex items-start justify-between gap-2 rounded-md border border-slate-800 bg-slate-900/60 px-2.5 py-2">
+                              <div className="min-w-0">
+                                <p className="text-[11px] text-slate-500">
+                                  Related keyphrases
+                                </p>
+                                <p className="mt-0.5 text-xs font-medium leading-relaxed text-slate-200">
+                                  {kit.data.relatedKeyphrases.join(', ')}
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                className="btn-ghost shrink-0 !px-2 !py-1 text-[11px]"
+                                onClick={() => {
+                                  patch({
+                                    relatedKeyphrases:
+                                      kit.data.relatedKeyphrases.join(', '),
+                                  });
+                                  updateKit((k) => ({ ...k, relatedKeyphrases: [] }));
+                                }}
+                              >
+                                Apply
+                              </button>
+                            </div>
+                          )}
+                          {kit.data.seoTitles.length > 0 && (
+                            <div className="space-y-1.5">
+                              <p className="text-[11px] text-slate-500">
+                                SEO titles — click to apply:
+                              </p>
+                              {kit.data.seoTitles.map((t) => (
+                                <button
+                                  key={t}
+                                  type="button"
+                                  className="block w-full rounded-md border border-slate-800 bg-slate-900/60 px-2.5 py-2 text-left text-xs text-slate-200 transition-colors hover:border-emerald-500/40"
+                                  onClick={() => {
+                                    patch({ seoTitle: t });
+                                    updateKit((k) => ({
+                                      ...k,
+                                      seoTitles: k.seoTitles.filter((x) => x !== t),
+                                    }));
+                                  }}
+                                >
+                                  {t}
+                                  <span className="block text-[10px] text-slate-500">
+                                    {t.length} characters
+                                  </span>
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                          {kit.data.metaDescription && (
+                            <div>
+                              <p className="text-[11px] text-slate-500">
+                                Meta description — click to apply:
+                              </p>
+                              <button
+                                type="button"
+                                className="mt-1 block w-full rounded-md border border-slate-800 bg-slate-900/60 px-2.5 py-2 text-left text-xs text-slate-200 transition-colors hover:border-emerald-500/40"
+                                onClick={() => {
+                                  patch({ metaDescription: kit.data.metaDescription });
+                                  updateKit((k) => ({ ...k, metaDescription: '' }));
+                                }}
+                              >
+                                {kit.data.metaDescription}
+                                <span className="block text-[10px] text-slate-500">
+                                  {kit.data.metaDescription.length} characters
+                                </span>
+                              </button>
+                            </div>
+                          )}
+                          {kit.data.slug && (
+                            <div className="flex items-start justify-between gap-2 rounded-md border border-slate-800 bg-slate-900/60 px-2.5 py-2">
+                              <div className="min-w-0">
+                                <p className="text-[11px] text-slate-500">
+                                  Slug
+                                </p>
+                                <p className="mt-0.5 break-all font-mono text-xs text-slate-200">
+                                  /notes/{kit.data.slug}
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                className="btn-ghost shrink-0 !px-2 !py-1 text-[11px]"
+                                onClick={() => {
+                                  setIdTouched(true);
+                                  patch({ id: kit.data.slug });
+                                  updateKit((k) => ({ ...k, slug: '' }));
+                                }}
+                              >
+                                Apply
+                              </button>
+                            </div>
+                          )}
+                          {kit.data.excerpt && (
+                            <div>
+                              <p className="text-[11px] text-slate-500">
+                                Excerpt — click to apply:
+                              </p>
+                              <button
+                                type="button"
+                                className="mt-1 block w-full rounded-md border border-slate-800 bg-slate-900/60 px-2.5 py-2 text-left text-xs text-slate-200 transition-colors hover:border-emerald-500/40"
+                                onClick={() => {
+                                  patch({ excerpt: kit.data.excerpt });
+                                  updateKit((k) => ({ ...k, excerpt: '' }));
+                                }}
+                              >
+                                {kit.data.excerpt}
+                                <span className="block text-[10px] text-slate-500">
+                                  {kit.data.excerpt.length} characters
+                                </span>
+                              </button>
+                            </div>
+                          )}
+                          {kit.data.internalLinks.length > 0 && (
+                            <div className="space-y-1.5">
+                              <p className="text-[11px] text-slate-500">
+                                Internal links — insert drops the link into
+                                the body at the cursor:
+                              </p>
+                              {kit.data.internalLinks.map((l) => (
+                                <div
+                                  key={l.slug}
+                                  className="flex items-start justify-between gap-2 rounded-md border border-slate-800 bg-slate-900/60 px-2.5 py-2"
+                                >
+                                  <div className="min-w-0">
+                                    <p className="truncate text-xs font-medium text-slate-200">
+                                      {articles.find((a) => a.id === l.slug)
+                                        ?.title ?? l.slug}
+                                    </p>
+                                    <p className="mt-0.5 text-[11px] leading-relaxed text-slate-500">
+                                      Anchor: “{l.anchor}”
+                                    </p>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    className="btn-ghost shrink-0 !px-2 !py-1 text-[11px]"
+                                    onClick={() => {
+                                      insertLink(l.anchor, `/notes/${l.slug}`);
+                                      updateKit((k) => ({
+                                        ...k,
+                                        internalLinks: k.internalLinks.filter(
+                                          (x) => x.slug !== l.slug,
+                                        ),
+                                      }));
+                                    }}
+                                  >
+                                    Insert link
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
                     <Field label="SEO title">
                       <input
                         className="input-dark"
