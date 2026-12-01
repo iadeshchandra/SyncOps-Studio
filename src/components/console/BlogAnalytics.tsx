@@ -15,15 +15,25 @@ import {
   disconnectGoogle,
   fetchGa4NoteStats,
   fetchGscNoteStats,
+  fetchGscQueries,
+  fetchGscQueriesPrev,
   getGoogleToken,
+  googlePrevGscWindow,
   googleTotals,
   googleWindows,
   GoogleDataError,
   mergeGoogleStats,
   type Ga4NoteStats,
   type GscNoteStats,
+  type GscQueryRow,
   type MergedGoogleStats,
 } from '../../lib/googleData';
+import {
+  contentGaps,
+  decaying,
+  strikingDistance,
+  weakCtr,
+} from '../../lib/opportunities';
 import { cx } from '../../lib/format';
 
 /**
@@ -194,6 +204,28 @@ function fmtDay(d: Date): string {
   });
 }
 
+/** One evidence row: a real query and the numbers Google reported for
+ *  it — nothing here is rounded into a story, the row IS the source. */
+function OppQueryLine({ q }: { q: GscQueryRow }) {
+  return (
+    <li className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 py-1">
+      <span className="text-slate-200">“{q.query}”</span>
+      <span className="font-mono text-[11px] text-slate-500">
+        pos {q.position.toFixed(1)} · {q.impressions.toLocaleString('en-US')} impr. ·{' '}
+        {q.clicks.toLocaleString('en-US')} clicks
+      </span>
+    </li>
+  );
+}
+
+function OppGroupTitle({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+      {children}
+    </p>
+  );
+}
+
 /* ------------------------------ the view ---------------------------- */
 
 export default function BlogAnalytics() {
@@ -211,6 +243,14 @@ export default function BlogAnalytics() {
   const [ga4Error, setGa4Error] = useState('');
   const [gscError, setGscError] = useState('');
   const [connectError, setConnectError] = useState('');
+  /* Query-level evidence rows for the Opportunities panel — current
+   * window and the previous one (the decay baseline). Isolated like
+   * the rest of the Google state: a failure here never touches the
+   * Layer 1 sections or the page-level Google numbers. */
+  const [gscQueryRows, setGscQueryRows] = useState<GscQueryRow[] | null>(null);
+  const [gscPrevQueryRows, setGscPrevQueryRows] = useState<GscQueryRow[] | null>(null);
+  const [queryError, setQueryError] = useState('');
+  const [prevQueryError, setPrevQueryError] = useState('');
 
   useEffect(() => {
     let cancelled = false;
@@ -230,9 +270,13 @@ export default function BlogAnalytics() {
 
   const loadGoogleData = useCallback(async (token: string) => {
     setGPhase('loading');
-    const [ga4Res, gscRes] = await Promise.allSettled([
+    setQueryError('');
+    setPrevQueryError('');
+    const [ga4Res, gscRes, qRes, qpRes] = await Promise.allSettled([
       fetchGa4NoteStats(token),
       fetchGscNoteStats(token),
+      fetchGscQueries(token),
+      fetchGscQueriesPrev(token),
     ]);
     let expired = false;
     if (ga4Res.status === 'fulfilled') {
@@ -250,6 +294,20 @@ export default function BlogAnalytics() {
       setGscStats(null);
       setGscError(errorText(gscRes.reason));
       if (isUnauthorized(gscRes.reason)) expired = true;
+    }
+    if (qRes.status === 'fulfilled') {
+      setGscQueryRows(qRes.value);
+    } else {
+      setGscQueryRows(null);
+      setQueryError(errorText(qRes.reason));
+      if (isUnauthorized(qRes.reason)) expired = true;
+    }
+    if (qpRes.status === 'fulfilled') {
+      setGscPrevQueryRows(qpRes.value);
+    } else {
+      setGscPrevQueryRows(null);
+      setPrevQueryError(errorText(qpRes.reason));
+      if (isUnauthorized(qpRes.reason)) expired = true;
     }
     if (expired) {
       clearGoogleToken();
@@ -295,6 +353,10 @@ export default function BlogAnalytics() {
     setGa4Error('');
     setGscError('');
     setConnectError('');
+    setGscQueryRows(null);
+    setGscPrevQueryRows(null);
+    setQueryError('');
+    setPrevQueryError('');
     setGPhase('off');
   }, []);
 
@@ -318,6 +380,37 @@ export default function BlogAnalytics() {
     [ga4Stats, gscStats],
   );
   const gWindows = useMemo(() => googleWindows(), []);
+  const gPrevWindows = useMemo(() => googlePrevGscWindow(), []);
+
+  /* Opportunities — pure derivations over the fetched query rows.
+   * Null rows (not fetched / failed) stay null groups; empty rows
+   * derive empty groups, and the panel says so plainly. */
+  const oppStriking = useMemo(
+    () => (gscQueryRows ? strikingDistance(gscQueryRows) : null),
+    [gscQueryRows],
+  );
+  const oppWeak = useMemo(
+    () => (gscQueryRows ? weakCtr(gscQueryRows) : null),
+    [gscQueryRows],
+  );
+  const oppGaps = useMemo(
+    () => (gscQueryRows ? contentGaps(gscQueryRows, articles ?? []) : null),
+    [gscQueryRows, articles],
+  );
+  const oppDecay = useMemo(
+    () =>
+      gscQueryRows && gscPrevQueryRows
+        ? decaying(gscQueryRows, gscPrevQueryRows)
+        : null,
+    [gscQueryRows, gscPrevQueryRows],
+  );
+  const oppTotalImpressions = useMemo(
+    () =>
+      gscQueryRows
+        ? gscQueryRows.reduce((s, r) => s + r.impressions, 0)
+        : 0,
+    [gscQueryRows],
+  );
 
   const rows: PostRow[] = useMemo(() => {
     const all = articles ?? [];
@@ -548,6 +641,173 @@ export default function BlogAnalytics() {
               >
                 <Unplug className="h-4 w-4" /> Disconnect
               </button>
+            </div>
+          </div>
+        )}
+      </Panel>
+
+      {/* ----------------- Opportunities — real search data ----------------- */}
+      <Panel title="Opportunities — from your real search data">
+        {gPhase !== 'ready' && gPhase !== 'loading' ? (
+          <p className="max-w-3xl text-sm leading-relaxed text-slate-400">
+            Connect Google above to see opportunities from your real search data —
+            the checklist below is generic guidance; this panel is evidence.
+          </p>
+        ) : queryError ? (
+          <p className="max-w-3xl whitespace-pre-wrap rounded-md border border-rose-900/60 bg-rose-950/40 p-3 text-sm text-rose-300">
+            Search Console said: {queryError}
+          </p>
+        ) : !gscQueryRows || !oppStriking || !oppWeak || !oppGaps ? (
+          <div className="flex items-center text-slate-400">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            <span className="ml-2 text-sm">Loading search evidence…</span>
+          </div>
+        ) : oppTotalImpressions === 0 ? (
+          <p className="max-w-3xl text-sm leading-relaxed text-slate-400">
+            No search impressions yet. Google has not indexed the notes, so there
+            is no evidence to suggest from. This panel fills itself as impressions
+            arrive.
+          </p>
+        ) : (
+          <div className="space-y-7">
+            {/* Striking distance */}
+            <div>
+              <OppGroupTitle>
+                Striking distance — ranking 8–20, a push from page one ·{' '}
+                {oppStriking.reduce((s, g) => s + g.queries.length, 0)} queries on{' '}
+                {oppStriking.length} page{oppStriking.length === 1 ? '' : 's'}
+              </OppGroupTitle>
+              {oppStriking.length === 0 ? (
+                <p className="mt-2 text-sm text-slate-500">None in this window.</p>
+              ) : (
+                <div className="mt-3 space-y-4">
+                  {oppStriking.map((g) => (
+                    <div key={g.page}>
+                      <p className="font-mono text-xs text-cyan-300">{g.page}</p>
+                      <ul className="mt-1 divide-y divide-slate-800/60">
+                        {g.queries.map((q) => (
+                          <OppQueryLine key={`${q.page}|${q.query}`} q={q} />
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Weak CTR */}
+            <div>
+              <OppGroupTitle>
+                Weak click-through — shown often, clicked rarely · {oppWeak.length}{' '}
+                page{oppWeak.length === 1 ? '' : 's'}
+              </OppGroupTitle>
+              <p className="mt-1.5 max-w-3xl text-xs leading-relaxed text-slate-500">
+                Guidance, not a verdict: a low rate at a good position points at the
+                title and snippet; at a poor position it points at the ranking.
+                Position is the impression-weighted average across the page's
+                queries, and the rate is recomputed from the summed rows.
+              </p>
+              {oppWeak.length === 0 ? (
+                <p className="mt-2 text-sm text-slate-500">None in this window.</p>
+              ) : (
+                <div className="mt-3 space-y-4">
+                  {oppWeak.map((p) => (
+                    <div key={p.page}>
+                      <p className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                        <span className="font-mono text-xs text-cyan-300">{p.page}</span>
+                        <span className="font-mono text-[11px] text-slate-500">
+                          {p.impressions.toLocaleString('en-US')} impr. ·{' '}
+                          {(p.ctr * 100).toFixed(1)}% CTR · avg pos{' '}
+                          {p.position.toFixed(1)}
+                        </span>
+                      </p>
+                      <ul className="mt-1 divide-y divide-slate-800/60">
+                        {p.queries.slice(0, 3).map((q) => (
+                          <OppQueryLine key={`${q.page}|${q.query}`} q={q} />
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Content gaps */}
+            <div>
+              <OppGroupTitle>
+                Content gaps — real searches no post is written for · {oppGaps.length}
+              </OppGroupTitle>
+              <p className="mt-1.5 max-w-3xl text-xs leading-relaxed text-slate-500">
+                Demand-led title candidates. A query counts as covered when at least
+                half of its words appear in some post's title or focus keyphrase —
+                everything below failed that test against every post on the shelf.
+              </p>
+              {oppGaps.length === 0 ? (
+                <p className="mt-2 text-sm text-slate-500">None in this window.</p>
+              ) : (
+                <ul className="mt-2 divide-y divide-slate-800/60">
+                  {oppGaps.map((g) => (
+                    <li
+                      key={g.query}
+                      className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 py-1.5"
+                    >
+                      <span className="min-w-0">
+                        <span className="text-sm text-slate-200">“{g.query}”</span>
+                        <span className="block font-mono text-[10px] text-slate-500">
+                          Google showed: {g.pages.join(', ')}
+                        </span>
+                      </span>
+                      <span className="font-mono text-[11px] text-slate-500">
+                        {g.impressions.toLocaleString('en-US')} impr. ·{' '}
+                        {g.clicks.toLocaleString('en-US')} clicks
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            {/* Decaying */}
+            <div>
+              <OppGroupTitle>
+                Losing ground — impressions down 30%+ window over window ·{' '}
+                {oppDecay ? oppDecay.length : 0} page
+                {oppDecay && oppDecay.length === 1 ? '' : 's'}
+              </OppGroupTitle>
+              <p className="mt-1.5 max-w-3xl text-xs leading-relaxed text-slate-500">
+                Current window {gWindows.gscStart} – {gWindows.gscEnd} against the
+                previous 28 days, {gPrevWindows.gscStart} – {gPrevWindows.gscEnd}.
+                Only pages with at least 10 impressions in the previous window are
+                judged — below that, percentages are noise.
+              </p>
+              {prevQueryError ? (
+                <p className="mt-2 max-w-3xl whitespace-pre-wrap rounded-md border border-rose-900/60 bg-rose-950/40 p-3 text-sm text-rose-300">
+                  Search Console said: {prevQueryError}
+                </p>
+              ) : !oppDecay ? (
+                <p className="mt-2 text-sm text-slate-500">
+                  Previous-window rows are not available, so no comparison can be
+                  made.
+                </p>
+              ) : oppDecay.length === 0 ? (
+                <p className="mt-2 text-sm text-slate-500">None in this window.</p>
+              ) : (
+                <ul className="mt-2 divide-y divide-slate-800/60">
+                  {oppDecay.map((d) => (
+                    <li
+                      key={d.page}
+                      className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 py-1.5"
+                    >
+                      <span className="font-mono text-xs text-cyan-300">{d.page}</span>
+                      <span className="font-mono text-[11px] text-slate-500">
+                        {d.prevImpressions.toLocaleString('en-US')} →{' '}
+                        {d.currImpressions.toLocaleString('en-US')} impressions (−
+                        {Math.round(d.drop * 100)}%)
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           </div>
         )}
@@ -910,11 +1170,10 @@ export default function BlogAnalytics() {
       {/* ------------------------------ Google doors ------------------------------ */}
       <Panel title="Traffic — views and search, in Google's own dashboards">
         <p className="max-w-3xl text-sm text-slate-400">
-          How many people read each post, and how the posts rank in search — impressions,
-          clicks, click-through rate and average position — live in Google Search Console
-          and GA4 for now. Everything above is what the studio's own records can prove; a
-          later layer connects these two here, so views and impressions land in the
-          per-post table.
+          How many people read each post, and how the posts rank in search, now land in
+          the Google data section above — fetched live from Search Console and GA4 each
+          time you connect. These doors open the full Google dashboards, for anything
+          deeper than the last 28 days or the per-post table.
         </p>
         <div className="mt-4 flex flex-wrap gap-3">
           <a

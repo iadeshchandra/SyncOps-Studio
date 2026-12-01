@@ -47,6 +47,14 @@ import {
   type SeoAnalysis,
 } from '../../lib/seoAnalysis';
 import { draftWithGemini, loadGeminiKey } from '../../lib/assistant';
+import {
+  clearGoogleToken,
+  fetchGscQueries,
+  getGoogleToken,
+  GoogleDataError,
+  type GscQueryRow,
+} from '../../lib/googleData';
+import { strikingDistance } from '../../lib/opportunities';
 import ArticleBody, { YouTubeEmbed } from '../ArticleBody';
 import BlogAnalytics from './BlogAnalytics';
 
@@ -165,6 +173,18 @@ export default function ArticlesTab() {
   const [aiMeta, setAiMeta] = useState('');
   const [aiKeys, setAiKeys] = useState<{ focus: string; related: string[] } | null>(null);
   const [aiExcerpt, setAiExcerpt] = useState('');
+  /* AI from real search evidence: the plain-language stops (no Google
+   * token, no data for this post) and the parsed suggestions. Unlike
+   * the generic drafts above, these are keyed to one post's fetched
+   * Search Console rows, so they are cleared when the editor switches
+   * posts — stale evidence under a new post would mislead. */
+  const [evidenceNote, setEvidenceNote] = useState('');
+  const [evidence, setEvidence] = useState<{
+    queryCount: number;
+    titles: string[];
+    meta: string;
+    links: { id: string; title: string; anchor: string }[];
+  } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -231,6 +251,8 @@ export default function ArticlesTab() {
     setDirty(false);
     setNotice(null);
     setOpenMenu(null);
+    setEvidence(null);
+    setEvidenceNote('');
   };
 
   const select = (id: string) => {
@@ -521,6 +543,152 @@ export default function ArticlesTab() {
       );
       setAiExcerpt(cleanAiLines(out)[0] ?? '');
     });
+
+  /* ------------- AI from real search evidence (this post) -------------
+   * The one AI action that starts from fetched facts, not the text:
+   * it reads this post's own Search Console query rows and only calls
+   * Gemini when rows exist. No token or no rows is a plain stop, never
+   * a quiet fall-back to guessing — an evidence-free "suggestion"
+   * wearing evidence's clothes is exactly what this layer exists to
+   * prevent. */
+  const aiSuggestFromEvidence = async () => {
+    if (!draft || !aiKey || aiBusy) return;
+    setAiBusy('evidence');
+    setAiError('');
+    setEvidenceNote('');
+    setEvidence(null);
+    try {
+      const token = getGoogleToken();
+      if (!token) {
+        setEvidenceNote('Connect Google in Field Notes → Analytics first');
+        return;
+      }
+      let rows: GscQueryRow[];
+      try {
+        rows = await fetchGscQueries(token);
+      } catch (e) {
+        if (e instanceof GoogleDataError && e.status === 401) {
+          clearGoogleToken();
+          setEvidenceNote(
+            'Your Google session expired — reconnect in Field Notes → Analytics.',
+          );
+          return;
+        }
+        throw e;
+      }
+      const page = `/notes/${draft.id.trim()}`;
+      const mine = rows.filter((r) => r.page === page);
+      if (mine.length === 0) {
+        setEvidenceNote(
+          'Google has no search data for this post yet — suggestions would be guesses',
+        );
+        return;
+      }
+      const byImpressions = (a: GscQueryRow, b: GscQueryRow) =>
+        b.impressions - a.impressions ||
+        b.clicks - a.clicks ||
+        a.query.localeCompare(b.query);
+      const top = [...mine].sort(byImpressions).slice(0, 10);
+      const striking = (
+        strikingDistance(rows).find((g) => g.page === page)?.queries ?? []
+      ).slice(0, 6);
+      /* Weak-click queries for THIS post, at query level: real
+       * impressions (≥ 20, the weakCtr noise floor) with a rate under
+       * 2% — the searches the meta rewrite should speak to. */
+      const weak = mine
+        .filter((r) => r.impressions >= 20 && r.ctr < 0.02)
+        .sort(byImpressions)
+        .slice(0, 6);
+      const siblings = articles.filter(
+        (a) => a.id !== draft.id && !!draft.category && a.category === draft.category,
+      );
+      const fmtQ = (r: GscQueryRow) =>
+        `- "${r.query}" — position ${r.position.toFixed(1)}, ${r.impressions} impressions, ${r.clicks} clicks`;
+      const prompt = [
+        'Improve one blog post using REAL Search Console evidence. Every query below is a real search that showed this post in Google results in the last 28 days — do not invent queries, numbers or topics.',
+        '',
+        'POST',
+        `Title: ${draft.title || '(untitled)'}`,
+        `SEO title: ${draft.seoTitle?.trim() || '(none set)'}`,
+        `Meta description: ${draft.metaDescription?.trim() || '(none set)'}`,
+        `Focus keyphrase: ${draft.focusKeyword?.trim() || '(none set)'}`,
+        '',
+        'TOP REAL QUERIES FOR THIS POST (by impressions)',
+        ...top.map(fmtQ),
+        '',
+        'STRIKING-DISTANCE QUERIES — this post already ranks at positions 8–20 for these; the new titles should be led by them',
+        ...(striking.length ? striking.map(fmtQ) : ['(none)']),
+        '',
+        'QUERIES WITH IMPRESSIONS BUT ALMOST NO CLICKS — the meta description rewrite should speak to what these searchers want',
+        ...(weak.length ? weak.map(fmtQ) : ['(none)']),
+        '',
+        'SIBLING POSTS IN THE SAME CATEGORY — the only posts an internal link may point to; refer to each by its slug',
+        ...(siblings.length
+          ? siblings.map((s) => `- slug "${s.id}" — "${s.title}"`)
+          : ['(none)']),
+        '',
+        'Reply in exactly this format, nothing else:',
+        'TITLES:',
+        '<3 SEO title options, one per line, roughly 50–60 characters, the strongest led by a striking-distance query>',
+        'META:',
+        '<one meta description, at most 160 characters, aimed at the weak-click queries>',
+        'LINKS:',
+        '<slug> | <anchor text>',
+        '(up to 3 LINKS lines, only where the link genuinely serves the reader; omit the LINKS section entirely if no sibling fits)',
+      ].join('\n');
+      const out = await draftWithGemini(aiKey, prompt);
+      /* Parse the three sections. Anything that doesn't fit the shape
+       * is dropped, never repaired by guessing — and link slugs are
+       * validated against the real shelf before they can be offered. */
+      const sections: Record<'titles' | 'meta' | 'links', string[]> = {
+        titles: [],
+        meta: [],
+        links: [],
+      };
+      let current: keyof typeof sections | null = null;
+      for (const raw of out.split('\n')) {
+        const line = raw.trim();
+        const head = line.match(/^(TITLES?|META|LINKS?)\s*:?\s*$/i);
+        if (head) {
+          const h = head[1].toUpperCase();
+          current = h.startsWith('TITLE')
+            ? 'titles'
+            : h.startsWith('META')
+              ? 'meta'
+              : 'links';
+          continue;
+        }
+        if (current && line) sections[current].push(line);
+      }
+      const titles = cleanAiLines(sections.titles.join('\n')).slice(0, 3);
+      const meta = cleanAiLines(sections.meta.join('\n'))[0] ?? '';
+      const links = sections.links
+        .map((l) => {
+          const cleaned = l.replace(/^[\s\-*]+/, '');
+          const bar = cleaned.indexOf('|');
+          if (bar < 0) return null;
+          const slug = cleaned.slice(0, bar).trim();
+          const anchor = cleaned.slice(bar + 1).trim();
+          const sib = articles.find((a) => a.id === slug);
+          return sib && anchor
+            ? { id: sib.id, title: sib.title, anchor }
+            : null;
+        })
+        .filter((x): x is { id: string; title: string; anchor: string } => x !== null)
+        .slice(0, 3);
+      if (titles.length === 0 && !meta) {
+        setAiError('The assistant answered in an unexpected shape — try again.');
+        return;
+      }
+      setEvidence({ queryCount: mine.length, titles, meta, links });
+    } catch (e) {
+      setAiError(
+        e instanceof Error ? e.message : 'The assistant could not answer — try again.',
+      );
+    } finally {
+      setAiBusy(null);
+    }
+  };
 
   if (loading) {
     return (
@@ -1469,6 +1637,17 @@ export default function ArticlesTab() {
                               )}
                               Suggest excerpt
                             </button>
+                            <button
+                              type="button"
+                              className="btn-ghost !px-2.5 !py-1.5 text-xs"
+                              disabled={aiBusy !== null}
+                              onClick={() => void aiSuggestFromEvidence()}
+                            >
+                              {aiBusy === 'evidence' && (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              )}
+                              Suggest from real search data
+                            </button>
                           </div>
                           <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
                             AI drafts — check before use. Nothing is applied or
@@ -1478,6 +1657,118 @@ export default function ArticlesTab() {
                             <p className="mt-2 text-xs leading-relaxed text-rose-400">
                               {aiError}
                             </p>
+                          )}
+                          {evidenceNote && (
+                            <p className="mt-2 text-xs leading-relaxed text-slate-400">
+                              {evidenceNote}
+                            </p>
+                          )}
+                          {evidence && (
+                            <div className="mt-2 space-y-2">
+                              <p className="text-[11px] font-medium text-slate-400">
+                                Based on {evidence.queryCount} real quer
+                                {evidence.queryCount === 1 ? 'y' : 'ies'} from Search
+                                Console, last 28 days — click to apply:
+                              </p>
+                              {evidence.titles.length > 0 && (
+                                <div className="space-y-1.5">
+                                  <p className="text-[11px] text-slate-500">
+                                    SEO titles, led by your striking-distance
+                                    queries:
+                                  </p>
+                                  {evidence.titles.map((t) => (
+                                    <button
+                                      key={t}
+                                      type="button"
+                                      className="block w-full rounded-md border border-slate-800 bg-slate-900/60 px-2.5 py-2 text-left text-xs text-slate-200 transition-colors hover:border-emerald-500/40"
+                                      onClick={() => {
+                                        patch({ seoTitle: t });
+                                        setEvidence((prev) =>
+                                          prev
+                                            ? {
+                                                ...prev,
+                                                titles: prev.titles.filter(
+                                                  (x) => x !== t,
+                                                ),
+                                              }
+                                            : prev,
+                                        );
+                                      }}
+                                    >
+                                      {t}
+                                      <span className="block text-[10px] text-slate-500">
+                                        {t.length} characters
+                                      </span>
+                                    </button>
+                                  ))}
+                                </div>
+                              )}
+                              {evidence.meta && (
+                                <div>
+                                  <p className="text-[11px] text-slate-500">
+                                    Meta description, aimed at the weak-click
+                                    queries:
+                                  </p>
+                                  <button
+                                    type="button"
+                                    className="mt-1 block w-full rounded-md border border-slate-800 bg-slate-900/60 px-2.5 py-2 text-left text-xs text-slate-200 transition-colors hover:border-emerald-500/40"
+                                    onClick={() => {
+                                      patch({ metaDescription: evidence.meta });
+                                      setEvidence((prev) =>
+                                        prev ? { ...prev, meta: '' } : prev,
+                                      );
+                                    }}
+                                  >
+                                    {evidence.meta}
+                                    <span className="block text-[10px] text-slate-500">
+                                      {evidence.meta.length} characters
+                                    </span>
+                                  </button>
+                                </div>
+                              )}
+                              {evidence.links.length > 0 && (
+                                <div className="space-y-1.5">
+                                  <p className="text-[11px] text-slate-500">
+                                    Internal links — insert drops the link into
+                                    the body at the cursor:
+                                  </p>
+                                  {evidence.links.map((l) => (
+                                    <div
+                                      key={l.id}
+                                      className="flex items-start justify-between gap-2 rounded-md border border-slate-800 bg-slate-900/60 px-2.5 py-2"
+                                    >
+                                      <div className="min-w-0">
+                                        <p className="truncate text-xs font-medium text-slate-200">
+                                          {l.title}
+                                        </p>
+                                        <p className="mt-0.5 text-[11px] leading-relaxed text-slate-500">
+                                          Anchor: “{l.anchor}”
+                                        </p>
+                                      </div>
+                                      <button
+                                        type="button"
+                                        className="btn-ghost !px-2 !py-1 text-[11px]"
+                                        onClick={() => {
+                                          insertLink(l.anchor, `/notes/${l.id}`);
+                                          setEvidence((prev) =>
+                                            prev
+                                              ? {
+                                                  ...prev,
+                                                  links: prev.links.filter(
+                                                    (x) => x.id !== l.id,
+                                                  ),
+                                                }
+                                              : prev,
+                                          );
+                                        }}
+                                      >
+                                        Insert link
+                                      </button>
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
                           )}
                           {aiTitles.length > 0 && (
                             <div className="mt-2 space-y-1.5">

@@ -401,6 +401,94 @@ export async function fetchGscNoteStats(
   return parseGscRows(json);
 }
 
+/* --------------------- query-level rows (evidence) -------------------- */
+
+export interface GscQueryRow {
+  /** Origin-stripped page path, e.g. "/notes/emq-explained". */
+  page: string;
+  query: string;
+  clicks: number;
+  impressions: number;
+  ctr: number;
+  position: number;
+}
+
+/** Search Console page+query rows → flat evidence rows. */
+export function parseGscQueryRows(json: unknown): GscQueryRow[] {
+  const out: GscQueryRow[] = [];
+  const rows = (json as { rows?: unknown })?.rows;
+  if (!Array.isArray(rows)) return out;
+  for (const row of rows) {
+    const r = row as {
+      keys?: unknown[];
+      clicks?: unknown;
+      impressions?: unknown;
+      ctr?: unknown;
+      position?: unknown;
+    };
+    const page = r.keys?.[0];
+    const query = r.keys?.[1];
+    if (typeof page !== 'string' || typeof query !== 'string') continue;
+    out.push({
+      page: stripSiteOrigin(page),
+      query,
+      clicks: finiteOrZero(r.clicks),
+      impressions: finiteOrZero(r.impressions),
+      ctr: finiteOrZero(r.ctr),
+      position: finiteOrZero(r.position),
+    });
+  }
+  return out;
+}
+
+/**
+ * The Search Console window immediately before the current one — the
+ * same 28-day length, ending the day before the current window starts.
+ * Decay comparisons are only honest window-over-window like-for-like.
+ */
+export function googlePrevGscWindow(now: Date = new Date()): {
+  gscStart: string;
+  gscEnd: string;
+} {
+  const { gscStart } = googleWindows(now);
+  const currStart = new Date(`${gscStart}T00:00:00`);
+  const prevEnd = addDays(currStart, -1);
+  const prevStart = addDays(prevEnd, -27);
+  return { gscStart: isoDate(prevStart), gscEnd: isoDate(prevEnd) };
+}
+
+async function fetchGscQueriesInWindow(
+  token: string,
+  startDate: string,
+  endDate: string,
+): Promise<GscQueryRow[]> {
+  const json = await googleFetch(
+    `https://www.googleapis.com/webmasters/v3/sites/${GSC_SITE_URL_ENCODED}/searchAnalytics/query`,
+    token,
+    {
+      startDate,
+      endDate,
+      dimensions: ['page', 'query'],
+      rowLimit: 1000,
+    },
+  );
+  return parseGscQueryRows(json);
+}
+
+/** Every page+query row Search Console reports for the current window. */
+export async function fetchGscQueries(token: string): Promise<GscQueryRow[]> {
+  const w = googleWindows();
+  return fetchGscQueriesInWindow(token, w.gscStart, w.gscEnd);
+}
+
+/** The same rows for the previous 28-day window — the decay baseline. */
+export async function fetchGscQueriesPrev(
+  token: string,
+): Promise<GscQueryRow[]> {
+  const w = googlePrevGscWindow();
+  return fetchGscQueriesInWindow(token, w.gscStart, w.gscEnd);
+}
+
 /* ------------------------------ merging ----------------------------- */
 
 export interface MergedGoogleStats {
