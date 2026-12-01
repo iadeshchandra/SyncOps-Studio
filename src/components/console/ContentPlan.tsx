@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Loader2, PenLine, Sparkles, X } from 'lucide-react';
-import type { Article } from '../../data/articles';
+import { Loader2, PenLine, Plus, Sparkles, X } from 'lucide-react';
+import { ARTICLE_CATEGORIES, type Article } from '../../data/articles';
 import { loadContentPlan, saveContentPlan } from '../../lib/articles';
 import { analysePost, inboundLinkCounts, isStale } from '../../lib/seoAnalysis';
 import { contentGaps, decaying, strikingDistance } from '../../lib/opportunities';
@@ -43,6 +43,7 @@ const EVIDENCE_LABELS: Record<PlanItem['evidence'], string> = {
   'reader-question': 'Reader question',
   'cluster-gap': 'Cluster gap',
   'platform-change': 'Platform change',
+  manual: 'Your topic',
 };
 
 const INTENT_LABELS: Record<PlanItem['intent'], string> = {
@@ -90,6 +91,13 @@ export default function ContentPlan({
   /** Router provenance of the last successful plan generation. */
   const [genBy, setGenBy] = useState('');
   const [actionError, setActionError] = useState('');
+  /* Add-your-own-topic form — plain owner input, no AI anywhere in
+   * this path, usable with no provider key configured. */
+  const [manualTopic, setManualTopic] = useState('');
+  const [manualCategory, setManualCategory] = useState<string>(
+    ARTICLE_CATEGORIES[0],
+  );
+  const [manualKeyword, setManualKeyword] = useState('');
 
   /* The shelf with its SEO facts — the same derivations the Health
    * panel below shows, recomputed here for the planner's inputs. */
@@ -264,6 +272,33 @@ export default function ContentPlan({
     }
   };
 
+  /* A hand-added plan item: the owner's own topic, stored with the
+   * honest 'manual' evidence kind. It renders, drafts and dismisses
+   * exactly like an AI item — the handoff needs no targetSlug, so the
+   * refresh path never applies — and reconcile retires it once a post
+   * matching it exists on the shelf, same as any suggested item. */
+  const addManual = () => {
+    if (!plan) return;
+    const topic = manualTopic.trim();
+    if (!topic) return;
+    const now = Date.now();
+    const item: PlanItem = {
+      id: `manual_${now.toString(36)}_${Math.random().toString(36).slice(2, 7)}`,
+      topic,
+      category: manualCategory,
+      intent: 'learn',
+      reason: 'Added by you \u2014 no AI involved.',
+      evidence: 'manual',
+      targetKeyword: manualKeyword.trim(),
+      siblingSlugs: [],
+      status: 'suggested',
+      createdAt: now,
+    };
+    setManualTopic('');
+    setManualKeyword('');
+    void persist([...plan, item]);
+  };
+
   const dismiss = (item: PlanItem) => {
     if (!plan) return;
     void persist(
@@ -309,8 +344,63 @@ export default function ContentPlan({
         <p className="mt-2 max-w-3xl text-xs leading-relaxed text-slate-500">
           {search
             ? 'Plan built from your shelf, your cluster gaps and your real Search Console data (last 28 days), plus the questions readers asked in comments.'
-            : 'Plan built from your shelf and cluster gaps — connect Google in Analytics for search-evidence topics.'}
+            : 'Plan built from your shelf and cluster gaps — connect Google in Analytics for search-evidence topics.'}{' '}
+          Your own topics can be added by hand below — the plan works with
+          the Assistant off.
         </p>
+
+        <div className="mt-4 max-w-3xl rounded-md border border-slate-800 bg-slate-950/40 p-3">
+          <p className="telemetry !text-[10px]">ADD YOUR OWN TOPIC</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <input
+              className="input-dark min-w-56 flex-1 !w-auto !py-2"
+              value={manualTopic}
+              onChange={(e) => setManualTopic(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  addManual();
+                }
+              }}
+              placeholder="Topic — a post you already know you want"
+              disabled={plan === null}
+            />
+            <select
+              className="input-dark !w-auto !py-2"
+              value={manualCategory}
+              onChange={(e) => setManualCategory(e.target.value)}
+              disabled={plan === null}
+              aria-label="Category"
+            >
+              {ARTICLE_CATEGORIES.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+            <input
+              className="input-dark !w-48 !py-2"
+              value={manualKeyword}
+              onChange={(e) => setManualKeyword(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  addManual();
+                }
+              }}
+              placeholder="Target keyword (optional)"
+              disabled={plan === null}
+            />
+            <button
+              type="button"
+              className="btn-ghost !px-3 !py-2 text-sm"
+              onClick={addManual}
+              disabled={plan === null || !manualTopic.trim()}
+            >
+              <Plus className="h-4 w-4" /> Add to plan
+            </button>
+          </div>
+        </div>
 
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <button
@@ -409,18 +499,29 @@ export default function ContentPlan({
                 <p className="mt-2 max-w-3xl text-sm leading-relaxed text-slate-400">
                   {item.reason}
                 </p>
-                <p className="mt-2 font-mono text-[11px] text-slate-500">
-                  Target keyword: {item.targetKeyword}
-                  {item.siblingSlugs.length > 0 && (
-                    <>
-                      {' · '}Link from:{' '}
-                      {item.siblingSlugs.map((s) => `/notes/${s}`).join(', ')}
-                    </>
-                  )}
-                  {item.evidence === 'refresh' && item.targetSlug && (
-                    <> · Refreshes /notes/{item.targetSlug}</>
-                  )}
-                </p>
+                {(item.targetKeyword ||
+                  item.siblingSlugs.length > 0 ||
+                  (item.evidence === 'refresh' && item.targetSlug)) && (
+                  <p className="mt-2 font-mono text-[11px] text-slate-500">
+                    {item.targetKeyword && (
+                      <>Target keyword: {item.targetKeyword}</>
+                    )}
+                    {item.siblingSlugs.length > 0 && (
+                      <>
+                        {item.targetKeyword ? ' · ' : ''}Link from:{' '}
+                        {item.siblingSlugs.map((s) => `/notes/${s}`).join(', ')}
+                      </>
+                    )}
+                    {item.evidence === 'refresh' && item.targetSlug && (
+                      <>
+                        {item.targetKeyword || item.siblingSlugs.length > 0
+                          ? ' · '
+                          : ''}
+                        Refreshes /notes/{item.targetSlug}
+                      </>
+                    )}
+                  </p>
+                )}
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button
                     type="button"

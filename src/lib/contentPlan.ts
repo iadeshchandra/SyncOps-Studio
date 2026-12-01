@@ -34,7 +34,11 @@ export type PlanEvidenceKind =
   | 'refresh'
   | 'reader-question'
   | 'cluster-gap'
-  | 'platform-change';
+  | 'platform-change'
+  /* The owner's own hand-added topic — a stored-plan kind only. The
+   * planner prompt never offers it and parsePlan rejects any AI item
+   * claiming it: "manual" is the one evidence the model cannot cite. */
+  | 'manual';
 
 export type PlanStatus = 'suggested' | 'accepted' | 'dismissed';
 
@@ -76,6 +80,7 @@ export const PLAN_EVIDENCE_KINDS: PlanEvidenceKind[] = [
   'reader-question',
   'cluster-gap',
   'platform-change',
+  'manual',
 ];
 
 /** A published post qualifies as a refresh candidate on problems alone
@@ -553,6 +558,10 @@ export function parsePlan(raw: string, ctx: ParsePlanContext): PlanItem[] {
     if (!(ARTICLE_CATEGORIES as readonly string[]).includes(category)) continue;
     if (!(PLAN_INTENTS as readonly string[]).includes(intent)) continue;
     if (!(PLAN_EVIDENCE_KINDS as readonly string[]).includes(evidence)) continue;
+    /* 'manual' is in the stored union so the owner's hand-added items
+     * survive load — but an AI reply claiming it is forged provenance
+     * and is dropped like any other invalid item. */
+    if (evidence === 'manual') continue;
     if (!verifyReasonNumbers(reason, corpus)) continue;
 
     let targetSlug: string | undefined;
@@ -630,7 +639,12 @@ export function normalizePlanItems(raw: unknown): PlanItem[] {
     const reason = typeof r.reason === 'string' ? r.reason.trim() : '';
     const targetKeyword =
       typeof r.targetKeyword === 'string' ? r.targetKeyword.trim() : '';
-    if (!topic || !reason || !targetKeyword) continue;
+    if (!topic || !reason) continue;
+    /* A keyword stays mandatory for AI-shaped items; the owner's
+     * hand-added (manual) items may carry none — the add-by-hand form
+     * treats it as optional, and dropping the item on reload would
+     * silently delete the owner's own plan entry. */
+    if (!targetKeyword && r.evidence !== 'manual') continue;
     if (!(ARTICLE_CATEGORIES as readonly string[]).includes(category)) continue;
     if (!(PLAN_INTENTS as readonly string[]).includes(r.intent as string)) continue;
     if (!(PLAN_EVIDENCE_KINDS as readonly string[]).includes(r.evidence as string)) {
