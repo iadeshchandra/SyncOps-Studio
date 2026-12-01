@@ -18,6 +18,9 @@ import type { ServiceLine } from '../data/services';
 import { usePublicServiceLines } from '../lib/siteConfig';
 import { cx, fmtUSD } from '../lib/format';
 import { trackEvent } from '../lib/measurement';
+import { pingOrderAlert } from '../lib/leadAlert';
+import { sendOrderWelcome } from '../lib/welcome';
+import { buildOrderSummaryPdfBase64 } from '../lib/orderPdf';
 import { useAuth } from '../lib/auth';
 import { priceForPackageIn } from '../lib/pricing';
 
@@ -300,6 +303,30 @@ function HireModal({ prefill, onClose }: { prefill: HirePrefill; onClose: () => 
         value: priceForPackageIn(serviceLines, packageId),
         currency: 'USD',
       });
+      // Welcome Pack (owner-approved 2026-12-01) — fire-and-forget, and
+      // only after the order is safely saved: the owner's phone buzzes
+      // for EVERY order, and a signed-in client also gets the welcome
+      // email with the order-summary PDF attached. Guests get the buzz
+      // only — there is no verified address to send to. Nothing here
+      // may disturb the confirmation the client is looking at.
+      pingOrderAlert(line.name, packageName, selectedPackage?.priceLabel ?? '');
+      if (user) {
+        void (async () => {
+          const pdf = await buildOrderSummaryPdfBase64({
+            ref: refCode,
+            createdAt: now,
+            clientName: payload.clientName,
+            clientEmail: payload.clientEmail,
+            packageName,
+            brandUrl: payload.brandUrl || undefined,
+            status: payload.status,
+            priceLabel: selectedPackage?.priceLabel,
+          });
+          await sendOrderWelcome(id, pdf);
+        })().catch(() => {
+          /* fire-and-forget — the order itself is already saved */
+        });
+      }
     } catch {      setError('Submission failed — nothing was saved. Please try again, or email iadeshchandra@gmail.com.');
     } finally {
       setSubmitting(false);

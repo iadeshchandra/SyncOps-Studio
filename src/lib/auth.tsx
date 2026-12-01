@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { OAuthCredential, User } from 'firebase/auth';
 import { authSdk, getAuth, isDemoMode } from './firebase';
+import { sendSignupWelcome } from './welcome';
 import type { FirebaseError } from 'firebase/app';
 
 export interface DemoUser {
@@ -214,6 +215,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           // Non-fatal — the portal offers a resend.
         }
         setUser(toDemoUser({ ...cred.user, displayName: name.trim() } as User));
+        // Welcome Pack (owner-approved 2026-12-01): the branded
+        // registration welcome rides the relay — the Worker verifies
+        // this token is fresh from signup and sends to its own address.
+        // Fire-and-forget; it can never fail the signup.
+        void sendSignupWelcome();
       } catch (err) {
         throw new Error(firebaseErrorMessage(err, 'Account creation failed. Please try again.'));
       }
