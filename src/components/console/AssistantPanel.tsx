@@ -120,7 +120,6 @@ function BriefSection({
           to: item.send.leadEmail,
           subject: draft.subject,
           body: draft.body,
-          leadRef: item.action.leadId,
         });
         await recordFollowUpSent(item, messageId);
         setSentLines((l) => [

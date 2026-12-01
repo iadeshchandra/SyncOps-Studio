@@ -181,9 +181,11 @@ export default function Compare() {
             Done-for-you vs DIY server-side tracking
           </h1>
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-slate-400">
-            Stape and PixelFly rent you the infrastructure and hand you the tools. SyncOps Studio
-            builds the whole stack for you, guarantees the match quality, and hands you the keys.
-            Here is the honest side-by-side — including where the DIY tools genuinely win.
+            Stape and PixelFly sell hosting and platforms — infrastructure you configure, run and
+            maintain yourself. SyncOps Studio sells none of that: no servers, no hosting, no
+            subscription to a platform. We are a done-for-you service — you hire the architect, and
+            we design, build and verify your measurement on whatever stack fits, then hand you the
+            keys. Here is the honest side-by-side — including where the DIY platforms genuinely win.
           </p>
           <a
             href="https://www.fiverr.com/adesh_chandra"
@@ -345,8 +347,9 @@ export default function Compare() {
                 </li>
               </ul>
               <p className="mt-4 text-sm leading-relaxed text-slate-400">
-                One project fee, no platform subscription afterwards, and the infrastructure is
-                yours. Already on Stape or PixelFly? Migration is free with any package.
+                One project fee — you hire the architect, not a server. We sell no hosting and no
+                platform subscription; the measurement we build runs in your own accounts and is
+                yours outright. Already on Stape or PixelFly? Migration is free with any package.
               </p>
             </div>
           </div>

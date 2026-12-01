@@ -76,7 +76,7 @@ function writeJSON(key: string, value: unknown): void {
   }
 }
 
-/** Save a lead from a public capture form (Auditor / Tracking Checker). Never throws;
+/** Save a lead from a public capture form (Auditor / Tracking Checker / Quote). Never throws;
  *  resolves true only when the lead was actually persisted. */
 export async function saveLead(input: Omit<Lead, 'id' | 'createdAt'>): Promise<boolean> {
   try {

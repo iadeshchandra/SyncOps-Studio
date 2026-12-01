@@ -124,6 +124,7 @@ const routes = [
   P('/services/appdev', 'AI-Accelerated App Builds — SyncOps Studio', 'We build any app on demand to your requirements using AI-accelerated engineering.', { service: 'AI-Accelerated App Builds' }),
   P('/services/chatgpt-ads', 'ChatGPT Ads Measurement — SyncOps Studio', "ChatGPT Ads measurement for advertisers on OpenAI's new channel: the Measurement Pixel and server-side signal setup.", { service: 'ChatGPT Ads Measurement' }),
   P('/services/deep-test', 'Deep Test for AI-Built Apps — SyncOps Studio', 'A full independent audit for apps built with AI tools: every flow walked, database rules probed, a danger-ranked plain-words report.', { service: 'Deep Test for AI-Built Apps' }),
+  P('/services/assurance', 'Measurement Assurance — SyncOps Studio', 'A monthly service retainer: every live event re-tested monthly in each platform\u2019s own test tools, drift flagged in plain words, small repairs included.', { service: 'Measurement Assurance' }),
   P('/work/sanatani-bandhan', 'Sanatani Bandhan — SyncOps Studio', 'The operating system for Dharmic institutions — a SyncOps Studio product.', { crumbParent: { name: 'Work', path: '/work' } }),
   P('/work/xtrivo', 'XTRIVO — SyncOps Studio', 'One download engine, every platform — a SyncOps Studio product.', { crumbParent: { name: 'Work', path: '/work' } }),
   P('/work/prooflist', 'ProofList — SyncOps Studio', 'Leads you can actually email — a SyncOps Studio product.', { crumbParent: { name: 'Work', path: '/work' } }),
@@ -135,6 +136,7 @@ const notes = [
   ['tiktok-purchase-that-never-fired', 'The Purchase event that never fired: a TikTok Events API repair', 'A live store, real orders every day — and TikTok had not recorded a single Purchase in three days. The pixel was installed correctly.', '2026-11-20'],
   ['microsoft-ads-account-reinstated', 'Suspended on Monday, reinstated in a day: a Microsoft Ads appeal, documented', 'A suspended Microsoft Advertising account is not always the end of the road. This one came back in about one business day.', '2026-11-25'],
   ['deduplication-explained', 'One purchase, counted once: deduplication, explained honestly', 'Run a browser pixel and a server API together and every purchase arrives twice. Deduplication is the discipline that merges them into one event.', '2026-11-28'],
+  ['chatgpt-ads-measurement-guide', 'ChatGPT Ads, measured properly: a plain-English guide to the pixel, the API and the proof', 'OpenAI\u2019s ad platform is new, but its measurement works the way every mature platform\u2019s does: a browser pixel, a server-side Conversions API, and deduplication.', '2026-12-01'],
 ];
 for (const [slug, title, description, date] of notes) {
   routes.push(P(`/notes/${slug}`, `${title} — SyncOps Studio`, description, {

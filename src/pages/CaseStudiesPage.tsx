@@ -61,12 +61,30 @@ export default function CaseStudiesPage() {
                     <span className="telemetry text-slate-400">CASE STUDY</span>
                   </div>
                   <h3 className="h-display mt-4 text-2xl">{a.title}</h3>
-                  <p className="mt-3 flex-1 text-sm leading-relaxed text-slate-400">{a.excerpt}</p>
-                  {a.result && (
-                    <p className="mt-3 rounded-md border border-emerald-900/60 bg-emerald-950/40 px-3 py-2 text-sm leading-relaxed text-emerald-200">
-                      {a.result}
-                    </p>
+                  <p className="mt-3 text-sm leading-relaxed text-slate-400">{a.excerpt}</p>
+                  {(a.problem || a.fix || a.result) && (
+                    <div className="mt-4 flex-1 space-y-3">
+                      {a.problem && (
+                        <div>
+                          <p className="telemetry text-slate-400">Before — the problem</p>
+                          <p className="mt-1.5 text-sm leading-relaxed text-slate-300">{a.problem}</p>
+                        </div>
+                      )}
+                      {a.fix && (
+                        <div>
+                          <p className="telemetry text-slate-400">What we did</p>
+                          <p className="mt-1.5 text-sm leading-relaxed text-slate-300">{a.fix}</p>
+                        </div>
+                      )}
+                      {a.result && (
+                        <div className="rounded-md border border-emerald-900/60 bg-emerald-950/40 px-3 py-2">
+                          <p className="telemetry text-emerald-400">After — the result</p>
+                          <p className="mt-1.5 text-sm leading-relaxed text-emerald-200">{a.result}</p>
+                        </div>
+                      )}
+                    </div>
                   )}
+                  {!a.problem && !a.fix && !a.result && <div className="flex-1" />}
                   <Link
                     to={`/notes/${a.id}`}
                     className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-slate-200 transition-colors hover:text-white"

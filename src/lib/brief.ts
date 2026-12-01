@@ -659,6 +659,10 @@ export async function computeBrief(lines: ServiceLine[]): Promise<BriefResult> {
     const keys = await readKeyHealth();
     for (const k of keys ?? []) {
       if (!k.enabled) continue;
+      // The two Brevo relay desk entries (Worker URL + relay token) are
+      // plumbing, not provider API keys — they have no live health check
+      // to fail or go stale, so the watcher never nags about them.
+      if (/relay/i.test(k.name)) continue;
       if (k.lastCheckOk === false) {
         push({
           id: `key-failed:${k.name}`,

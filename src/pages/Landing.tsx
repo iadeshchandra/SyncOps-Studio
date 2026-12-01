@@ -52,6 +52,9 @@ export default function Landing() {
           <div id="services" className="scroll-mt-24">
             <Reveal>{deferred(700, <ServicesSection />)}</Reveal>
           </div>
+          <p className="mx-auto -mt-10 max-w-7xl px-4 pb-16 text-center font-mono text-sm tracking-wide text-slate-300 sm:px-6">
+            SyncOps is a service studio — you hire the architect, not a server.
+          </p>
         </section>
 
         <section className="border-t border-slate-800/60">

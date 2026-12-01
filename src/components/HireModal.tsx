@@ -8,7 +8,7 @@ import {
 } from 'react';
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { X, ChevronLeft, ChevronRight, Check, AlertCircle, Loader2, Satellite, Radar, AppWindow, Bot, ScanSearch, ArrowRight } from 'lucide-react';
+import { X, ChevronLeft, ChevronRight, Check, AlertCircle, Loader2, Satellite, Radar, AppWindow, Bot, ScanSearch, ShieldCheck, ArrowRight } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { firestoreSdk, getDb, isDemoMode } from '../lib/firebase';
 import { makeOrderRef } from '../lib/portal';
@@ -129,6 +129,7 @@ const LINE_ICONS: Record<string, LucideIcon> = {
   AppWindow,
   Bot,
   ScanSearch,
+  ShieldCheck,
 };
 
 interface ModalPackage {

@@ -65,7 +65,7 @@ export async function loadRelayConfig(): Promise<RelayConfig | null> {
  *  a failed send is never reported as a success. */
 export async function sendFollowUpViaRelay(
   cfg: RelayConfig,
-  input: { to: string; subject: string; body: string; leadRef: string },
+  input: { to: string; subject: string; body: string },
 ): Promise<{ messageId: string }> {
   const res = await fetch(cfg.url, {
     method: 'POST',

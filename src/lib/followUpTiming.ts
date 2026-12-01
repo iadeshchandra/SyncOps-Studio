@@ -1,6 +1,6 @@
 /**
  * Follow-up timing for the Proactive Brief's lead watchers — owner-
- * editable from the console (Settings → Follow-up timing), stored in
+ * editable from the console (Platform tab → Follow-up timing), stored in
  * the same owner-only document the brief already keeps its state in
  * (platformConfig/assistantState), so no new collection and no rules
  * change. The brief reads it on every run: a saved value takes effect

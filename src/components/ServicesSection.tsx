@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight, Check, Satellite, Radar, AppWindow, Bot, ScanSearch, Star } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Check, Satellite, Radar, AppWindow, Bot, ScanSearch, ShieldCheck, Star } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { LucideIcon } from 'lucide-react';
 import { usePublicServiceLines } from '../lib/siteConfig';
@@ -11,6 +11,7 @@ const ICONS: Record<string, LucideIcon> = {
   AppWindow,
   Bot,
   ScanSearch,
+  ShieldCheck,
 };
 
 export default function ServicesSection() {

@@ -381,6 +381,40 @@ export const SERVICE_LINES: ServiceLine[] = [
       },
     ],
   },
+  {
+    id: 'assurance',
+    name: 'Measurement Assurance',
+    tagline: 'Your measurement, re-tested every month by the architect',
+    description:
+      'Tracking drifts: tags get edited, consent banners change, platforms rename events, ' +
+      'and a setup that verified in January can be quietly broken by March. Measurement ' +
+      'Assurance is a monthly service — not hosting, not a platform subscription. The same ' +
+      'architect who builds measurement re-tests yours every month in each platform\u2019s own ' +
+      'test tools, flags what drifted in plain words, and repairs the small breaks before ' +
+      'they cost you a month of optimisation.',
+    icon: 'ShieldCheck',
+    guarantee: VERIFICATION_GUARANTEE,
+    packages: [
+      {
+        id: 'assurance-monthly',
+        name: 'Assurance — Monthly',
+        price: '$99',
+        priceUsd: 99,
+        blurb:
+          '$99/month, billed monthly, cancel anytime. A monthly expert service ' +
+          'retainer — you are paying for the architect\u2019s re-testing and care, ' +
+          'never for servers or hosting.',
+        features: [
+          '$99/month, billed monthly, cancel anytime — a service retainer, not infrastructure',
+          'Every live event re-tested monthly in each platform\u2019s own test tools',
+          'Broken or drifted events flagged with a plain-words note in your client portal',
+          'Small tag and pixel repairs included — the fixes that don\u2019t need a new project',
+          'A one-page monthly proof note: what was checked, what was found, what was fixed',
+          'The Verification Guarantee applies to every re-test',
+        ],
+      },
+    ],
+  },
 ];
 
 export function getServiceLine(id: string): ServiceLine {

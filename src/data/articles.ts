@@ -190,4 +190,49 @@ You do not need to take anyone's word for any of this; the platforms show their 
 
 If you see two unmerged purchases for one order, your campaigns are training on inflated numbers and every optimisation decision since then has been slightly wrong. If you see one clean, deduplicated event with a strong match score, your measurement layer is doing its job. The difference between those two states is rarely money. It is almost always just care about IDs.`,
   },
+  {
+    id: 'chatgpt-ads-measurement-guide',
+    title: 'ChatGPT Ads, measured properly: a plain-English guide to the pixel, the API and the proof',
+    excerpt:
+      'OpenAI\u2019s ad platform is new, but its measurement works the way every mature platform\u2019s does: a browser pixel, a server-side Conversions API, and deduplication holding the two together. Here is what each piece does, what a correct setup looks like, and how to prove it works.',
+    tags: ['chatgpt ads', 'measurement', 'conversions api'],
+    published: true,
+    publishedAt: '2026-12-01',
+    order: 5,
+    body: `ChatGPT now carries advertising, and OpenAI's Ads Manager is where the campaigns live. If you advertise there — or plan to — the reporting question arrives immediately: which of your sales did this channel actually cause? OpenAI answers it the same way Meta and TikTok learned to: with a measurement stack you install on your own site. This guide explains that stack in plain English — what each piece does, what a correct setup looks like, and how to verify it with the platform's own tools instead of taking anyone's word for it.
+
+WHAT ADS MANAGER REPORTS
+
+Ads Manager reports the campaign basics: impressions, clicks, conversions and return on ad spend (ROAS). Those numbers are only as good as the conversion signals your site sends back. An ad platform cannot invent your purchases — it can only count the ones your measurement reports to it, matched to the clicks it delivered. Weak signals in, weak reporting out, and an optimisation system learning from a partial picture of your buyers. That is the whole reason the rest of this guide exists.
+
+THE TWO SIGNALS: PIXEL AND CONVERSIONS API
+
+The first signal is the OpenAI Measurement Pixel: a small piece of code on your site, usually placed through Google Tag Manager, that reports events from the visitor's browser — page views, sign-ups, leads, purchases. It also carries the click reference (OpenAI calls it oppref) that ties a visit back to the ad click that caused it, which is what lets a later purchase be credited to that click.
+
+The second signal is the server-side Conversions API. Instead of relying on the browser, your server sends the same conversion events directly to OpenAI. Server-side sending survives the things that quietly kill browser pixels: ad blockers, strict browser privacy settings, and the simple fact that many buyers never sit on a thank-you page long enough for a browser event to fire.
+
+A correct setup runs both. The pixel catches the journey; the API anchors the money events to the transaction itself.
+
+DEDUPLICATION: ONE PURCHASE, COUNTED ONCE
+
+Run both signals and every purchase arrives twice — once from the browser, once from the server. The discipline that makes that safe is the same one Meta and TikTok use: each event carries an event_id, generated once per real-world action, and shared by the browser copy and the server copy. OpenAI merges the pair into a single conversion. Different IDs, no merge — the purchase counts twice, ROAS inflates, and the platform optimises toward fiction. Our deduplication field note covers the mechanics in depth; they apply here unchanged.
+
+Matching matters alongside counting. Events can carry consented customer identifiers — email and phone, hashed with SHA-256 before sending, never in plain text — so the platform can tie a conversion to the person who clicked. More real, consented identifiers mean better matching; guessed or scraped data helps nothing and breaks the rules the channel runs on.
+
+WHAT A CORRECT SETUP LOOKS LIKE
+
+In practice, a sound ChatGPT Ads measurement setup has five properties. The pixel is installed once, through a tag manager, with the standard events — purchase, lead, sign-up — mapped to your real funnel rather than to page loads alone. The click reference survives the journey from landing page to checkout, so the server event can still be credited to the click. The Conversions API sends the revenue events from the order system, not from a page. Every event carries one shared event_id across its browser and server copies. And consent is wired honestly: where a consent banner runs, the pixel waits for consent, the way it should on every platform.
+
+HOW TO VERIFY IT — IN THE PLATFORM'S OWN TOOLS
+
+You never have to trust a screenshot of a dashboard. Like the other platforms, OpenAI provides test and debug tooling where incoming events can be watched as they arrive. The proof routine is the one we use on every platform: place a real order, watch the purchase event arrive in the test view, confirm it appears once — deduplicated — with the correct value, then remove the test configuration and watch a second real event flow into the live data. If an event arrives twice, or not at all, the setup is not done, whatever the invoice says.
+
+THE HONEST LIMITS
+
+Three, stated plainly. The channel is young: its reporting is less battle-tested than Meta's or Google's, and features will keep moving. Attribution is still attribution — a matched conversion is strong evidence, not a courtroom proof, and no platform's ROAS number should be read as exact. And measurement cannot rescue a weak offer: if the product or the landing page does not convert the traffic that arrives, better counting only tells you so faster. What measurement does guarantee is that the decisions you make are made on true numbers.
+
+WHERE THE STUDIO FITS
+
+This is a service, not a product you rent: our ChatGPT Ads Measurement line installs the pixel and the Conversions API on your stack, deduplicates them on one event_id, and proves the result in the platform's own test tools before calling it done — the same Verification Guarantee as our Meta and TikTok work. The guide above is the whole method, in the open. If you'd rather it were simply done for you, that is what the service line is for.`,
+  },
 ];

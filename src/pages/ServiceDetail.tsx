@@ -9,7 +9,7 @@ import { displayPrice, SERVICE_LINES } from '../data/services';
 import { useHireModal } from '../components/HireModal';
 import PackageCard from '../components/PackageCard';
 
-const ICONS: Record<string, LucideIcon> = { Satellite, Radar, AppWindow, Bot, ScanSearch };
+const ICONS: Record<string, LucideIcon> = { Satellite, Radar, AppWindow, Bot, ScanSearch, ShieldCheck };
 
 export default function ServiceDetail() {
   const { lineId } = useParams();

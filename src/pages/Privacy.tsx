@@ -36,7 +36,7 @@ const SECTIONS: { title: string; body: string[] }[] = [
   {
     title: 'Who processes data for us',
     body: [
-      'Firebase (Google) hosts the site, the database and sign-in. Tawk.to provides the public-page chat. That is the whole list of processors today — data goes to them only so the site and your portal work.',
+      'Firebase (Google) hosts the site, the database and sign-in. Tawk.to provides the public-page chat. Brevo sends our email — the reports, follow-ups and order updates we owe you. Cloudflare carries the secure relay between the studio console and Brevo, so those emails can be sent without exposing the sending keys. That is the whole list of processors today — data goes to them only so the site, your portal and your email work.',
     ],
   },
   {
