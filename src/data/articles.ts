@@ -82,6 +82,13 @@ export const DEFAULT_ARTICLES: Article[] = [
     published: true,
     publishedAt: '2026-11-10',
     order: 0,
+    category: 'Tracking & CAPI',
+    cornerstone: true,
+    focusKeyword: 'ROAS fell',
+    relatedKeyphrases: 'signal loss, server-side tracking, deduplication',
+    seoTitle: 'Why Your ROAS Fell: Signal Loss, Not Bad Media Buying',
+    metaDescription:
+      'Spend steady, but ROAS fell? The buying is rarely the problem — signal loss is. How server-side tracking restores the conversions platforms stopped seeing.',
     body: `Somewhere between 2021 and today, most e-commerce brands watched the same chart bend the wrong way: spend steady or rising, reported ROAS sliding, and cost per acquisition creeping up no matter how the campaigns were restructured. The instinct is to blame the media buying. In almost every stack we audit, the media buying is fine. The measurement underneath it is what broke.
 
 WHAT ACTUALLY CHANGED
@@ -98,15 +105,19 @@ WHAT SERVER-SIDE TRACKING ACTUALLY FIXES
 
 Server-side tracking moves the source of truth from the visitor's browser to your own server. Instead of relying on a pixel that can be blocked, capped or stripped, your store sends purchase events directly to each platform's Conversions API — Meta CAPI, the TikTok Events API, Google's enhanced conversions and Measurement Protocol — from infrastructure you control.
 
-That restores three things. Completeness: the event fires because your server sends it, not because a browser allowed it. Timing: events arrive in near-real time instead of being delayed or dropped. Identity: each event can carry properly consented, hashed customer identifiers — email, phone, click IDs — which is exactly what match-quality scores are built from.
+That restores three things. Completeness: the event fires because your server sends it, not because a browser allowed it. Timing: events arrive in near-real time instead of being delayed or dropped. Identity: each event can carry properly consented, hashed customer identifiers — email, phone, click IDs — which is exactly what [match-quality scores](/notes/emq-explained) are built from.
 
-Deduplication is the discipline that makes it safe: every event carries an event ID shared between the browser pixel and the server copy, so the platform counts each purchase once, not twice.
+[Deduplication](/notes/deduplication-explained) is the discipline that makes it safe: every event carries an event ID shared between the browser pixel and the server copy, so the platform counts each purchase once, not twice.
 
 WHAT IT DOESN'T FIX
 
 Server-side tracking is not a loophole around consent, and it doesn't resurrect tracking that users refused. Events should only be sent with a lawful basis and honoured consent signals — Consent Mode and the platforms' consent flags exist for exactly this. It also doesn't fix a broken offer, weak creative or a leaking checkout. It fixes the measurement layer, which is the layer everything else is judged by.
 
-If your ROAS slid while your product, pricing and creative stayed roughly constant, the honest first step is not a new campaign structure. It's an audit of how many of your conversions your ad platforms actually receive, and how good the data attached to them is. That's a knowable number, and it's where we start every engagement.`,
+If your ROAS slid while your product, pricing and creative stayed roughly constant, the honest first step is not a new campaign structure. It's an audit of how many of your conversions your ad platforms actually receive, and how good the data attached to them is. That's a knowable number, and it's where we start every engagement.
+
+If your ROAS fell while your product, pricing and creative held steady, treat it as a measurement problem until proven otherwise. Two free checks give you a first read on your own stack. The [Lost-Conversions Calculator](/tools/lost-conversions-calculator) estimates the revenue your platforms never see. The [Tracking Checker](/tools/tracking-checker) shows what your site exposes today. And when the repair is a rebuild, that is the work of [CAPI Infrastructure, done for you](/services/capi). ROAS fell for a reason — in most stacks we audit, the reason is findable in an afternoon.
+
+[cta: capi]`,
   },
   {
     id: 'emq-explained',
@@ -117,6 +128,12 @@ If your ROAS slid while your product, pricing and creative stayed roughly consta
     published: true,
     publishedAt: '2026-10-27',
     order: 1,
+    category: 'Tracking & CAPI',
+    focusKeyword: 'event match quality',
+    relatedKeyphrases: 'fbc, fbp, match rates',
+    seoTitle: 'Event Match Quality (EMQ): What It Means, How to Raise It',
+    metaDescription:
+      "Event Match Quality is Meta's 0–10 verdict on your server-side data. What the score measures, which identifiers raise it, and how to read your Purchase score.",
     body: `Every server-side event you send to Meta carries a score you didn't set: Event Match Quality — EMQ. It runs from 0 to 10, it sits in Events Manager next to every event, and most advertisers never look at it. That's a mistake. EMQ is the platform's own verdict on whether the customer data attached to your events is good enough to match against real people.
 
 WHAT EMQ ACTUALLY MEASURES
@@ -141,7 +158,11 @@ HOW TO READ YOUR OWN SCORE
 
 Open Events Manager, pick your pixel or dataset, and look at the EMQ shown per event. Purchase is the event that matters most. Scores are directional, not absolute: they vary by region, by how much of your traffic is logged in, and by checkout design — a guest checkout with an email field will always out-match a one-tap wallet flow that shares nothing. What you're looking for is a gap. Browser events and server events scoring very differently, or a Purchase score far below your other events, both point at fixable plumbing, not at your product.
 
-EMQ is not a vanity metric. It's the shortest summary of whether your server-side setup is doing its job — and it's the first number we check, because everything downstream of it — attribution, optimisation, audiences — inherits its quality.`,
+EMQ is not a vanity metric. It's the shortest summary of whether your server-side setup is doing its job — and it's the first number we check, because everything downstream of it — attribution, optimisation, audiences — inherits its quality.
+
+If your Purchase score shows the gap, the repair usually sits in two places. The first is the [deduplication discipline](/notes/deduplication-explained) that keeps browser and server pairs merging. The second is the plumbing itself — the work of our [CAPI Infrastructure service](/services/capi). The same missing identifiers are often why [reported ROAS fell](/notes/why-your-roas-fell) in the first place. So check your own stack first. The [Tracking Checker](/tools/tracking-checker) shows what your site exposes, and the [Lost-Conversions Calculator](/tools/lost-conversions-calculator) estimates what a weak score costs. Where the events themselves are missing or malformed, that is an [Analytics & Pixel Setup](/services/analytics) problem — the other half of raising Event Match Quality.
+
+[cta: capi]`,
   },
   {
     id: 'tiktok-purchase-that-never-fired',
@@ -149,9 +170,21 @@ EMQ is not a vanity metric. It's the shortest summary of whether your server-sid
     excerpt:
       'A live store, real orders every day — and TikTok had not recorded a single Purchase in three days. The pixel was installed correctly. The event was wired to a page your customers never actually reach.',
     tags: ['tiktok events api', 'case study', 'deduplication'],
-    published: false,
+    published: true,
     publishedAt: '2026-11-20',
     order: 2,
+    client: 'An online academy selling courses through its own WooCommerce store',
+    problem:
+      'The TikTok pixel was installed and the Purchase event was wired to the order-confirmation page — a page customers never actually reach after paying. Over three days of live orders, TikTok recorded zero purchases.',
+    fix: "Moved the Purchase event off the confirmation page and fired it from the completed order itself, server-side through the TikTok Events API, with the order's real value and identifiers attached — so a purchase is recorded when a payment completes, not when a page happens to load.",
+    result:
+      "Purchase events began landing in TikTok from real orders, proven in the platform's own event data — the academy's campaigns could finally optimise against actual sales.",
+    category: 'Case Notes',
+    focusKeyword: 'tiktok events api',
+    relatedKeyphrases: 'purchase event, deduplication, test events',
+    seoTitle: 'TikTok Events API: The Purchase Event That Never Fired',
+    metaDescription:
+      'Real orders, zero Purchases in TikTok for three days. How a TikTok Events API repair moved the Purchase event from the thank-you page to the order itself.',
     body: `This is a real repair from our studio practice, shared with the client's details removed. An online academy selling courses through its own store had the full TikTok setup on paper: the pixel installed through Google Tag Manager, a Purchase event configured on the order-confirmation page, and a server-side Events API connection alongside it. Orders were coming in. TikTok's data showed no purchases at all.
 
 THREE DAYS, ZERO PURCHASES
@@ -164,7 +197,7 @@ THE FIX: FIRE FROM THE ORDER, NOT THE PAGE
 
 We rebuilt the event at the one moment that is always true: the order itself. When an order is paid, the store generates the Purchase event from the order data — value, currency, contents — and sends it to TikTok's Events API directly. No page needs to load. No browser needs to cooperate. If the order exists and is paid, the event fires.
 
-Two disciplines made it safe. First, deduplication: the remaining browser-side Purchase tags in the tag manager were paused, so the order-based event is the single source — one purchase, counted once. Second, naming: TikTok renamed its checkout event from CompletePayment to Purchase, and events sent under mismatched names never deduplicate and never train delivery properly. Every source now speaks the same event name.
+Two disciplines made it safe. First, [deduplication](/notes/deduplication-explained): the remaining browser-side Purchase tags in the tag manager were paused, so the order-based event is the single source — one purchase, counted once. Second, naming: TikTok renamed its checkout event from CompletePayment to Purchase, and events sent under mismatched names never deduplicate and never train delivery properly. Every source now speaks the same event name.
 
 HOW IT WAS PROVEN
 
@@ -172,7 +205,11 @@ Not with a dashboard screenshot — with real orders. A paid order of 120 SAR wa
 
 THE LESSON
 
-If your conversion event lives on a thank-you page, you do not have conversion tracking — you have a hope. Anchor revenue events to the transaction system that records the money, send them server-side, keep exactly one source per event, and prove the repair with a real order before you call it done.`,
+If your conversion event lives on a thank-you page, you do not have conversion tracking — you have a hope. Anchor revenue events to the transaction system that records the money, send them server-side, keep exactly one source per event, and prove the repair with a real order before you call it done.
+
+This failure is invisible from inside the ad account, but it is not rare — and it is the same signal loss behind [falling reported ROAS](/notes/why-your-roas-fell) on other platforms. The full repair record sits on our [case studies](/case-studies) page. You can check what your own site exposes with the [Tracking Checker](/tools/tracking-checker). And when an event has to be rebuilt at the order, that is [CAPI Infrastructure](/services/capi) work — TikTok Events API repairs included.
+
+[cta: capi]`,
   },
   {
     id: 'microsoft-ads-account-reinstated',
@@ -180,9 +217,21 @@ If your conversion event lives on a thank-you page, you do not have conversion t
     excerpt:
       'A suspended Microsoft Advertising account is not always the end of the road. This one came back in about one business day — because the appeal treated the review like what it is: a documentation check, not an argument.',
     tags: ['microsoft ads', 'case study', 'account recovery'],
-    published: false,
+    published: true,
     publishedAt: '2026-11-25',
     order: 3,
+    client: 'A US home-services company advertising on Microsoft Ads',
+    problem:
+      'The account was suspended — campaigns dead, no warning email that explained anything actionable, and a support trail that led in circles. An automated system had flagged something, and nothing in the account told the owner what, or how to answer it.',
+    fix: "Built the appeal as an evidence pack rather than an argument: the business's legal identity and how it operates, what it advertises and why that complies with Microsoft's policies, and the activity that likely triggered the flag addressed point by point — written for this one account, with its own facts, no templates.",
+    result:
+      'The account was reinstated in about one business day — verification and appeal approved, campaigns able to run again — against an honestly-set expectation of several business days. Follow-on UET conversion tracking is now in progress, so the reopened account does not run blind.',
+    category: 'Case Notes',
+    focusKeyword: 'microsoft ads account suspended',
+    relatedKeyphrases: 'UET tag, appeal, reinstatement',
+    seoTitle: 'Microsoft Ads Account Suspended: An Appeal, Documented',
+    metaDescription:
+      'A Microsoft Ads account suspended on Monday was reinstated in about a business day. The evidence pack that did it — and the UET tracking that has to follow.',
     body: `Another real case from the studio, anonymised. A US home-services company opened Microsoft Advertising to find the account suspended — campaigns dead, no warning email that explained anything actionable, and a support trail that mostly led in circles. Account suspensions feel personal. To the platform, they are paperwork: an automated system flagged something, and a human reviewer will reverse it only if the file in front of them answers their questions before they ask them.
 
 WHAT A WORKING APPEAL ACTUALLY CONTAINS
@@ -201,7 +250,11 @@ A reinstated account with no measurement is a second chance spent blind. The fol
 
 THE LESSON
 
-Treat a suspension as a documentation problem first and a catastrophe second. Keep your business records reachable, write the appeal to the reviewer's checklist rather than to your own frustration, and set honest timelines. Accounts come back when the evidence is boring, complete and true.`,
+Treat a suspension as a documentation problem first and a catastrophe second. Keep your business records reachable, write the appeal to the reviewer's checklist rather than to your own frustration, and set honest timelines. Accounts come back when the evidence is boring, complete and true.
+
+The full record sits with our other [case studies](/case-studies). What happens next matters as much as the reinstatement: the follow-on [UET measurement setup](/services/analytics) is what stops the reopened account running blind. An account that cannot see its conversions repeats the same disease as [falling reported ROAS](/notes/why-your-roas-fell) — measurement, not media. Check what your own site exposes with the [Tracking Checker](/tools/tracking-checker). And a Microsoft Ads account suspended this week is usually a documentation gap, not a verdict: start with the evidence pack, not the panic.
+
+[cta: analytics]`,
   },
   {
     id: 'deduplication-explained',
@@ -212,6 +265,13 @@ Treat a suspension as a documentation problem first and a catastrophe second. Ke
     published: true,
     publishedAt: '2026-11-28',
     order: 4,
+    category: 'Tracking & CAPI',
+    cornerstone: true,
+    focusKeyword: 'deduplication',
+    relatedKeyphrases: 'event_id, event ID, counted twice',
+    seoTitle: 'Deduplication Explained: One Purchase, Counted Once',
+    metaDescription:
+      'Run a pixel and a server API together and every purchase arrives twice. Deduplication merges the pair into one event — here is how it works and what breaks it.',
     body: `The moment a store adds server-side tracking alongside its browser pixel — which is exactly what we recommend — it creates a new problem: every purchase now arrives at the ad platform twice. Once from the customer's browser, once from the server. If the platform counted both, your conversion numbers would double overnight, your ROAS would look miraculous, and your campaigns would optimise toward fiction. Deduplication is what stands between that outcome and the truth.
 
 HOW THE PLATFORMS MERGE TWO EVENTS INTO ONE
@@ -228,9 +288,15 @@ The mirror-image failure exists too, and it is quieter: events that never fire a
 
 HOW TO CHECK YOUR OWN STACK
 
-You do not need to take anyone's word for any of this; the platforms show their work. In Meta's Events Manager, open your dataset and look at a single event: a healthy setup shows browser and server events arriving and being deduplicated, with the deduplicated share visible in the event details. Test Events tells the same story live — fire one purchase and watch whether it lands once, marked as deduplicated, or twice as strangers. On TikTok, Test Events shows the same merge for Events API traffic.
+You do not need to take anyone's word for any of this; the platforms show their work. In Meta's Events Manager, open your dataset and look at a single event: a healthy setup shows browser and server events arriving and being deduplicated, with the deduplicated share visible in the event details. Test Events tells the same story live — fire one purchase and watch whether it lands once, marked as deduplicated, or twice as strangers. On TikTok, Test Events shows the same merge for Events API traffic. It is the merge that saved the count in our [TikTok Purchase repair](/notes/tiktok-purchase-that-never-fired), where the event had to be rebuilt at the order first.
 
-If you see two unmerged purchases for one order, your campaigns are training on inflated numbers and every optimisation decision since then has been slightly wrong. If you see one clean, deduplicated event with a strong match score, your measurement layer is doing its job. The difference between those two states is rarely money. It is almost always just care about IDs.`,
+If you see two unmerged purchases for one order, your campaigns are training on inflated numbers and every optimisation decision since then has been slightly wrong. If you see one clean, deduplicated event with a strong [match score](/notes/emq-explained), your measurement layer is doing its job. The difference between those two states is rarely money. It is almost always just care about IDs.
+
+OpenAI's platform follows the same rule — our [ChatGPT Ads measurement guide](/notes/chatgpt-ads-measurement-guide) applies it there. To check your own stack, start free: the [Tracking Checker](/tools/tracking-checker) shows what your site exposes, and the [dataLayer Validator](/tools/datalayer-validator) checks the events underneath. When the IDs themselves have to be rebuilt, that is [CAPI Infrastructure](/services/capi) work.
+
+[cta: capi]
+
+[tool: tracking-checker]`,
   },
   {
     id: 'chatgpt-ads-measurement-guide',
@@ -241,6 +307,13 @@ If you see two unmerged purchases for one order, your campaigns are training on 
     published: true,
     publishedAt: '2026-12-01',
     order: 5,
+    category: 'Platform Guides',
+    cornerstone: true,
+    focusKeyword: 'conversions api',
+    relatedKeyphrases: 'chatgpt ads, oppref, measurement pixel',
+    seoTitle: 'Conversions API for ChatGPT Ads: Pixel, Proof & Setup',
+    metaDescription:
+      "ChatGPT Ads reporting is only as good as the signals you send. The pixel, the server-side Conversions API, and the proof routine that shows it works.",
     body: `ChatGPT now carries advertising, and OpenAI's Ads Manager is where the campaigns live. If you advertise there — or plan to — the reporting question arrives immediately: which of your sales did this channel actually cause? OpenAI answers it the same way Meta and TikTok learned to: with a measurement stack you install on your own site. This guide explains that stack in plain English — what each piece does, what a correct setup looks like, and how to verify it with the platform's own tools instead of taking anyone's word for it.
 
 WHAT ADS MANAGER REPORTS
@@ -257,7 +330,7 @@ A correct setup runs both. The pixel catches the journey; the API anchors the mo
 
 DEDUPLICATION: ONE PURCHASE, COUNTED ONCE
 
-Run both signals and every purchase arrives twice — once from the browser, once from the server. The discipline that makes that safe is the same one Meta and TikTok use: each event carries an event_id, generated once per real-world action, and shared by the browser copy and the server copy. OpenAI merges the pair into a single conversion. Different IDs, no merge — the purchase counts twice, ROAS inflates, and the platform optimises toward fiction. Our deduplication field note covers the mechanics in depth; they apply here unchanged.
+Run both signals and every purchase arrives twice — once from the browser, once from the server. The discipline that makes that safe is the same one Meta and TikTok use: each event carries an event_id, generated once per real-world action, and shared by the browser copy and the server copy. OpenAI merges the pair into a single conversion. Different IDs, no merge — the purchase counts twice, ROAS inflates, and the platform optimises toward fiction. Our [deduplication field note](/notes/deduplication-explained) covers the mechanics in depth; they apply here unchanged.
 
 Matching matters alongside counting. Events can carry consented customer identifiers — email and phone, hashed with SHA-256 before sending, never in plain text — so the platform can tie a conversion to the person who clicked. More real, consented identifiers mean better matching; guessed or scraped data helps nothing and breaks the rules the channel runs on.
 
@@ -275,6 +348,128 @@ Three, stated plainly. The channel is young: its reporting is less battle-tested
 
 WHERE THE STUDIO FITS
 
-This is a service, not a product you rent: our ChatGPT Ads Measurement line installs the pixel and the Conversions API on your stack, deduplicates them on one event_id, and proves the result in the platform's own test tools before calling it done — the same Verification Guarantee as our Meta and TikTok work. The guide above is the whole method, in the open. If you'd rather it were simply done for you, that is what the service line is for.`,
+This is a service, not a product you rent: our ChatGPT Ads Measurement line installs the pixel and the Conversions API on your stack, deduplicates them on one event_id, and proves the result in the platform's own test tools before calling it done — the same Verification Guarantee as our Meta and TikTok work. The guide above is the whole method, in the open. If you'd rather it were simply done for you, that is what the service line is for.
+
+Two free tools support the setup. The [UTM Builder](/tools/utm-builder) keeps campaign URLs disciplined, so ChatGPT clicks land in the right channel. The [Tracking Checker](/tools/tracking-checker) shows what your site exposes before you spend. The done-for-you version is our [ChatGPT Ads Measurement service](/services/chatgpt-ads) — pixel, Conversions API and proof, at a published price.
+
+[cta: chatgpt-ads]`,
+  },
+  {
+    id: 'meta-capi-events-not-showing',
+    title:
+      'Meta CAPI Events Not Showing in Events Manager? Check the Token, Dataset and Test Code First',
+    excerpt:
+      'Your server events exist — you sent them, and the endpoint said yes. Events Manager shows nothing. That gap has three causes, and each one has a check that proves it before you change anything.',
+    tags: ['meta capi', 'troubleshooting', 'events manager'],
+    published: true,
+    publishedAt: '2026-12-02',
+    order: 8,
+    category: 'Tracking & CAPI',
+    focusKeyword: 'meta capi events not showing',
+    relatedKeyphrases: 'test events, dataset, deduplication',
+    seoTitle: 'Meta CAPI Events Not Showing? Token, Dataset & Test Code',
+    metaDescription:
+      'Meta CAPI events not showing in Events Manager usually means never sent, rejected, or sent to the wrong dataset. The checks that separate the three, in order.',
+    body: `Meta CAPI events not showing in Events Manager is one of the most misleading faults in server-side tracking. Your integration sends events. The endpoint accepts them. The logs look calm. And yet the dataset sits empty, or stopped updating on a date nobody can explain. So the team starts changing things at random — and each change buries the original fault deeper.
+
+## Meta CAPI events not showing: three buckets, not thirty causes
+
+Almost every case we diagnose lands in one of three buckets. The events were never actually sent. They were sent and Meta rejected them. Or they arrived safely — at a different pixel or dataset than the one you are staring at. However, the interface shows the same thing in all three cases: nothing. That is why guessing fails here. Instead, run the checks in the order below. Each one rules a bucket in or out, with evidence.
+
+## Start at the server: did anything actually leave?
+
+First, prove the send happened. Look at your server or tagging container logs for the moment a real order completed. A healthy integration shows an outbound request to Meta's graph endpoint for that order. No request means the fault sits before Meta entirely. Perhaps the trigger never fired. Perhaps the server container is down, or the event was filtered out by a consent rule. In that case, Events Manager is honestly reporting a true negative.
+
+Next, read the response, not just the request. Meta answers every Conversions API call. A successful response carries an events_received count, which tells you the payload arrived. An error response names the problem in plain terms — an invalid parameter, a malformed value, a token it does not accept. Many integrations log the send and ignore the answer. That single habit hides most faults in this bucket. Meta's own [Conversions API documentation](https://developers.facebook.com/docs/marketing-api/conversions-api) lists the response fields and error codes — compare your logs against it before touching anything else.
+
+## The token check: expired, revoked, or simply the wrong one
+
+Then check the access token, because tokens fail quietly. A token can stop working when the person who generated it loses access to the business. It can be replaced during a security review. It can also be perfectly valid — and belong to a different dataset than the one receiving your events. Each case produces the same empty screen.
+
+So verify three things. The token in your server configuration is the token Events Manager shows for this dataset. It was generated by a user or system user who still holds access. And it has not been regenerated since your integration was built. If any answer is no, generate a fresh token, update the server, and send one test event before you change anything else.
+
+## The dataset check: your events may be somewhere else
+
+After that, question the destination. Studios and agencies inherit stacks where the browser pixel and the server events point at different datasets. The browser ID lives in the tag manager. The server was configured months later, from a screenshot, with a neighbouring dataset's ID. Both halves work. They simply report to different places.
+
+The check takes two minutes. Compare the dataset ID in your server payload against the ID at the top of the Events Manager screen you have open. Read both numbers character by character. Transposed digits survive every casual glance and fail every exact match. While you are there, confirm the event source as well: web events need an event_source_url, and a missing one can leave server events filtered out of the view you expect.
+
+## The test-code trap: looking in the wrong room
+
+Now check how you are looking. Events sent with a test_event_code appear in the Test Events view, not in the live dataset totals. That is by design — test traffic is quarantined. But integrations leak test codes into production more often than anyone admits. A code added during the build stays in the payload. Every real event then arrives as a test event, invisible in the live view.
+
+The mirror fault exists too. A team tests without the code, sees nothing in Test Events, and declares the integration broken while live events flow normally. So match the room to the payload. If your events carry a test code, judge them in Test Events. If they do not, judge them in the live dataset. Also check the event_time on each payload. Meta will not process events stamped more than seven days in the past, and a skewed server clock can push fresh events outside that window.
+
+## Deduplication can hide server events in plain sight
+
+One more possibility deserves respect, because it is actually good news. When deduplication works, Meta merges your server event into its browser twin. The event detail then shows one event, marked as deduplicated — not two separate arrivals. Teams expecting a second line sometimes conclude the server copy never landed. Our [deduplication field note](/notes/deduplication-explained) walks through how that merge looks in the interface.
+
+The same screen answers the quality question. Open the merged event and read its [Event Match Quality](/notes/emq-explained) score. A server event that arrives but matches nobody still trains delivery badly. Arrival is the first bar. Matching is the second.
+
+## The proof routine we run
+
+Finally, prove the repair the way we prove every setup. Place one real order. Watch it in Test Events as it arrives. Confirm three things: it lands once, deduplicated; the value matches the order; and the test configuration comes off afterwards. Then watch a second real event flow into the live data. Only then is the fault closed. This is the studio's standing rule, and it is written into our Verification Guarantee: every setup is verified in the platform's own test log before we call it done. If your events don't verify, we keep working at no charge until they do.
+
+You can run a first pass yourself. Our [Tracking Checker](/tools/tracking-checker) reads your site's publicly visible tracking and shows the evidence it finds. When the fault sits deeper — in tokens, datasets or server payloads — that is the work of [CAPI Infrastructure](/services/capi), our server-side service line. Meta CAPI events not showing is rarely a mystery. It is a short list of causes, checked in the right order.
+
+[cta: capi]
+
+[tool: tracking-checker]`,
+  },
+  {
+    id: 'ga4-google-ads-conversions-dont-match',
+    title:
+      "Why GA4 and Google Ads Conversions Don't Match — and Which Part of the Gap Is Broken Tracking",
+    excerpt:
+      'Two dashboards, two conversion counts, and a media buyer caught in between. Some of that gap is the platforms counting differently on purpose. The rest is data loss — and your orders are the ground truth that tells you which is which.',
+    tags: ['ga4', 'google ads', 'attribution'],
+    published: true,
+    publishedAt: '2026-12-02',
+    order: 9,
+    category: 'Analytics & Pixels',
+    focusKeyword: 'ga4 and google ads conversions',
+    relatedKeyphrases: 'attribution window, consent mode, enhanced conversions',
+    seoTitle: "Why GA4 and Google Ads Conversions Don't Match",
+    metaDescription:
+      'GA4 and Google Ads conversions never match exactly — part of the gap is design, part is broken tracking. How to split the two and reconcile against real orders.',
+    body: `Open GA4 and Google Ads conversions side by side and the numbers will disagree. They disagree on almost every account we audit. So the argument starts in the wrong place: the team debates which platform is lying, when the honest answer is that both are counting honestly — different things, by different rules, over different windows. Part of the gap is permanent and by design. The rest is broken tracking. The skill is splitting the two, because only one of them is yours to fix.
+
+## GA4 and Google Ads conversions were never counting the same thing
+
+Start with attribution. GA4 reports conversions against the date the conversion happened, and credits them across channels with its own data-driven model. Google Ads reports against the date of the click, inside the click window you configured, and naturally favours its own ads. The same purchase can therefore land in different weeks in each system — and be credited to different channels — with both systems working exactly as documented.
+
+Counting differs too. Google Ads can count every conversion after one click, or one per click, depending on the goal setting. GA4 counts each event it receives. Add the conversion window — a purchase forty days after the click may sit inside one system's window and outside the other's — and a gap exists before a single event is lost. However, that design gap has a signature: it is stable. It wobbles around a consistent ratio as spend rises and falls. A gap that suddenly widens is a different animal.
+
+## The recoverable gap: events that never arrive
+
+Data loss is the second half, and it is not stable — it steps. A consent banner ships and a share of visitors decline; with Consent Mode signals missing or misconfigured, those conversions vanish from Google Ads while GA4 models around part of the hole. A theme update moves the checkout. A redirect strips the gclid, and the click can no longer be tied to the session that bought. Cross-domain payment flows break the session in the middle, so the purchase lands as a new, direct visit — or never fires at all.
+
+GA4 has its own quiet failures. A purchase event without a transaction_id, or with an ID your store reuses, gets deduplicated or dropped by the import. A dataLayer that fires after the tag, or not at all on the new thank-you page, leaves GA4 blind while the store sells on. And the Google Ads import only carries what GA4 received: every event GA4 missed is a conversion Google Ads never sees. Our [deduplication field note](/notes/deduplication-explained) covers the ID discipline underneath this — one event, one ID, counted once.
+
+Enhanced conversions exist to close part of this gap, by sending consented, hashed customer identifiers with the conversion. But they repair matching, not arrival. If the base event never fires, there is nothing to enhance.
+
+## Check the import before you blame the ads
+
+One link in the chain deserves its own check, because it fails silently. GA4 and Google Ads must be linked. The purchase must be marked as a conversion inside GA4. And the corresponding conversion action in Google Ads must be imported and set as a primary action — a secondary action is reported but never bid on. Break any one of those three and Google Ads runs blind while GA4 looks healthy.
+
+Timing fools teams here as well. Imported conversions are credited back to the click date, and they arrive with a delay. So yesterday always looks short in Google Ads, even on a perfect account. Therefore never judge the gap on recent days. Compare complete weeks, after the import has had time to settle. Half the "our conversions dropped" panics we see are this delay, mistaken for a fault.
+
+## Reconcile against orders: the ground truth test
+
+So stop comparing the two platforms to each other. Compare both of them to the one record neither can argue with: your orders. Pick a complete window — a full week is a good unit — and line up three numbers in order. Orders the store actually completed. Purchases GA4 recorded in the same window. Conversions Google Ads reports for it.
+
+Then read the steps, not the totals. A drop between orders and GA4 points at your site: tags, dataLayer, consent, the checkout journey. A healthy GA4 count beside a thin Google Ads count points at the link between them: the import, the attribution window, the goal settings, the click IDs. A gap that matches the design differences — timing, windows, counting rules — and stays proportional as volume changes is the permanent part. Therefore the deliverable of this exercise is not one true number. It is knowing which step leaks, and roughly how much.
+
+This is also why [falling reported ROAS](/notes/why-your-roas-fell) so often traces back to measurement. The platforms optimise on what they receive. Feed them a partial picture and the buying drifts, quietly and expensively.
+
+## What a healthy gap looks like
+
+A healthy account still shows a gap. It is explainable line by line: this much is the window, this much is consent, this much is timing. Every order is visible in GA4. The import is current. Consent signals flow in both directions — ad_storage and analytics_storage for measurement, ad_user_data and ad_personalization for the advertising features that need them. And the ratio holds steady month over month, so a sudden move means something changed, and the change can be found.
+
+That steadiness is what our [Analytics & Pixel Setup](/services/analytics) work is built to produce: every platform measured once, correctly, with the reconciliation to prove it. You can start with the free pass — the [Tracking Checker](/tools/tracking-checker) reads your site's publicly visible tracking and shows its evidence. When the leak sits in the import, the consent wiring or the dataLayer, the fix is a setup job, not a debate about dashboards.
+
+[cta: analytics]
+
+[tool: tracking-checker]`,
   },
 ];

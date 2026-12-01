@@ -131,12 +131,14 @@ const routes = [
 ];
 
 const notes = [
-  ['why-your-roas-fell', "Why your ROAS fell — and why it isn't your media buyer's fault", 'Spend steady, reported ROAS sliding, CPA creeping up no matter how campaigns are restructured. In almost every stack we audit, the buying is fine.', '2026-11-10'],
-  ['emq-explained', 'EMQ explained: the score that decides how hard your data works', 'Every server-side event you send to Meta carries a score — the Event Match Quality score — and it decides how hard your data works.', '2026-10-27'],
-  ['tiktok-purchase-that-never-fired', 'The Purchase event that never fired: a TikTok Events API repair', 'A live store, real orders every day — and TikTok had not recorded a single Purchase in three days. The pixel was installed correctly.', '2026-11-20'],
-  ['microsoft-ads-account-reinstated', 'Suspended on Monday, reinstated in a day: a Microsoft Ads appeal, documented', 'A suspended Microsoft Advertising account is not always the end of the road. This one came back in about one business day.', '2026-11-25'],
-  ['deduplication-explained', 'One purchase, counted once: deduplication, explained honestly', 'Run a browser pixel and a server API together and every purchase arrives twice. Deduplication is the discipline that merges them into one event.', '2026-11-28'],
-  ['chatgpt-ads-measurement-guide', 'ChatGPT Ads, measured properly: a plain-English guide to the pixel, the API and the proof', 'OpenAI\u2019s ad platform is new, but its measurement works the way every mature platform\u2019s does: a browser pixel, a server-side Conversions API, and deduplication.', '2026-12-01'],
+  ['why-your-roas-fell', "Why your ROAS fell — and why it isn't your media buyer's fault", 'Spend steady, but ROAS fell? The buying is rarely the problem — signal loss is. How server-side tracking restores the conversions platforms stopped seeing.', '2026-11-10'],
+  ['emq-explained', 'EMQ explained: the score that decides how hard your data works', "Event Match Quality is Meta's 0–10 verdict on your server-side data. What the score measures, which identifiers raise it, and how to read your Purchase score.", '2026-10-27'],
+  ['tiktok-purchase-that-never-fired', 'The Purchase event that never fired: a TikTok Events API repair', 'Real orders, zero Purchases in TikTok for three days. How a TikTok Events API repair moved the Purchase event from the thank-you page to the order itself.', '2026-11-20'],
+  ['microsoft-ads-account-reinstated', 'Suspended on Monday, reinstated in a day: a Microsoft Ads appeal, documented', 'A Microsoft Ads account suspended on Monday was reinstated in about a business day. The evidence pack that did it — and the UET tracking that has to follow.', '2026-11-25'],
+  ['deduplication-explained', 'One purchase, counted once: deduplication, explained honestly', 'Run a pixel and a server API together and every purchase arrives twice. Deduplication merges the pair into one event — here is how it works and what breaks it.', '2026-11-28'],
+  ['chatgpt-ads-measurement-guide', 'ChatGPT Ads, measured properly: a plain-English guide to the pixel, the API and the proof', "ChatGPT Ads reporting is only as good as the signals you send. The pixel, the server-side Conversions API, and the proof routine that shows it works.", '2026-12-01'],
+  ['meta-capi-events-not-showing', 'Meta CAPI Events Not Showing in Events Manager? Check the Token, Dataset and Test Code First', 'Meta CAPI events not showing in Events Manager usually means never sent, rejected, or sent to the wrong dataset. The checks that separate the three, in order.', '2026-12-02'],
+  ['ga4-google-ads-conversions-dont-match', "Why GA4 and Google Ads Conversions Don't Match — and Which Part of the Gap Is Broken Tracking", 'GA4 and Google Ads conversions never match exactly — part of the gap is design, part is broken tracking. How to split the two and reconcile against real orders.', '2026-12-02'],
 ];
 for (const [slug, title, description, date] of notes) {
   routes.push(P(`/notes/${slug}`, `${title} — SyncOps Studio`, description, {
