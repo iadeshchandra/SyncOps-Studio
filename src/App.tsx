@@ -50,6 +50,7 @@ const FaqPage = lazy(() => import('./pages/FaqPage'));
 const Process = lazy(() => import('./pages/Process'));
 const ForAgencies = lazy(() => import('./pages/ForAgencies'));
 const Pricing = lazy(() => import('./pages/Pricing'));
+const Quote = lazy(() => import('./pages/Quote'));
 const Reviews = lazy(() => import('./pages/Reviews'));
 
 /**
@@ -131,6 +132,7 @@ export default function App() {
               <Route path="/process" element={<Process />} />
               <Route path="/for-agencies" element={<ForAgencies />} />
               <Route path="/pricing" element={<Pricing />} />
+              <Route path="/quote" element={<Quote />} />
               <Route path="/tools" element={<Tools />} />
               <Route path="/tools/lost-conversions-calculator" element={<LostConversionsCalculator />} />
               <Route path="/tools/utm-builder" element={<UtmBuilder />} />

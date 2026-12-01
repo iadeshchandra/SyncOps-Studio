@@ -70,6 +70,9 @@ export default function Footer() {
           <Link to="/services/deep-test" className="block py-1 text-sm text-slate-400 transition-colors hover:text-slate-100">
             Deep Test for AI-Built Apps
           </Link>
+          <Link to="/quote" className="block py-1 text-sm text-slate-400 transition-colors hover:text-slate-100">
+            Get a Quote
+          </Link>
           <JumpLink to="#pricing">Single CAPI Node</JumpLink>
           <JumpLink to="#auditor">Tracking audit</JumpLink>
           <JumpLink to="#calculator">ROAS hemorrhage calculator</JumpLink>

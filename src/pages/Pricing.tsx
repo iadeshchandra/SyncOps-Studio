@@ -59,6 +59,21 @@ export default function Pricing() {
           </section>
         ))}
 
+        <div className="glass mt-14 flex flex-col gap-3 rounded-lg p-6 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="h-display text-xl text-slate-100">Your shape doesn’t fit a package?</h2>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-400">
+              Multiple stores, an agency roster, a stack that mixes platforms — describe it
+              once and get a fixed scope at a fixed price, scoped from these same published
+              rates, within one business day.
+            </p>
+          </div>
+          <Link to="/quote" className="btn-primary shrink-0 whitespace-nowrap">
+            Get a fixed quote
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+
         <div className="mt-14 grid gap-6 lg:grid-cols-2">
           <div className="glass rounded-lg p-6">
             <h2 className="h-display text-xl text-slate-100">How payment works</h2>

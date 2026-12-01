@@ -1,5 +1,5 @@
 import { Link, Navigate, useParams } from 'react-router-dom';
-import { ArrowUpRight, Satellite, Radar, AppWindow, Bot, ScanSearch } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Satellite, Radar, AppWindow, Bot, ScanSearch } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
@@ -80,6 +80,23 @@ export default function ServiceDetail() {
               onStart={() => openHireModal({ packageId: pkg.id })}
             />
           ))}
+        </div>
+
+        <div className="glass mt-12 flex flex-col gap-3 rounded-lg p-6 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h3 className="h-display text-lg text-slate-100">More than one store, or a shape these packages don’t describe?</h3>
+            <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-400">
+              Get a fixed quote for {line.name} at your shape — scoped from the same
+              published rates, within one business day.
+            </p>
+          </div>
+          <Link
+            to={`/quote?line=${line.id}`}
+            className="btn-primary shrink-0 whitespace-nowrap"
+          >
+            Get a fixed quote
+            <ArrowRight className="h-4 w-4" />
+          </Link>
         </div>
 
         <div className="mt-12 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">

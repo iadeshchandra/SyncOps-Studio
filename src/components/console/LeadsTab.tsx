@@ -16,7 +16,34 @@ function formatTs(ts: number): string {
 function sourceLabel(l: Lead): string {
   if (l.source === 'auditor') return 'Homepage auditor';
   if (l.source === 'tracking-checker') return 'Tracking Checker';
+  if (l.source === 'quote') return 'Quote request';
   return 'Web (early)';
+}
+
+/** Quote leads were never scored — rendering their placeholder 0 as an
+ *  assessment would lie. They show the dash they were saved with. */
+function scoreLabel(l: Lead): string {
+  return l.grade === '—' ? '—' : `${l.grade} · ${l.score}`;
+}
+
+function mailSubject(l: Lead): string {
+  return l.source === 'quote'
+    ? 'Your%20SyncOps%20fixed%20quote'
+    : 'Your%20SyncOps%20tracking%20audit%20report';
+}
+
+/** The stated shape on a quote lead, in the card/table's fact language. */
+function quoteFacts(l: Lead): string[] {
+  if (l.source !== 'quote' || !l.quote) return [];
+  const q = l.quote;
+  const facts = [
+    q.platforms.length ? `Platforms: ${q.platforms.join(', ')}` : 'Platforms: not stated',
+    `Ad spend: ${q.adSpendBand}`,
+    `Stores: ${q.storeCount}`,
+  ];
+  if (q.whatsapp) facts.push(`WhatsApp: ${q.whatsapp}`);
+  if (q.problem) facts.push(`“${q.problem}”`);
+  return facts;
 }
 
 function gradeStyle(grade: string): string {
@@ -70,8 +97,9 @@ export default function LeadsTab() {
         <div>
           <h2 className="h-display text-lg">Leads</h2>
           <p className="mt-1 text-sm text-slate-400">
-            From the homepage auditor and the Tracking Checker — newest first. The chip on each
-            lead names the promise it carries; reply personally, that's the whole play.
+            From the homepage auditor, the Tracking Checker and the quote form — newest
+            first. The chip on each lead names the promise it carries; reply personally,
+            that's the whole play.
           </p>
         </div>
         <button className="btn-ghost" onClick={() => void refresh()} disabled={loading}>
@@ -110,7 +138,7 @@ export default function LeadsTab() {
               <div key={l.id} className="rounded-lg border border-slate-800 bg-slate-950/40 p-4">
                 <div className="flex items-start justify-between gap-3">
                   <a
-                    href={`mailto:${l.email}?subject=Your%20SyncOps%20tracking%20audit%20report`}
+                    href={`mailto:${l.email}?subject=${mailSubject(l)}`}
                     className="break-all font-mono text-xs text-cyan-300 hover:text-cyan-200 hover:underline"
                   >
                     {l.email}
@@ -118,7 +146,7 @@ export default function LeadsTab() {
                   <span
                     className={`inline-flex shrink-0 items-center rounded border px-2 py-0.5 font-mono text-[11px] font-bold ${gradeStyle(l.grade)}`}
                   >
-                    {l.grade} · {l.score}
+                    {scoreLabel(l)}
                   </span>
                 </div>
                 <div className="mt-2 flex items-center justify-between gap-3">
@@ -141,6 +169,15 @@ export default function LeadsTab() {
                     </button>
                   )}
                 </div>
+                {quoteFacts(l).length > 0 && (
+                  <div className="mt-2 space-y-0.5 border-t border-slate-800/60 pt-2">
+                    {quoteFacts(l).map((f) => (
+                      <p key={f} className="font-mono text-[11px] leading-relaxed text-slate-400">
+                        {f}
+                      </p>
+                    ))}
+                  </div>
+                )}
                 <div className="mt-1 text-right">
                   <button
                     className="inline-flex items-center gap-1 text-xs font-medium text-rose-400/80 transition-colors hover:text-rose-300"
@@ -171,7 +208,7 @@ export default function LeadsTab() {
                   <tr key={l.id} className="border-b border-slate-800/60 last:border-0">
                     <td className="px-4 py-3">
                       <a
-                        href={`mailto:${l.email}?subject=Your%20SyncOps%20tracking%20audit%20report`}
+                        href={`mailto:${l.email}?subject=${mailSubject(l)}`}
                         className="font-mono text-xs text-cyan-300 hover:text-cyan-200 hover:underline"
                       >
                         {l.email}
@@ -182,12 +219,17 @@ export default function LeadsTab() {
                       <span className="mt-1 block w-fit rounded border border-slate-700/60 bg-slate-900/60 px-1.5 py-0.5 font-mono text-[10px] text-slate-400">
                         {sourceLabel(l)}
                       </span>
+                      {quoteFacts(l).map((f) => (
+                        <span key={f} className="mt-1 block font-mono text-[10px] leading-relaxed text-slate-500">
+                          {f}
+                        </span>
+                      ))}
                     </td>
                     <td className="px-4 py-3">
                       <span
                         className={`inline-flex items-center rounded border px-2 py-0.5 font-mono text-[11px] font-bold ${gradeStyle(l.grade)}`}
                       >
-                        {l.grade} · {l.score}
+                        {scoreLabel(l)}
                       </span>
                     </td>
                     <td className="telemetry whitespace-nowrap px-4 py-3">{formatTs(l.createdAt)}</td>

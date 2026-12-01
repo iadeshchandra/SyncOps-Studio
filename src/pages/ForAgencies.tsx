@@ -109,7 +109,11 @@ export default function ForAgencies() {
             <Link to="/pricing" className="font-semibold text-cyan-300 underline decoration-cyan-800 underline-offset-2 hover:text-cyan-200">
               published ones
             </Link>{' '}
-            — no separate agency price list, no surprises.
+            — no separate agency price list, no surprises. For a roster-shaped engagement,{' '}
+            <Link to="/quote" className="font-semibold text-cyan-300 underline decoration-cyan-800 underline-offset-2 hover:text-cyan-200">
+              get a fixed quote
+            </Link>{' '}
+            scoped from those same rates.
           </p>
         </div>
       </main>

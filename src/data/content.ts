@@ -112,7 +112,7 @@ export const PAGE_WORDS: Record<PageWordsKey, PageWords> = {
 };
 
 export type SeoKey =
-  | 'home' | 'about' | 'process' | 'agencies' | 'contact' | 'faq' | 'pricing'
+  | 'home' | 'about' | 'process' | 'agencies' | 'contact' | 'faq' | 'pricing' | 'quote'
   | 'reviews' | 'case-studies' | 'notes' | 'work' | 'compare' | 'labs'
   | 'status' | 'terms' | 'privacy'
   | 'tools' | 'toolLostConversions' | 'toolUtmBuilder' | 'toolDatalayerValidator' | 'toolTrackingChecker' | 'toolConsentChecker' | 'toolSgtmEstimator';
@@ -150,6 +150,10 @@ export const PAGE_SEO: Record<SeoKey, { title: string; description: string }> = 
   pricing: {
     title: 'Pricing — SyncOps Studio',
     description: 'Every SyncOps Studio package and price, in one place: fixed-scope, one-time engineering fees across CAPI infrastructure, analytics setup, app builds and ChatGPT Ads measurement.',
+  },
+  quote: {
+    title: 'Get a Fixed Quote — SyncOps Studio',
+    description: 'A shape the published packages do not describe — multi-store, agency roster, custom scope? Request a fixed quote, scoped from the same published rates, within one business day.',
   },
   reviews: {
     title: 'Reviews — SyncOps Studio',

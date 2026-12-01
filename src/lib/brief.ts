@@ -1,7 +1,7 @@
 import { firestoreSdk, getDb, isDemoMode } from './firebase';
 import { logAudit } from './admin';
 import { listAttention, listOrders, orderRef } from './portal';
-import { listLeads, markLeadFollowUpSent, markLeadRead } from './leads';
+import { listLeads, markLeadFollowUpSent, markLeadRead, type Lead } from './leads';
 import type { ServiceLine, ServicePackage } from '../data/services';
 import { displayPrice } from '../data/services';
 
@@ -223,6 +223,102 @@ function decideFollowUp(lead: LeadFacts, lines: ServiceLine[]): string {
   return `Warm signal — score ${lead.score} (grade ${lead.grade}): the basics already work, so the draft skips them and offers the next tier: ${offer(next)} — for closing the gap that remains.`;
 }
 
+/** Ad-measurement lines, where "not running ads yet" changes the shape
+ *  of the work itself (there is no live signal to repair yet). */
+const AD_MEASUREMENT_LINES = new Set(['capi', 'analytics', 'chatgpt-ads']);
+
+/** The DECISION + draft for a Get-a-Quote request. The discipline is the
+ *  studio's pricing law: only packages and prices from the published
+ *  book may appear — a custom figure is NEVER invented. If the stated
+ *  shape fits a package, the draft proposes that package by name at its
+ *  published price; if the shape is custom (multi-store, not-yet-live,
+ *  or unreadable), the draft names the closest published anchor, says
+ *  the fixed quote is scoped from those same rates after a short look,
+ *  and asks the single question that decides the scope. */
+function decideQuote(
+  lead: Lead,
+  lines: ServiceLine[],
+): { subject: string; body: string; decision: string } {
+  const q = lead.quote;
+  const line =
+    lines.find((l) => l.id === q?.serviceLineId) ?? lines.find((l) => l.name === lead.domain);
+  const anchor = line?.packages?.[0];
+  const lineName = line?.name ?? lead.domain;
+  const platformsPhrase = q?.platforms?.length
+    ? q.platforms.join(', ')
+    : 'the platforms in your stack';
+  const multiStore = !!q && q.storeCount !== '1';
+  const notYetLive =
+    !!q && q.adSpendBand === 'Not running ads yet' && !!line && AD_MEASUREMENT_LINES.has(line.id);
+  const fits = !!q && !!line && !!anchor && !multiStore && !notYetLive;
+
+  if (fits && q && line && anchor) {
+    return {
+      subject: `Your fixed quote — ${lineName}: ${anchor.name} at ${displayPrice(anchor)}`,
+      body: [
+        'Hi there,',
+        '',
+        `Thank you for the shape — ${lineName} for one store, ${platformsPhrase}, ad spend ${q.adSpendBand}.`,
+        '',
+        `For that shape, the package that fits is ${anchor.name} at ${displayPrice(anchor)} — the published price, the same one on the site. It covers the full ${lineName} scope for a single store end to end; nothing in your shape needs scope the package does not already carry.`,
+        ...(q.problem
+          ? ['', `On what looks broken — “${q.problem}” — that is exactly where this scope starts.`]
+          : []),
+        '',
+        'If you would like to go ahead, reply here and I will open the order at that fixed price — or order directly from the pricing page any time.',
+        '',
+        ...CLOSING,
+      ].join('\n'),
+      decision: `Quote request that fits the book as stated — one store, ${platformsPhrase}. The draft proposes ${anchor.name} at ${displayPrice(anchor)} by name; no custom figure was needed or invented.`,
+    };
+  }
+
+  const question =
+    q && q.storeCount === '4 or more'
+      ? 'How many of the stores should the first phase cover?'
+      : multiStore
+        ? 'Are the stores on the same platform and stack, or different ones?'
+        : notYetLive
+          ? 'What are you launching first, and when does it go live?'
+          : 'Which platform does the store run on, and what should the tracking prove?';
+  const shapePhrase = q
+    ? `${lineName} across ${q.storeCount} store${q.storeCount === '1' ? '' : 's'}, ${platformsPhrase}`
+    : lineName;
+  return {
+    subject: `Your fixed quote — ${lineName}`,
+    body: [
+      'Hi there,',
+      '',
+      `Thank you for the shape — ${shapePhrase}.`,
+      '',
+      anchor
+        ? `That is not one of the fixed packages as written, so I scope it from the same published rates — the closest published anchor is ${anchor.name} at ${displayPrice(anchor)}. After a short look at the setup, you receive the fixed quote in writing, within one business day.`
+        : 'That is not one of the fixed packages as written, so I scope it from the same published rates. After a short look at the setup, you receive the fixed quote in writing, within one business day.',
+      '',
+      `One question decides most of the scope: ${question}`,
+      '',
+      ...CLOSING,
+    ].join('\n'),
+    decision: anchor
+      ? `Quote request with a custom shape${q ? ` (${q.storeCount} store${q.storeCount === '1' ? '' : 's'})` : ''} — no published package covers it as written. The draft anchors on ${anchor.name} at ${displayPrice(anchor)}, promises the fixed quote within one business day, and asks the one question that decides the scope. No price is invented.`
+      : 'Quote request whose shape could not be matched to the book — the draft invents nothing: it promises the fixed quote within one business day and asks the question that decides the scope.',
+  };
+}
+
+/** The brief's one-line summary of a quote request, from its own facts. */
+function quoteDetail(lead: Lead, leadDate: string): string {
+  const q = lead.quote;
+  if (!q) {
+    return `${lead.email} requested a fixed quote for ${lead.domain} on ${leadDate}. Nobody has replied yet.`;
+  }
+  const bits = [
+    ...(q.platforms.length ? [q.platforms.join(', ')] : []),
+    `ad spend ${q.adSpendBand}`,
+    `${q.storeCount} store${q.storeCount === '1' ? '' : 's'}`,
+  ];
+  return `${lead.email} requested a fixed quote for ${lead.domain} on ${leadDate} — ${bits.join(' · ')}. Nobody has replied yet.`;
+}
+
 /** The Layer 3 nudge drafts — shorter than the follow-up by design. */
 function nudgeParts(
   lead: LeadFacts,
@@ -377,6 +473,33 @@ export async function computeBrief(lines: ServiceLine[]): Promise<BriefResult> {
           : lead.source === 'tracking-checker'
             ? `${lead.email} ran the free tracking checker on ${leadDate} and scored ${lead.score} (grade ${lead.grade}). Nobody has followed up yet.`
             : `${lead.email} ran a free tracking check on ${leadDate} and scored ${lead.score} (grade ${lead.grade}). Nobody has followed up yet.`;
+
+      // Quote requests (Get a Quote): the visitor explicitly asked for
+      // a reply, so the brief's 1-day first-touch wait does NOT apply —
+      // an unread quote lead raises its sendable reply at any age. The
+      // draft follows decideQuote (published book only). Placed before
+      // every other lead branch so no generic branch can double-fire.
+      if (!lead.read && lead.source === 'quote') {
+        const parts = decideQuote(lead, lines);
+        push({
+          id: `lead:${lead.id}`,
+          hash: `${lead.createdAt}`,
+          watcher: 'operations',
+          title: `Quote request waiting — ${lead.domain}`,
+          detail: quoteDetail(lead, leadDate),
+          provenance: `Leads · ${lead.email} · ${new Date(lead.createdAt).toLocaleString('en-GB')}`,
+          prepared: `Subject: ${parts.subject}\n\n${parts.body}`,
+          send: {
+            leadEmail: lead.email,
+            subject: parts.subject,
+            body: parts.body,
+            decision: parts.decision,
+          },
+          approveLabel: 'Send quote reply',
+          action: { kind: 'sendFollowUp', leadId: lead.id },
+        });
+        continue;
+      }
 
       // First touch, cover-note shape: an auditor lead whose promised
       // hand report has NOT gone out yet. The report carries a file, so

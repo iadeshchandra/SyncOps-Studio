@@ -1,6 +1,18 @@
 import { firestoreSdk, getDb, isDemoMode } from './firebase';
 import { logAudit } from './admin';
 
+/** The structured shape a Get-a-Quote request carries (source 'quote').
+ *  The visitor states it; nothing here is measured or scored by us, so a
+ *  quote lead's score/grade stay 0/'—' (no assessment was ever made). */
+export interface QuoteFacts {
+  serviceLineId: string;
+  platforms: string[];
+  adSpendBand: string;
+  storeCount: string;
+  problem?: string;
+  whatsapp?: string;
+}
+
 export interface Lead {
   id: string;
   email: string;
@@ -9,9 +21,13 @@ export interface Lead {
   grade: string;
   createdAt: number;
   read?: boolean;
-  /** Which magnet captured this lead: 'auditor' | 'tracking-checker'.
-   *  Absent on leads captured before source tracking (2026-11-30). */
+  /** Which magnet captured this lead: 'auditor' | 'tracking-checker' |
+   *  'quote'. Absent on leads captured before source tracking (2026-11-30). */
   source?: string;
+  /** Present only on source 'quote' leads: the shape the visitor stated
+   *  on the quote form. For those leads `domain` carries the requested
+   *  service line's name (the form's honest label for the record). */
+  quote?: QuoteFacts;
   /** Owner-set fulfilment marker: the promised report/follow-up was sent.
    *  Never settable by the public create (rules) — owner update only. */
   reportSent?: boolean;
