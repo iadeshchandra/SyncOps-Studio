@@ -52,9 +52,22 @@ export function extractYoutubeId(input: string): string | null {
   return null;
 }
 
-/** Word count of a body text (block directives count as their words too). */
+/** Body → plain prose: links collapse to their labels, block markers go.
+ * The single cleaning rule every word count in the app shares, so the
+ * public byline, the console header and the SEO analysis never disagree. */
+export function bodyPlainText(body: string): string {
+  return (body ?? '')
+    .replace(/^\[(video|cta|tool):[^\]]*\]$/gm, ' ')
+    .replace(/\[([^\]]+)\]\([^)\s]+\)/g, '$1')
+    .replace(/^##\s+/gm, '')
+    .replace(/^- /gm, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** Word count of a body text — reader-visible words only. */
 export function countWords(text: string): number {
-  return (text ?? '').split(/\s+/).filter(Boolean).length;
+  return bodyPlainText(text).split(/\s+/).filter(Boolean).length;
 }
 
 /** Reading time in whole minutes, minimum 1 — ~200 words per minute. */

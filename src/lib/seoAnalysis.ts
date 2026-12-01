@@ -1,5 +1,8 @@
 import type { Article } from '../data/articles';
 import { extractHeadings, parseArticleBody } from '../components/ArticleBody';
+import { bodyPlainText } from './articles';
+
+export { bodyPlainText };
 
 /**
  * Deterministic SEO + readability analysis for field notes — the
@@ -35,17 +38,6 @@ export interface SeoAnalysis {
 }
 
 /* --------------------------- text utilities --------------------------- */
-
-/** Body → plain prose: links collapse to their labels, block markers go. */
-export function bodyPlainText(body: string): string {
-  return (body ?? '')
-    .replace(/^\[(video|cta|tool):[^\]]*\]$/gm, ' ')
-    .replace(/\[([^\]]+)\]\([^)\s]+\)/g, '$1')
-    .replace(/^##\s+/gm, '')
-    .replace(/^- /gm, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
 
 export function splitWords(text: string): string[] {
   return (text ?? '').split(/\s+/).filter(Boolean);

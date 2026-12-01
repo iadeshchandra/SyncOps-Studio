@@ -91,8 +91,11 @@ export default function NoteDetail() {
 
   const related = useMemo(() => {
     if (!article) return [];
-    return publishedNotes
-      .filter((a) => a.id !== article.id)
+    const others = publishedNotes.filter((a) => a.id !== article.id);
+    const byCornerstoneThenOrder = (x: Article, y: Article) =>
+      Number(y.cornerstone === true) - Number(x.cornerstone === true) ||
+      x.order - y.order;
+    const scored = others
       .map((a) => {
         let score = 0;
         if (article.category && a.category === article.category) score += 2;
@@ -100,14 +103,19 @@ export default function NoteDetail() {
         return { a, score };
       })
       .filter((x) => x.score > 0)
-      .sort(
-        (x, y) =>
-          Number(y.a.cornerstone === true) - Number(x.a.cornerstone === true) ||
-          y.score - x.score ||
-          x.a.order - y.a.order,
-      )
-      .slice(0, 3)
+      .sort((x, y) => byCornerstoneThenOrder(x.a, y.a) || y.score - x.score)
       .map((x) => x.a);
+    /* No dead ends: when topical matches run out, fill the rail with the
+     * remaining notes — cornerstones first, then display order — so the
+     * reader always has somewhere good to go next. */
+    const picked = scored.slice(0, 3);
+    if (picked.length < 3) {
+      const rest = others
+        .filter((a) => !picked.some((p) => p.id === a.id))
+        .sort(byCornerstoneThenOrder);
+      picked.push(...rest.slice(0, 3 - picked.length));
+    }
+    return picked;
   }, [article, publishedNotes]);
 
   if (article === undefined) {
