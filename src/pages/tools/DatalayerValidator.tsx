@@ -4,6 +4,7 @@ import { AlertTriangle, CheckCircle2, Info, XCircle } from 'lucide-react';
 import Header from '../../components/Header';
 import Footer from '../../components/Footer';
 import ToolCta from '../../components/ToolCta';
+import RelatedNotes from '../../components/RelatedNotes';
 import ExportButtons from '../../components/ExportButtons';
 import { copyText, downloadCsv, downloadPdf, plainSummary, reportFileStem, type ToolReport } from '../../lib/report';
 import { useConfigPageMeta } from '../../lib/meta';
@@ -227,6 +228,13 @@ export default function DatalayerValidator() {
       )}
 
       <p className="mt-10 text-xs text-slate-400">{GA4_SPEC_SOURCE}</p>
+
+      <RelatedNotes
+        links={[
+          { slug: 'deduplication-explained', anchor: 'Why one ID per event matters' },
+          { slug: 'ga4-google-ads-conversions-dont-match', anchor: 'When GA4 and Google Ads disagree' },
+        ]}
+      />
 
       <ToolCta servicePath="/services/analytics" serviceLabel="See Analytics & Pixel Setup" />
       </main>

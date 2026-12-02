@@ -8,8 +8,44 @@ import { usePublicServiceLines } from '../lib/siteConfig';
 import { displayPrice, SERVICE_LINES } from '../data/services';
 import { useHireModal } from '../components/HireModal';
 import PackageCard from '../components/PackageCard';
+import RelatedNotes, { type RelatedNoteLink } from '../components/RelatedNotes';
 
 const ICONS: Record<string, LucideIcon> = { Satellite, Radar, AppWindow, Bot, ScanSearch, ShieldCheck };
+
+/** Reciprocal field-note links per service line (blog SEO research
+ * §1.5): the service page links down to the repairs and explainers
+ * that prove the expertise. Lines without a shelf yet render none. */
+const SERVICE_NOTES: Record<string, { heading: string; links: RelatedNoteLink[] }> = {
+  capi: {
+    heading: 'Repairs and explainers from the field',
+    links: [
+      { slug: 'why-your-roas-fell', anchor: 'Start with the symptom' },
+      { slug: 'emq-explained', anchor: 'The score that grades every server event' },
+      { slug: 'deduplication-explained', anchor: 'One purchase, counted once' },
+      { slug: 'tiktok-purchase-that-never-fired', anchor: 'A repair: the Purchase event that never fired' },
+      { slug: 'meta-capi-events-manager-proof', anchor: 'A repair: server events that never arrived' },
+      { slug: 'meta-capi-events-not-showing', anchor: 'When Events Manager shows nothing' },
+      { slug: 'pinterest-capi-kajabi-deduplication', anchor: 'A repair: Pinterest CAPI on Kajabi' },
+      { slug: 'x-twitter-pixel-capi-integration', anchor: 'From the archive: X pixel + CAPI, 2022' },
+    ],
+  },
+  analytics: {
+    heading: 'Repairs and explainers from the field',
+    links: [
+      { slug: 'ga4-google-ads-conversions-dont-match', anchor: 'Why GA4 and Google Ads never agree' },
+      { slug: 'microsoft-ads-account-reinstated', anchor: 'After a reinstatement: the UET measurement that follows' },
+      { slug: 'gmc-misrepresentation-recovery', anchor: 'A recovery: Merchant Center misrepresentation' },
+      { slug: 'emq-explained', anchor: 'The score that grades your data' },
+    ],
+  },
+  'chatgpt-ads': {
+    heading: 'Explainers from the field',
+    links: [
+      { slug: 'chatgpt-ads-measurement-guide', anchor: 'The full measurement guide' },
+      { slug: 'deduplication-explained', anchor: 'One purchase, counted once — on OpenAI too' },
+    ],
+  },
+};
 
 export default function ServiceDetail() {
   const { lineId } = useParams();
@@ -125,6 +161,13 @@ export default function ServiceDetail() {
             Proof from real engagements
           </Link>
         </div>
+
+        {SERVICE_NOTES[line.id] && (
+          <RelatedNotes
+            heading={SERVICE_NOTES[line.id].heading}
+            links={SERVICE_NOTES[line.id].links}
+          />
+        )}
 
         {others.length > 0 && (
           <div className="mt-10 border-t border-slate-800/80 pt-8">

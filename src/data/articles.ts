@@ -160,7 +160,7 @@ Open Events Manager, pick your pixel or dataset, and look at the EMQ shown per e
 
 EMQ is not a vanity metric. It's the shortest summary of whether your server-side setup is doing its job — and it's the first number we check, because everything downstream of it — attribution, optimisation, audiences — inherits its quality.
 
-If your Purchase score shows the gap, the repair usually sits in two places. The first is the [deduplication discipline](/notes/deduplication-explained) that keeps browser and server pairs merging. The second is the plumbing itself — the work of our [CAPI Infrastructure service](/services/capi). The same missing identifiers are often why [reported ROAS fell](/notes/why-your-roas-fell) in the first place. So check your own stack first. The [Tracking Checker](/tools/tracking-checker) shows what your site exposes, and the [Lost-Conversions Calculator](/tools/lost-conversions-calculator) estimates what a weak score costs. Where the events themselves are missing or malformed, that is an [Analytics & Pixel Setup](/services/analytics) problem — the other half of raising Event Match Quality.
+If your Purchase score shows the gap, the repair usually sits in two places. The first is the [deduplication discipline](/notes/deduplication-explained) that keeps browser and server pairs merging. The second is the plumbing itself — the work of our [CAPI Infrastructure service](/services/capi). The same missing identifiers are often why [reported ROAS fell](/notes/why-your-roas-fell) in the first place. So check your own stack first. The [Tracking Checker](/tools/tracking-checker) shows what your site exposes, and the [Lost-Conversions Calculator](/tools/lost-conversions-calculator) estimates what a weak score costs. Where the events themselves are missing or malformed, that is an [Analytics & Pixel Setup](/services/analytics) problem — the other half of raising Event Match Quality. And when the events are not arriving at all, work through [the token, dataset and test-code checks](/notes/meta-capi-events-not-showing) before anything else.
 
 [cta: capi]`,
   },
@@ -252,7 +252,7 @@ THE LESSON
 
 Treat a suspension as a documentation problem first and a catastrophe second. Keep your business records reachable, write the appeal to the reviewer's checklist rather than to your own frustration, and set honest timelines. Accounts come back when the evidence is boring, complete and true.
 
-The full record sits with our other [case studies](/case-studies). What happens next matters as much as the reinstatement: the follow-on [UET measurement setup](/services/analytics) is what stops the reopened account running blind. An account that cannot see its conversions repeats the same disease as [falling reported ROAS](/notes/why-your-roas-fell) — measurement, not media. Check what your own site exposes with the [Tracking Checker](/tools/tracking-checker). And a Microsoft Ads account suspended this week is usually a documentation gap, not a verdict: start with the evidence pack, not the panic.
+The full record sits with our other [case studies](/case-studies). What happens next matters as much as the reinstatement: the follow-on [UET measurement setup](/services/analytics) is what stops the reopened account running blind. An account that cannot see its conversions repeats the same disease as [falling reported ROAS](/notes/why-your-roas-fell) — measurement, not media. Check what your own site exposes with the [Tracking Checker](/tools/tracking-checker). And a Microsoft Ads account suspended this week is usually a documentation gap, not a verdict: start with the evidence pack, not the panic. The same evidence-first approach recovered a [Google Merchant Center account suspended for misrepresentation](/notes/gmc-misrepresentation-recovery). Different platform, same checklist discipline.
 
 [cta: analytics]`,
   },
@@ -292,11 +292,44 @@ You do not need to take anyone's word for any of this; the platforms show their 
 
 If you see two unmerged purchases for one order, your campaigns are training on inflated numbers and every optimisation decision since then has been slightly wrong. If you see one clean, deduplicated event with a strong [match score](/notes/emq-explained), your measurement layer is doing its job. The difference between those two states is rarely money. It is almost always just care about IDs.
 
-OpenAI's platform follows the same rule — our [ChatGPT Ads measurement guide](/notes/chatgpt-ads-measurement-guide) applies it there. To check your own stack, start free: the [Tracking Checker](/tools/tracking-checker) shows what your site exposes, and the [dataLayer Validator](/tools/datalayer-validator) checks the events underneath. When the IDs themselves have to be rebuilt, that is [CAPI Infrastructure](/services/capi) work.
+OpenAI's platform follows the same rule — our [ChatGPT Ads measurement guide](/notes/chatgpt-ads-measurement-guide) applies it there. To check your own stack, start free: the [Tracking Checker](/tools/tracking-checker) shows what your site exposes, and the [dataLayer Validator](/tools/datalayer-validator) checks the events underneath. When the IDs themselves have to be rebuilt, that is [CAPI Infrastructure](/services/capi) work. The same discipline carried a [Pinterest CAPI build for a Kajabi course business](/notes/pinterest-capi-kajabi-deduplication). There, every checkout had to count exactly once.
 
 [cta: capi]
 
 [tool: tracking-checker]`,
+  },
+  {
+    id: 'meta-capi-events-manager-proof',
+    title: 'The server events that never arrived: a Meta Conversions API repair',
+    excerpt:
+      'The pixel fired, the dashboard looked alive — but Meta was only ever hearing half the story. The server-side tag sat on the wrong trigger, and match quality paid for it.',
+    tags: ['meta capi', 'case study', 'server-side tracking'],
+    published: true,
+    publishedAt: '2026-11-04',
+    order: 5,
+    client: 'A furniture retailer selling online from Uruguay',
+    problem:
+      'The Meta pixel fired on the site, but the server-side Conversions API tag was attached to the wrong trigger, so server events for key steps never reached Meta at all. Event Match Quality sat at 4.4 out of 10, and checkout and purchase had no server backup against iOS and ad-blocker losses.',
+    fix: 'Rebuilt the web and server GTM containers: the CAPI tag moved onto the correct trigger covering all seven funnel events, browser and server events paired with the same event_id for deduplication, click IDs (fbc/fbp) and customer identifiers forwarded from the web container, and the full advanced-matching set sent wherever the shopper\'s identity exists.',
+    result:
+      'In Meta Events Manager, PageView and ViewContent now arrive from both browser and server (shown as "Multiple"), and their match quality rose from 4.4 to 5.0 out of 10 on live traffic.',
+    category: 'Case Notes',
+    focusKeyword: 'conversions api',
+    relatedKeyphrases: 'event_id, gtm containers, match quality',
+    seoTitle: 'Conversions API Repair: Server Events That Never Arrived',
+    metaDescription:
+      'The pixel fired and the dashboard looked alive, but the server-side Conversions API tag sat on the wrong trigger. The repair, and the Events Manager proof.',
+    body: `This is a real repair from our studio practice, shared with the client's details removed. A furniture retailer selling online had both halves of the modern Meta setup on paper: a browser pixel and a server-side Conversions API connection through Google Tag Manager. Events Manager told a different story — the server half was contributing almost nothing.
+
+THE TAG WAS SITTING ON THE WRONG TRIGGER
+We audited both GTM containers parameter by parameter. The web container was sound; in the server container, the Conversions API tag was attached to a trigger that key funnel events never hit, which made server-side ViewContent impossible and left checkout and purchase with no server backup at all. Match quality on the events that did arrive sat at 4.4 out of 10.
+
+WHAT THE REPAIR CHANGED
+The CAPI tag moved onto a trigger covering all seven funnel events. Browser and server events now carry the same event_id so Meta deduplicates each pair, the click identifiers (fbc and fbp) and customer identifiers are forwarded from the web container, and the full advanced-matching set is sent wherever the shopper's identity exists. On live traffic, PageView and ViewContent now show in Events Manager as arriving from both browser and server, with [match quality](/notes/emq-explained) up from 4.4 to 5.0.
+
+Two disciplines in this repair generalise. The first is [deduplication](/notes/deduplication-explained): one event_id shared by the browser and server copies, so each purchase counts once. The second is proof in the platform's own tools, watched live as real events land. Check what your own site exposes with the [Tracking Checker](/tools/tracking-checker). When the server half has to be rebuilt, that is [CAPI Infrastructure](/services/capi) work.
+
+[cta: capi]`,
   },
   {
     id: 'chatgpt-ads-measurement-guide',
@@ -306,7 +339,7 @@ OpenAI's platform follows the same rule — our [ChatGPT Ads measurement guide](
     tags: ['chatgpt ads', 'measurement', 'conversions api'],
     published: true,
     publishedAt: '2026-12-01',
-    order: 5,
+    order: 6,
     category: 'Platform Guides',
     cornerstone: true,
     focusKeyword: 'conversions api',
@@ -355,6 +388,105 @@ Two free tools support the setup. The [UTM Builder](/tools/utm-builder) keeps ca
 [cta: chatgpt-ads]`,
   },
   {
+    id: 'pinterest-capi-kajabi-deduplication',
+    title: 'Every checkout, counted once: Pinterest CAPI for a Kajabi course business',
+    excerpt:
+      "A course creator's Pinterest ads were flying half-blind — browser events only, thinned by iOS and ad blockers. The fix was a server container, one shared event_id per conversion, and testing before anything went live.",
+    tags: ['pinterest capi', 'case study', 'deduplication'],
+    published: true,
+    publishedAt: '2026-11-12',
+    order: 7,
+    client: 'A course creator selling programmes through Kajabi',
+    problem:
+      'Pinterest received only browser tag events, which iOS restrictions and ad blockers quietly thin out — and a naive server add-on would have counted every sale twice, corrupting the data the campaigns optimise against.',
+    fix: 'Built web and server GTM containers for the full funnel: server-side Pinterest CAPI tags for page views, sign-ups and checkouts, each server event carrying the same event_id as its browser twin so Pinterest deduplicates the pair, with test mode on until every event was verified in Pinterest\'s test tools.',
+    result:
+      'Delivered with both containers verified event by event, and the client rated the delivered work 4.7 out of 5.',
+    category: 'Case Notes',
+    focusKeyword: 'pinterest capi',
+    relatedKeyphrases: 'event_id, test mode, kajabi',
+    seoTitle: 'Pinterest CAPI on Kajabi: Every Checkout, Counted Once',
+    metaDescription:
+      'A Kajabi course business advertised on Pinterest with browser events only. How server-side Pinterest CAPI, one shared event_id, and test-first proof fixed it.',
+    body: `This engagement is shared with the client's details removed. A course creator selling programmes through Kajabi advertised on Pinterest with only the browser tag in place. Every iOS restriction and every ad blocker quietly removed conversions Pinterest never heard about — and the obvious fix, bolting on server events, carried its own risk: count each sale twice and the data becomes worse than incomplete.
+
+ONE EVENT, TWO PATHS, ONE ID
+We built matched web and server GTM containers. The browser tag and the server-side Pinterest CAPI tags fire for the same funnel events — page views, sign-ups, checkouts — and each pair shares the same event_id, which is the key Pinterest uses to deduplicate them. Every event tag carries its own identifiers, and the server tags stayed in test mode until each event was seen landing correctly in Pinterest's test tools.
+
+PROVEN BEFORE IT WAS PUBLISHED
+Both containers were reviewed event by event before delivery — triggers, identifiers and forwarding all checked — so what went live was the setup that had already been seen working, not a first attempt.
+
+The discipline underneath is the same one Meta and TikTok run on. Our [deduplication field note](/notes/deduplication-explained) covers the merge mechanics in depth. It is the same server-side shape we first shipped for [an X advertiser back in 2022](/notes/x-twitter-pixel-capi-integration). The full record sits with our other [case studies](/case-studies). Check what your own site exposes with the [Tracking Checker](/tools/tracking-checker). When a platform's server half has to be built properly, that is [CAPI Infrastructure](/services/capi) work.
+
+[cta: capi]`,
+  },
+  {
+    id: 'gmc-misrepresentation-recovery',
+    title: 'Suspended for "misrepresentation": a Google Merchant Center recovery',
+    excerpt:
+      "A misrepresentation suspension reads like a verdict, but it is usually a checklist: Google could not verify the business from what the site and the feed showed. Fix what Google checks, then ask for the review.",
+    tags: ['google merchant center', 'case study', 'account recovery'],
+    published: true,
+    publishedAt: '2026-11-25',
+    order: 8,
+    client: 'An e-commerce store selling through Google Shopping',
+    problem:
+      "The Merchant Center account was suspended for misrepresentation — products disapproved, free listings and Shopping ads dead — and the stated reason gave no clue which of Google's trust checks the store was failing.",
+    fix: 'Audited the store and feed the way Google\'s reviewers do: business identity and contact details visible and consistent, shipping, returns and payment policies published and matching the feed, product data corrected so titles, prices, availability and identifiers agree with the landing pages — then a review requested with the fixes in place.',
+    result:
+      "The suspension was lifted on review, and the store's products were approved to show on Google again.",
+    category: 'Case Notes',
+    focusKeyword: 'google merchant center',
+    relatedKeyphrases: 'misrepresentation, suspension, product data',
+    seoTitle: 'Google Merchant Center Suspended for Misrepresentation?',
+    metaDescription:
+      'A Google Merchant Center suspension for misrepresentation is usually a checklist, not a verdict. What Google checks, what we fixed, and how the review passed.',
+    body: `This recovery is shared with the client's details removed. An e-commerce store woke to a suspended Google Merchant Center account: products disapproved, free listings gone, Shopping ads dead. The stated reason — misrepresentation — names a policy area, not a cause, and Google does not tell you which trust check you failed.
+
+READ THE ACCOUNT THE WAY THE REVIEWER DOES
+A misrepresentation review is a verification exercise. The reviewer compares three stories — what the website says, what the feed says, and what Google's own data says — and suspends when they do not agree. We audited all three: whether the business identity and contact details are visible and consistent, whether shipping, returns and payment policies are published and match reality, and whether product data (titles, prices, availability, identifiers) agrees with the landing pages it sends shoppers to.
+
+FIX FIRST, THEN APPEAL
+Every mismatch found was corrected before the review was requested, so the reviewer met a store whose paperwork already answered their questions. The suspension was lifted on review and the products were approved to show on Google again.
+
+It is the same documentation-first shape as our [Microsoft Ads reinstatement](/notes/microsoft-ads-account-reinstated). Fix what the reviewer checks, prove it, then ask. The full record sits with our other [case studies](/case-studies). Check what your own site exposes with the [Tracking Checker](/tools/tracking-checker). When the store's measurement needs the same treatment, that is [Analytics & Pixel Setup](/services/analytics) work. A Merchant Center suspension is a checklist before it is a verdict: work the checklist first.
+
+[cta: analytics]`,
+  },
+  {
+    id: 'x-twitter-pixel-capi-integration',
+    title: 'X ads with a server-side memory: pixel + Conversions API, deduplicated',
+    excerpt:
+      "From our 2022 practice, before CAPI was fashionable: an X advertiser's browser pixel was the only signal the campaigns had. We added the server-side half — and made sure the two halves never double-counted.",
+    tags: ['x ads', 'case study', 'conversions api'],
+    published: true,
+    publishedAt: '2022-12-01',
+    order: 9,
+    client: 'An advertiser running paid campaigns on X (then Twitter)',
+    problem:
+      'Conversions were tracked by the browser pixel alone, so every blocked or dropped tag was a sale X never learned about — and the campaigns optimised on partial data.',
+    fix: 'Installed and verified the X pixel across the funnel and added server-side Conversions API events sharing the same event identifiers as the browser events, so X receives each conversion once, from whichever path survives.',
+    result:
+      'The setup was delivered and verified, and the client rated the work 5.0 out of 5.',
+    category: 'Case Notes',
+    focusKeyword: 'conversions api',
+    relatedKeyphrases: 'browser pixel, event identifiers, server-side',
+    seoTitle: 'Conversions API for X Ads: Pixel + Server, Counted Once',
+    metaDescription:
+      "From 2022 practice: an X advertiser's pixel was the only signal. How we added server-side Conversions API events on shared IDs, each conversion counted once.",
+    body: `This engagement dates from 2022 and is shared with the client's details removed. An advertiser running paid campaigns on X (then Twitter) tracked conversions with the browser pixel alone. Every blocked script and dropped tag was a conversion the platform never learned about, and the campaigns optimised on whatever partial data survived.
+
+THE SECOND PATH
+We installed and verified the X pixel across the funnel, then added the server-side half: Conversions API events sent from the server for the same conversions, sharing the same event identifiers as the browser events. That shared identifier is what lets the platform merge the two paths into one conversion instead of counting it twice.
+
+WHAT IT BOUGHT
+Each conversion now reaches X by whichever path survives — browser or server — and is counted once. The setup was delivered and verified, and the client rated the work 5.0 out of 5.
+
+The merge discipline is the same on every platform. Our [deduplication field note](/notes/deduplication-explained) walks through how one shared ID keeps a pair of events counting once. The full record sits with our other [case studies](/case-studies). The pattern has only spread since 2022. It is the shape behind our [CAPI Infrastructure](/services/capi) work today. Check what your own site exposes with the [Tracking Checker](/tools/tracking-checker).
+
+[cta: capi]`,
+  },
+  {
     id: 'meta-capi-events-not-showing',
     title:
       'Meta CAPI Events Not Showing in Events Manager? Check the Token, Dataset and Test Code First',
@@ -363,7 +495,7 @@ Two free tools support the setup. The [UTM Builder](/tools/utm-builder) keeps ca
     tags: ['meta capi', 'troubleshooting', 'events manager'],
     published: true,
     publishedAt: '2026-12-02',
-    order: 8,
+    order: 10,
     category: 'Tracking & CAPI',
     focusKeyword: 'meta capi events not showing',
     relatedKeyphrases: 'test events, dataset, deduplication',
@@ -410,7 +542,7 @@ The same screen answers the quality question. Open the merged event and read its
 
 Finally, prove the repair the way we prove every setup. Place one real order. Watch it in Test Events as it arrives. Confirm three things: it lands once, deduplicated; the value matches the order; and the test configuration comes off afterwards. Then watch a second real event flow into the live data. Only then is the fault closed. This is the studio's standing rule, and it is written into our Verification Guarantee: every setup is verified in the platform's own test log before we call it done. If your events don't verify, we keep working at no charge until they do.
 
-You can run a first pass yourself. Our [Tracking Checker](/tools/tracking-checker) reads your site's publicly visible tracking and shows the evidence it finds. When the fault sits deeper — in tokens, datasets or server payloads — that is the work of [CAPI Infrastructure](/services/capi), our server-side service line. Meta CAPI events not showing is rarely a mystery. It is a short list of causes, checked in the right order.
+You can run a first pass yourself. Our [Tracking Checker](/tools/tracking-checker) reads your site's publicly visible tracking and shows the evidence it finds. When the fault sits deeper — in tokens, datasets or server payloads — that is the work of [CAPI Infrastructure](/services/capi), our server-side service line. Meta CAPI events not showing is rarely a mystery. It is a short list of causes, checked in the right order. It is the same short list we worked through in [a furniture retailer's CAPI repair](/notes/meta-capi-events-manager-proof), where the server tag sat on the wrong trigger and the events never left at all.
 
 [cta: capi]
 
@@ -425,7 +557,7 @@ You can run a first pass yourself. Our [Tracking Checker](/tools/tracking-checke
     tags: ['ga4', 'google ads', 'attribution'],
     published: true,
     publishedAt: '2026-12-02',
-    order: 9,
+    order: 11,
     category: 'Analytics & Pixels',
     focusKeyword: 'ga4 and google ads conversions',
     relatedKeyphrases: 'attribution window, consent mode, enhanced conversions',

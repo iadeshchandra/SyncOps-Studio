@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import Header from '../../components/Header';
 import Footer from '../../components/Footer';
 import ToolCta from '../../components/ToolCta';
+import RelatedNotes from '../../components/RelatedNotes';
 import { useConfigPageMeta } from '../../lib/meta';
 import { trackEvent } from '../../lib/measurement';
 import { PLATFORM_PRESETS } from '../../data/tools';
@@ -254,6 +255,12 @@ export default function LostConversionsCalculator() {
             </div>
           </div>
         </div>
+
+        <RelatedNotes
+          links={[
+            { slug: 'why-your-roas-fell', anchor: 'Why the loss shows up as falling ROAS' },
+          ]}
+        />
 
         <ToolCta servicePath="/services/capi" serviceLabel="See CAPI Infrastructure" />
       </main>

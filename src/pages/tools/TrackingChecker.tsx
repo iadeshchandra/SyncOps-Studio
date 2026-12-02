@@ -4,6 +4,7 @@ import { AlertTriangle, CheckCircle2, HelpCircle, Loader2, Mail, Search, XCircle
 import Header from '../../components/Header';
 import Footer from '../../components/Footer';
 import ToolCta from '../../components/ToolCta';
+import RelatedNotes from '../../components/RelatedNotes';
 import ExportButtons from '../../components/ExportButtons';
 import { useConfigPageMeta } from '../../lib/meta';
 import { trackEvent } from '../../lib/measurement';
@@ -546,6 +547,14 @@ export default function TrackingChecker() {
             />
           </div>
         )}
+
+        <RelatedNotes
+          links={[
+            { slug: 'emq-explained', anchor: 'If your check raises questions, start with match quality' },
+            { slug: 'deduplication-explained', anchor: 'The discipline behind clean counts' },
+            { slug: 'meta-capi-events-not-showing', anchor: 'When the events are not arriving at all' },
+          ]}
+        />
 
         <ToolCta servicePath="/services/capi" serviceLabel="See CAPI Infrastructure" />
       </main>
