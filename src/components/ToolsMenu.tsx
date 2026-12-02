@@ -5,6 +5,7 @@ import {
   Braces,
   ChevronDown,
   Coins,
+  Droplets,
   Link2,
   Radar,
   ShieldCheck,
@@ -29,6 +30,7 @@ const ICONS: Record<string, LucideIcon> = {
   'tracking-checker': Radar,
   'consent-mode-checker': ShieldCheck,
   'sgtm-cost-estimator': Coins,
+  'signal-leakage-estimator': Droplets,
 };
 
 function iconFor(tool: ToolMeta): LucideIcon {

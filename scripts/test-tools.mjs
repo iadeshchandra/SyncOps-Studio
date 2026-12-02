@@ -2,7 +2,8 @@
 /**
  * Golden battery for the Studio Tools engines.
  *
- * Compiles the three pure engines (lostConversions, utm, datalayerValidator)
+ * Compiles the pure engines (lostConversions, utm, datalayerValidator,
+ * trackingChecker, consentMode, sgtmCost, signalLeakage)
  * with the project's own TypeScript, then asserts hand-computed expected
  * values — including Google's documented GA4 examples and the edge cases
  * where free tools usually lie (duplicate UTM params, legal item-less
@@ -33,6 +34,7 @@ execFileSync(
     'src/lib/trackingChecker.ts',
     'src/lib/consentMode.ts',
     'src/lib/sgtmCost.ts',
+    'src/lib/signalLeakage.ts',
     'src/data/tools.ts',
     '--outDir', out,
     '--module', 'commonjs',
@@ -48,6 +50,7 @@ const { validateDataLayer } = require(join(out, 'lib/datalayerValidator.js'));
 const { scanTracking, normaliseSiteUrl, extractGtmIds } = require(join(out, 'lib/trackingChecker.js'));
 const { analyseConsent, generateConsentSnippets } = require(join(out, 'lib/consentMode.js'));
 const { estimateSgtm, requestsFromSessions } = require(join(out, 'lib/sgtmCost.js'));
+const { computeSignalLeakage } = require(join(out, 'lib/signalLeakage.js'));
 
 let passed = 0;
 let failed = 0;
@@ -219,6 +222,37 @@ console.log('Lite tracking checker');
   check('sgtm: Cloud Run production is a flat $135', estimateSgtm(160000).cloudRun.productionUsd === 135);
   check('sgtm: at 1.6M Stape is cheaper', estimateSgtm(1600000).cheaper === 'stape');
   check('sgtm: at 10M Cloud Run is cheaper', estimateSgtm(10000000).cheaper === 'cloud-run');
+}
+
+console.log('Signal leakage estimator');
+{
+  // The worked example, hand-computed: spend $50,000 × ROAS 2.4 = $120,000
+  // reported. At 30% loss the reported figure is 70% of reality:
+  // true = 120000 / 0.70 = 171,428.57…, leakage = 51,428.57…/mo.
+  const w = computeSignalLeakage({ monthlySpend: 50000, roas: 2.4, lossRate: 0.3 });
+  check('leakage: worked example is valid', w.valid === true);
+  check('leakage: reported = spend × ROAS = $120,000', near(w.reportedRevenue, 120000));
+  check('leakage: true revenue ≈ $171,428.57', near(w.trueRevenue, 120000 / 0.7), `got ${w.trueRevenue}`);
+  check('leakage: monthly leakage ≈ $51,428.57', near(w.leakage, 120000 / 0.7 - 120000), `got ${w.leakage}`);
+  check('leakage: displays as $51,429/mo', Math.round(w.leakage) === 51429);
+  check('leakage: displays as $171,429 true', Math.round(w.trueRevenue) === 171429);
+  // Annualised from the UNROUNDED monthly figure: 51,428.57… × 12 =
+  // 617,142.86 → $617,143 (not $51,429 × 12 = $617,148).
+  check('leakage: annual ≈ $617,142.86 → $617,143', near(w.leakageYear, (120000 / 0.7 - 120000) * 12) && Math.round(w.leakageYear) === 617143, `got ${w.leakageYear}`);
+  // Band edges on the same inputs: 25% → exactly $40,000; 35% → $64,615.38…
+  check('leakage: band low (25%) = $40,000 exactly', near(w.bandLow, 40000), `got ${w.bandLow}`);
+  check('leakage: band high (35%) ≈ $64,615.38 → $64,615', near(w.bandHigh, 120000 / 0.65 - 120000) && Math.round(w.bandHigh) === 64615, `got ${w.bandHigh}`);
+  check('leakage: captured share at 30% loss = 0.7', near(w.capturedShare, 0.7));
+  // Selecting the gentle rate makes the headline equal the band's low edge.
+  const g = computeSignalLeakage({ monthlySpend: 50000, roas: 2.4, lossRate: 0.25 });
+  check('leakage: at 25% the headline is the band low', near(g.leakage, g.bandLow) && near(g.leakage, 40000));
+  // Edges where free tools usually lie: zero/negative inputs, absurd loss.
+  const z = computeSignalLeakage({ monthlySpend: 0, roas: 2.4, lossRate: 0.3 });
+  check('leakage: zero spend is invalid and leaks $0', z.valid === false && near(z.leakage, 0));
+  const neg = computeSignalLeakage({ monthlySpend: -5000, roas: -1, lossRate: 0.3 });
+  check('leakage: negative inputs clamp to zero', neg.valid === false && near(neg.reportedRevenue, 0));
+  const cap = computeSignalLeakage({ monthlySpend: 1000, roas: 1, lossRate: 1 });
+  check('leakage: a 100% loss rate clamps instead of dividing by zero', Number.isFinite(cap.leakage) && cap.capturedShare >= 0.05 - 1e-9);
 }
 
 rmSync(out, { recursive: true, force: true });

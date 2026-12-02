@@ -7,8 +7,8 @@
  * studio — can see how fresh the assumptions are.
  */
 
-export const TOOLS_UPDATED = '2026-11-29';
-export const TOOLS_UPDATED_LABEL = 'November 2026';
+export const TOOLS_UPDATED = '2026-12-02';
+export const TOOLS_UPDATED_LABEL = 'December 2026';
 
 export interface ToolMeta {
   slug: string;
@@ -69,6 +69,15 @@ export const TOOLS: ToolMeta[] = [
     name: 'Server-Side GTM Cost Estimator',
     blurb: 'Sessions and events in, an honest monthly hosting-cost range out — before anyone sells you a server.',
     benefit: 'Know what server-side GTM would really cost you each month.',
+    status: 'live',
+    phase: 'Free · no sign-up',
+  },
+  {
+    slug: 'signal-leakage-estimator',
+    name: 'Signal Leakage Estimator',
+    blurb:
+      'Ad spend and reported ROAS in — an estimate of the revenue your platforms never report because browser pixels missed the conversions, with the model printed.',
+    benefit: 'What is signal loss costing you each month? Two numbers, one honest estimate.',
     status: 'live',
     phase: 'Free · no sign-up',
   },
@@ -409,3 +418,58 @@ export const DEFAULT_REQUESTS_PER_SESSION = 8;
 
 export const SGTM_PRICING_SOURCE =
   'Stape plan prices from Stape\'s own pricing page; Cloud Run figures from Google\'s server-side tagging cost guidance. Checked November 2026 — hosting prices change, so treat these as planning figures, not quotes.';
+
+/* ------------------------------------------------------------------ */
+/* Signal leakage estimator                                            */
+/* ------------------------------------------------------------------ */
+
+/**
+ * The model, printed on the page and deliberately simple:
+ *
+ *   reported revenue  = monthly ad spend × reported ROAS
+ *   true revenue      = reported revenue ÷ (1 − loss rate)
+ *   leakage           = true revenue − reported revenue
+ *
+ * The reported figure is treated as the CAPTURED share of reality: if a
+ * platform reports 70% of the conversions that happened, reality is the
+ * reported number divided by 0.70. The loss rate is the share of
+ * conversions browser pixels typically miss to Safari/Firefox tracking
+ * prevention (ITP/ETP), iOS privacy rules and ad blockers. The 25–35%
+ * band below is an industry estimate range — the model's own declared
+ * assumption, shown on the page — NOT a measurement of any visitor's
+ * store. The visitor picks where in the band their audience likely sits;
+ * the band edges (25% / 35%) frame every result. An audit measures the
+ * real number; this tool models it.
+ */
+export const LEAKAGE_BAND = { low: 0.25, high: 0.35 } as const;
+
+export interface LeakageRatePreset {
+  id: string;
+  label: string;
+  rate: number; // 0–1
+  note: string;
+}
+
+export const LEAKAGE_RATE_PRESETS: LeakageRatePreset[] = [
+  {
+    id: 'conservative',
+    label: 'Conservative — 25%',
+    rate: 0.25,
+    note: 'The gentle end of the range: a desktop- and Android-heavy audience, where browser pixels survive best.',
+  },
+  {
+    id: 'typical',
+    label: 'Typical — 30%',
+    rate: 0.3,
+    note: 'The middle of the range most mixed ecommerce traffic lands in — a blend of Safari, iOS and blocked sessions.',
+  },
+  {
+    id: 'heavy-ios',
+    label: 'Heavy iOS audience — 35%',
+    rate: 0.35,
+    note: 'The heavy end: an iPhone-first audience on Safari and in-app browsers, where pixel loss runs highest.',
+  },
+];
+
+export const LEAKAGE_HONEST_COPY =
+  'This estimator models signal loss with one declared assumption: browser pixels typically miss 25–35% of conversions to ITP, iOS privacy rules and ad blockers — an industry estimate range, not a measurement of your store. The maths treats your reported revenue as the captured share of reality (at a 30% loss, reported ÷ 0.70 = reality). Your real loss depends on your audience’s browsers, devices and consent rates; an audit measures it on your own accounts instead of modelling it.';

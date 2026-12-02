@@ -38,7 +38,10 @@ export interface Lead {
   /** Owner-set lifecycle stage; absent = 'new'. See LeadStage. */
   stage?: LeadStage;
   /** Which magnet captured this lead: 'auditor' | 'tracking-checker' |
-   *  'quote'. Absent on leads captured before source tracking (2026-11-30). */
+   *  'signal-leakage-estimator' | 'quote'. Absent on leads captured
+   *  before source tracking (2026-11-30). Estimator leads follow the
+   *  quote precedent: score 0 / grade '—' (a model is not an
+   *  assessment), with `domain` carrying the inputs label. */
   source?: string;
   /** First path the visitor's browser session landed on (e.g.
    *  '/notes/deduplication-explained') — the entry-page attribution

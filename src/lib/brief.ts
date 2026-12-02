@@ -508,7 +508,9 @@ export async function computeBrief(lines: ServiceLine[]): Promise<BriefResult> {
           ? `${lead.email} ran the homepage tracking auditor on ${leadDate} and scored ${lead.score} (grade ${lead.grade}) — and asked for the full report by email. Nobody has followed up yet.`
           : lead.source === 'tracking-checker'
             ? `${lead.email} ran the free tracking checker on ${leadDate} and scored ${lead.score} (grade ${lead.grade}). Nobody has followed up yet.`
-            : `${lead.email} ran a free tracking check on ${leadDate} and scored ${lead.score} (grade ${lead.grade}). Nobody has followed up yet.`;
+            : lead.source === 'signal-leakage-estimator'
+              ? `${lead.email} ran the signal leakage estimator on ${leadDate} — ${lead.domain} — and asked for the estimate by email. It is a model, not a measurement; nobody has followed up yet.`
+              : `${lead.email} ran a free tracking check on ${leadDate} and scored ${lead.score} (grade ${lead.grade}). Nobody has followed up yet.`;
 
       // Quote requests (Get a Quote): the visitor explicitly asked for
       // a reply, so the brief's first-touch wait does NOT apply —

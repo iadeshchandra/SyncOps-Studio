@@ -130,7 +130,7 @@ Server-side tracking is not a loophole around consent, and it doesn't resurrect 
 
 If your ROAS slid while your product, pricing and creative stayed roughly constant, the honest first step is not a new campaign structure. It's an audit of how many of your conversions your ad platforms actually receive, and how good the data attached to them is. That's a knowable number, and it's where we start every engagement.
 
-If your ROAS fell while your product, pricing and creative held steady, treat it as a measurement problem until proven otherwise. Two free checks give you a first read on your own stack. The [Lost-Conversions Calculator](/tools/lost-conversions-calculator) estimates the revenue your platforms never see. The [Tracking Checker](/tools/tracking-checker) shows what your site exposes today. And when the repair is a rebuild, that is the work of [CAPI Infrastructure, done for you](/services/capi). ROAS fell for a reason — in most stacks we audit, the reason is findable in an afternoon.
+If your ROAS fell while your product, pricing and creative held steady, treat it as a measurement problem until proven otherwise. Two free checks give you a first read on your own stack. The [Lost-Conversions Calculator](/tools/lost-conversions-calculator) estimates the revenue your platforms never see. The [Signal Leakage Estimator](/tools/signal-leakage-estimator) runs the same loss from the revenue side — spend and reported ROAS in, the unreported share out. The [Tracking Checker](/tools/tracking-checker) shows what your site exposes today. And when the repair is a rebuild, that is the work of [CAPI Infrastructure, done for you](/services/capi). ROAS fell for a reason — in most stacks we audit, the reason is findable in an afternoon.
 
 [cta: capi]`,
   },
