@@ -600,8 +600,95 @@ A healthy account still shows a gap. It is explainable line by line: this much i
 
 That steadiness is what our [Analytics & Pixel Setup](/services/analytics) work is built to produce: every platform measured once, correctly, with the reconciliation to prove it. You can start with the free pass — the [Tracking Checker](/tools/tracking-checker) reads your site's publicly visible tracking and shows its evidence. When the leak sits in the import, the consent wiring or the dataLayer, the fix is a setup job, not a debate about dashboards.
 
+One suspect runs through several of these leaks: consent. When defaults fire late, or the wrong mode is live, both platforms count from a partial picture. Our [GA4 consent mode guide](/notes/ga4-consent-mode-explained) covers both setups and what a denied visit still sends. It ends with the checks that prove the wiring.
+
 [cta: analytics]
 
 [tool: tracking-checker]`,
+  },
+  {
+    id: 'ga4-consent-mode-explained',
+    title:
+      'GA4 Consent Mode Explained: Basic vs Advanced, Denied Pings and Modelling',
+    excerpt:
+      'Consent mode decides what GA4 and Google Ads may measure once a visitor answers the banner. Set it up late, or in the wrong flavour, and the conversions move.',
+    tags: ['ga4', 'consent mode', 'google ads'],
+    published: true,
+    publishedAt: '2026-12-02',
+    order: 12,
+    category: 'Analytics & Pixels',
+    focusKeyword: 'ga4 consent mode',
+    relatedKeyphrases:
+      'consent mode v2, behavioural modelling, consent defaults, enhanced conversions, ad_user_data',
+    seoTitle: 'GA4 Consent Mode Explained: Basic vs Advanced Setup',
+    metaDescription:
+      'GA4 consent mode decides what Google can measure after a visitor answers the banner. Basic vs advanced, denied pings, modelling, and the checks that prove it.',
+    body: `GA4 consent mode is the signal set that tells Google what it may measure after a visitor answers the banner. Set it up well, and GA4 and Google Ads keep an honest, modelled picture of your conversions. Set it up late, or in the wrong flavour, and the same traffic quietly turns into missing conversions. This note explains how consent mode works, what a denied visit still sends, and the checks we run.
+
+## What GA4 consent mode actually switches
+
+Consent mode is not the banner itself. The banner asks the question first and stores the answer. Consent mode is the language your tags use to hear that answer, in four signals.
+
+analytics_storage covers GA4's measurement cookies; ad_storage covers advertising cookies. Consent Mode v2 then added two more. ad_user_data governs sending user data to Google for advertising. ad_personalization governs personalised ads and remarketing.
+
+Your tags read those signals on every page. When a signal reads granted, the tag then works as normal. When it reads denied, the tag changes its behaviour instead of going silent. That design is the whole point of GA4 consent mode, and it is why the details matter.
+
+## Basic vs advanced: two different machines
+
+Google offers two ways to run consent mode, not two sizes of one thing. In a basic implementation, the Google tags stay blocked until the visitor interacts with the banner. Nothing loads, and nothing measures early. If the visitor accepts, the tags then load and measure as normal.
+
+If the visitor declines, the tags never load at all. No pings leave the browser. No consent state reaches Google, not even the fact of the choice. GA4 keeps a hole where that session should be. Google Ads, in turn, falls back to a general model.
+
+An advanced implementation works the other way round. The tags load as the page opens, with consent defaults set to denied. They then behave under the denied rules until an update arrives. When the visitor accepts, the update flips the signals to granted and full measurement begins. When the visitor declines, the tags stay in denied behaviour. But they were present, and that presence feeds the modelling.
+
+The difference, however, sounds like plumbing. In practice, it decides whether Google can build a model of your missing conversions at all. That is why we treat a basic setup on an ad-driven site as a measurement fault, not a preference.
+
+## Denied consent: pings, not silence
+
+In the denied state, GA4 consent mode changes what the tags send. Instead of full hits with cookies attached, the tags send cookieless pings. A ping is a small, stripped signal. It carries the consent state, the event, a timestamp and basic browser context. It also notes, in aggregate, whether the journey began with an ad click.
+
+What a ping never carries matters just as much. It sets no cookies and reads none. It carries no user data for advertising: ad_user_data reads denied. And it holds no identifiers your team can match against later. The data stays aggregate and anonymous by design.
+
+Those pings look useless in a report, because no neat row shows them. Their real job happens elsewhere. They are the raw material behavioural modelling trains on. A basic setup throws that material away before it exists.
+
+## Behavioural modelling: earned, not automatic
+
+Behavioural modelling is Google's way of estimating the journeys it could not observe. It learns from visitors who granted consent: their paths, timing and conversion patterns. Then it uses those patterns to estimate what the denied group most likely did. The estimates then blend into GA4 and Google Ads reporting beside the observed numbers.
+
+Google publishes the entry bar, and it is high. A property must collect at least 1,000 events a day with analytics_storage denied, for at least 7 days. It must also show 1,000 daily users with analytics_storage granted, on 7 of the previous 28 days. Meeting both bars still does not guarantee the model trains.
+
+Two honest limits follow. First, smaller sites may never clear that bar, so their denied traffic stays invisible rather than estimated. Second, a modelled conversion is an estimate, not a recount. It serves bidding and budgeting well, for instance. It never replaces your order book, which stays the ground truth when [GA4 and Google Ads conversions refuse to match](/notes/ga4-google-ads-conversions-dont-match).
+
+## Why consent faults move the numbers
+
+Most consent faults are quiet ones; timing, for example, is the most common. Consent defaults that fire after the Google tag leave it guessing at the rules. Defaults that never fire at all do the same. Its first calls are the valuable ones: the page view, the session start. Made under the wrong state, they poison the data from the first second of the visit.
+
+The second fault is a missing update. The banner records the choice, but no consent update ever reaches the tags. Every visit then runs on the default state forever — often denied. Full measurement never switches on, even for visitors who accepted everything.
+
+The third fault is specific to Europe, and it splits the products apart. Since March 2024, Google has required Consent Mode v2 signals before ad personalisation features work in the EEA. Without ad_user_data and ad_personalization wired properly, GA4 can keep measuring while audiences and personalised ads quietly stop. Google Ads names the fault in its own diagnostics: a 'signal missing' warning means those v2 signals never arrived. Enhanced conversions feel the same break, because they match on ad_user_data that consent never released.
+
+## Check your own setup in Google's own tools
+
+Three checks in Google's own tools show you the truth. First, open Tag Assistant and connect it to your site. Its Consent tab lists every consent call in order, with each signal's state as every tag fired. You want one sequence above all: defaults first, denied, before the GA4 tag fires. Then an update should land the moment the banner gets its answer.
+
+Our free [Consent Mode Checker](/tools/consent-mode-checker) reads your consent snippet for the same four signals. Second, use GA4 DebugView and answer the banner both ways. Accept, and events should arrive with full parameters. Decline, and the visible stream should then go quiet while the pings continue underneath. DebugView does not list the pings themselves. That gap is normal, not a second fault.
+
+Third, read the tag sequence itself. In Google Tag Manager, consent initialisation triggers let the defaults fire before everything else. If your GA4 tag can fire before the consent default, the order is wrong, whatever the preview claims. Google's own [Consent Mode documentation](https://developers.google.com/tag-platform/security/concepts/consent-mode) sets the required order out in plain terms.
+
+## Mistakes that make it worse
+
+- Loading the banner after the tags, so the first view runs with no consent state.
+- Setting defaults to granted to keep the numbers up: measurement without consent breaks the rules, and platforms increasingly detect it.
+- Blocking the tags outright on decline and calling it consent mode, which throws away the pings that modelling needs.
+- Wiring the banner to GA4 but forgetting Google Ads, so the v2 advertising signals never update.
+- Testing only the accept click, never the declined path, which is the path nobody checked.
+
+## The short version
+
+In short, consent mode is not a legal checkbox bolted onto your analytics. It is the mechanism that decides what GA4 consent mode can still see after a visitor says no. Wired the advanced way, a denied visit still teaches Google something; wired badly, it teaches nothing. The advanced setup costs no more than the basic one — it simply needs wiring in the right order.
+
+That wiring is part of our [Analytics & Pixel Setup](/services/analytics) work: defaults, updates, tag order and proof. If your conversions moved the week your banner shipped, consent is the first place we would look. The checks above are the exact ones we would run first.
+
+[cta: analytics]`,
   },
 ];
