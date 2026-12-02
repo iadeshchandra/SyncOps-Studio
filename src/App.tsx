@@ -50,6 +50,7 @@ const About = lazy(() => import('./pages/About'));
 const Contact = lazy(() => import('./pages/Contact'));
 const CaseStudiesPage = lazy(() => import('./pages/CaseStudiesPage'));
 const ServiceDetail = lazy(() => import('./pages/ServiceDetail'));
+const PinterestTracking = lazy(() => import('./pages/PinterestTracking'));
 const FaqPage = lazy(() => import('./pages/FaqPage'));
 const Process = lazy(() => import('./pages/Process'));
 const ForAgencies = lazy(() => import('./pages/ForAgencies'));
@@ -138,6 +139,7 @@ export default function App() {
               <Route path="/about" element={<About />} />
               <Route path="/contact" element={<Contact />} />
               <Route path="/case-studies" element={<CaseStudiesPage />} />
+              <Route path="/services/pinterest-tracking" element={<PinterestTracking />} />
               <Route path="/services/:lineId" element={<ServiceDetail />} />
               <Route path="/faq" element={<FaqPage />} />
               <Route path="/process" element={<Process />} />

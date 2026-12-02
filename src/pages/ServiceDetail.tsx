@@ -3,9 +3,9 @@ import { ArrowRight, ArrowUpRight, Satellite, Radar, AppWindow, Bot, ScanSearch,
 import type { LucideIcon } from 'lucide-react';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
-import { usePageMeta } from '../lib/meta';
+import { useJsonLd, usePageMeta } from '../lib/meta';
 import { usePublicServiceLines } from '../lib/siteConfig';
-import { displayPrice, SERVICE_LINES } from '../data/services';
+import { displayPrice, packagePriceUsd, SERVICE_LINES } from '../data/services';
 import { useHireModal } from '../components/HireModal';
 import PackageCard from '../components/PackageCard';
 import RelatedNotes, { type RelatedNoteLink } from '../components/RelatedNotes';
@@ -78,6 +78,23 @@ const SERVICE_CHANNELS: Record<string, boolean> = {
   'deep-test': true,
 };
 
+/** Dedicated platform setup pages delivered under a line (AI
+ * Recommendation System, 2026-12-03): a platform page is not a new
+ * service line — it is this line's work for one platform, with its own
+ * page so buyers (and AI assistants) can find and cite it. */
+const SERVICE_PLATFORM_PAGES: Record<string, { heading: string; links: { to: string; label: string; note: string }[] }> = {
+  analytics: {
+    heading: 'Platform setup pages',
+    links: [
+      {
+        to: '/services/pinterest-tracking',
+        label: 'Pinterest Tag & Conversions API Setup',
+        note: 'Pinterest tag + server-side CAPI, deduplicated and verified — delivered under these packages.',
+      },
+    ],
+  },
+};
+
 export default function ServiceDetail() {
   const { lineId } = useParams();
   const lines = usePublicServiceLines();
@@ -87,6 +104,40 @@ export default function ServiceDetail() {
   usePageMeta(
     line ? `${line.name} — SyncOps Studio` : 'Services — SyncOps Studio',
     line?.description ?? 'Fixed-scope, fixed-price service packages from SyncOps Studio.',
+  );
+
+  // Service + Offer structured data, built from the line's real book
+  // data (AI Recommendation System, 2026-12-03): so search engines and
+  // AI assistants can read what this line is and what its packages cost
+  // without running the app. Only priced packages become Offers — a
+  // "Custom" package has no price to state, and none is invented.
+  useJsonLd(
+    'service-schema',
+    line
+      ? {
+          '@context': 'https://schema.org',
+          '@type': 'Service',
+          name: line.name,
+          description: line.description,
+          url: `https://syncopsstudio.web.app/services/${line.id}`,
+          provider: {
+            '@type': 'ProfessionalService',
+            name: 'SyncOps Studio',
+            url: 'https://syncopsstudio.web.app/',
+            email: 'iadeshchandra@gmail.com',
+            sameAs: ['https://www.fiverr.com/adesh_chandra'],
+          },
+          offers: line.packages
+            .filter((pkg) => packagePriceUsd(pkg) > 0)
+            .map((pkg) => ({
+              '@type': 'Offer',
+              name: pkg.name,
+              description: pkg.blurb,
+              price: packagePriceUsd(pkg),
+              priceCurrency: 'USD',
+            })),
+        }
+      : { '@context': 'https://schema.org', '@type': 'Service' },
   );
 
   if (!line) return <Navigate to="/" replace />;
@@ -173,6 +224,28 @@ export default function ServiceDetail() {
           <div className="mt-12">
             <ChannelCoverage />
           </div>
+        )}
+
+        {SERVICE_PLATFORM_PAGES[line.id] && (
+          <section aria-label="Platform setup pages" className="mt-12">
+            <p className="telemetry text-emerald-400">ONE PLATFORM, IN DEPTH</p>
+            <h2 className="h-display mt-2 text-2xl">{SERVICE_PLATFORM_PAGES[line.id].heading}</h2>
+            <div className="mt-6 grid gap-4 sm:grid-cols-2">
+              {SERVICE_PLATFORM_PAGES[line.id].links.map((l) => (
+                <Link
+                  key={l.to}
+                  to={l.to}
+                  className="glass card-hover group rounded-lg p-5"
+                >
+                  <span className="flex items-center justify-between gap-3 text-sm font-bold text-slate-50">
+                    {l.label}
+                    <ArrowUpRight className="h-4 w-4 shrink-0 text-cyan-300 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  </span>
+                  <span className="mt-2 block text-sm leading-relaxed text-slate-400">{l.note}</span>
+                </Link>
+              ))}
+            </div>
+          </section>
         )}
 
         <div className="glass mt-12 flex flex-col gap-3 rounded-lg p-6 sm:flex-row sm:items-center sm:justify-between">

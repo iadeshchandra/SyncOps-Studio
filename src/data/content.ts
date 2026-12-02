@@ -115,7 +115,7 @@ export type SeoKey =
   | 'home' | 'about' | 'process' | 'agencies' | 'contact' | 'faq' | 'pricing' | 'quote'
   | 'reviews' | 'case-studies' | 'notes' | 'work' | 'compare' | 'labs'
   | 'status' | 'terms' | 'privacy'
-  | 'tools' | 'toolLostConversions' | 'toolUtmBuilder' | 'toolDatalayerValidator' | 'toolTrackingChecker' | 'toolConsentChecker' | 'toolSgtmEstimator' | 'toolSignalLeakage' | 'toolPixelAuditor' | 'pixelAuditorPrivacy';
+  | 'tools' | 'toolLostConversions' | 'toolUtmBuilder' | 'toolDatalayerValidator' | 'toolTrackingChecker' | 'toolConsentChecker' | 'toolSgtmEstimator' | 'toolSignalLeakage' | 'toolPixelAuditor' | 'pixelAuditorPrivacy' | 'servicePinterest';
 
 /**
  * Each public page's Google title + description — the code defaults the
@@ -230,6 +230,10 @@ export const PAGE_SEO: Record<SeoKey, { title: string; description: string }> = 
   pixelAuditorPrivacy: {
     title: 'Pixel Auditor Privacy Policy — SyncOps Studio',
     description: 'The SyncOps Pixel Auditor Chrome extension collects no data, makes no network calls, and keeps funnel-walk recordings only in your browser’s session storage. Its full privacy policy.',
+  },
+  servicePinterest: {
+    title: 'Pinterest Tag & Conversions API Setup — SyncOps Studio',
+    description: 'Pinterest tag installation plus server-side Conversions API, deduplicated on one shared event_id and verified in Pinterest’s own test tools. Delivered under the published Analytics & Pixel Setup packages, from $590.',
   },
 };
 

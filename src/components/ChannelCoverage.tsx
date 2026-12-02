@@ -10,11 +10,16 @@
  * lives in ServiceDetail, beside SERVICE_PROOF).
  */
 
-const CHANNELS: { name: string; ids: string }[] = [
+import { Link } from 'react-router-dom';
+import { ArrowUpRight } from 'lucide-react';
+
+const CHANNELS: { name: string; ids: string; to?: string }[] = [
   { name: 'Meta', ids: 'fbq · Conversions API' },
   { name: 'Google Ads & GA4', ids: 'gtag · Enhanced Conversions' },
   { name: 'TikTok', ids: 'ttq · Events API' },
-  { name: 'Pinterest', ids: 'pintrk · Conversions API' },
+  // Pinterest has a dedicated setup page (delivered under Analytics &
+  // Pixel Setup) — the card links to it.
+  { name: 'Pinterest', ids: 'pintrk · Conversions API', to: '/services/pinterest-tracking' },
   { name: 'Snapchat', ids: 'snaptr · Conversions API' },
   { name: 'Reddit', ids: 'rdt · Conversions API' },
   { name: 'Microsoft Ads', ids: 'uetq · UET' },
@@ -31,14 +36,31 @@ export default function ChannelCoverage() {
         platform&apos;s own test tools before handover.
       </p>
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {CHANNELS.map((c) => (
-          <div key={c.name} className="glass card-hover rounded-lg p-5">
-            <h3 className="text-sm font-bold text-slate-50">{c.name}</h3>
-            <p className="mt-2 rounded-md border border-slate-800 bg-black/50 px-3 py-2 font-mono text-[11px] text-emerald-300/90">
-              {c.ids}
-            </p>
-          </div>
-        ))}
+        {CHANNELS.map((c) => {
+          const inner = (
+            <>
+              <h3 className="flex items-center justify-between gap-3 text-sm font-bold text-slate-50">
+                {c.name}
+                {c.to && <ArrowUpRight className="h-4 w-4 shrink-0 text-cyan-300" />}
+              </h3>
+              <p className="mt-2 rounded-md border border-slate-800 bg-black/50 px-3 py-2 font-mono text-[11px] text-emerald-300/90">
+                {c.ids}
+              </p>
+              {c.to && (
+                <p className="mt-2 text-xs font-semibold text-cyan-300">See the Pinterest setup page</p>
+              )}
+            </>
+          );
+          return c.to ? (
+            <Link key={c.name} to={c.to} className="glass card-hover block rounded-lg p-5">
+              {inner}
+            </Link>
+          ) : (
+            <div key={c.name} className="glass card-hover rounded-lg p-5">
+              {inner}
+            </div>
+          );
+        })}
         <div className="rounded-lg border border-dashed border-slate-800 px-5 py-5">
           <p className="text-sm leading-relaxed text-slate-400">
             On another network? If it takes a server event, it can be wired the
