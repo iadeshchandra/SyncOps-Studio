@@ -61,12 +61,20 @@ export const EXTRA_FAQS: FaqItem[] = [
     a: `${VERIFICATION_GUARANTEE} That is the Verification Guarantee. It covers every measurement package (CAPI Infrastructure, Analytics & Pixel Setup, ChatGPT Ads Measurement) and Deep Test + Fix & Verify, and every delivery includes a verification pack — the recorded test-log checks — so you can re-check each event in the platform\u2019s own test tools yourself. The guarantee is about our workmanship: whether the events verify. It is never a promise about ad performance or revenue — no honest studio can promise those, and we won\u2019t pretend to.`,
   },
   {
+    q: 'What happens if a pixel or API breaks after launch?',
+    a: `${VERIFICATION_GUARANTEE} That promise is not a slogan: every delivery includes a verification pack — the recorded test-log checks — so each event can be re-checked in the platform\u2019s own test tools, by you, at any time. If the events do not verify, the work is not done, and the guarantee above is what happens next. One boundary, stated plainly: the guarantee covers whether the events verify. It is never a promise about ad results or revenue — no honest studio can promise those, and we won\u2019t pretend to.`,
+  },
+  {
     q: 'Can I order through Fiverr instead?',
     a: 'Yes. The studio is the same practice that has operated on Fiverr since 2019 — if you prefer marketplace escrow and its terms, order there. Portal projects and marketplace orders get the same architect and the same standard.',
   },
   {
     q: 'Where are you based, and who will I talk to?',
     a: 'The studio is based in Bangladesh and works with clients worldwide — the review record spans the US, Europe and beyond. Whoever you talk to, it is the architect who does the work: one person, on the record, in your portal.',
+  },
+  {
+    q: 'Do you offer live discovery calls?',
+    a: 'No — and that is a deliberate part of how the studio works. Scoping, blueprints and reviews are handled asynchronously, in writing, over WhatsApp or email, so every decision, figure and promise stays on the record: a technical paper trail you can re-read and hold us to, instead of a call you have to remember. You are still talking directly to the architect who does the work — the conversation is simply written down.',
   },
 ];
 

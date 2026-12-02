@@ -10,6 +10,7 @@ import { useHireModal } from '../components/HireModal';
 import PackageCard from '../components/PackageCard';
 import RelatedNotes, { type RelatedNoteLink } from '../components/RelatedNotes';
 import ProofStrip from '../components/ProofStrip';
+import ChannelCoverage from '../components/ChannelCoverage';
 
 const ICONS: Record<string, LucideIcon> = { Satellite, Radar, AppWindow, Bot, ScanSearch, ShieldCheck };
 
@@ -64,6 +65,17 @@ const SERVICE_PROOF: Record<string, string[]> = {
   // Deep Test's core activity IS test-log verification; the TikTok
   // note's gallery is literally a Test Events verification session.
   'deep-test': ['tiktok-purchase-that-never-fired'],
+};
+
+/** Service lines whose packages span the full channel set, so the
+ * coverage checklist is an honest description of the work: CAPI builds
+ * wire the channels, and Deep Test verifies measurement wherever it
+ * lives. Other lines (analytics is a subset story told by its own
+ * packages; appdev, chatgpt-ads and assurance are different shapes)
+ * render no checklist rather than borrowing breadth they do not sell. */
+const SERVICE_CHANNELS: Record<string, boolean> = {
+  capi: true,
+  'deep-test': true,
 };
 
 export default function ServiceDetail() {
@@ -154,6 +166,12 @@ export default function ServiceDetail() {
         {SERVICE_PROOF[line.id] && (
           <div className="mt-12">
             <ProofStrip slugs={SERVICE_PROOF[line.id]} max={4} />
+          </div>
+        )}
+
+        {SERVICE_CHANNELS[line.id] && (
+          <div className="mt-12">
+            <ChannelCoverage />
           </div>
         )}
 

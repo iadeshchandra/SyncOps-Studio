@@ -123,6 +123,41 @@ export default function Footer() {
       </div>
 
       <div className="border-t border-slate-800/60">
+        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+          <p className="eyebrow mb-3">Connect with the Architect</p>
+          <p className="max-w-2xl text-sm leading-relaxed text-slate-400">
+            Direct access to the architect who does the work — no account
+            managers, no hand-offs, no ticket queue. Pick the channel you
+            already live in:
+          </p>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <a
+              href="https://www.fiverr.com/adesh_chandra"
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-md border border-slate-800 bg-slate-900/40 px-4 py-2 text-sm font-semibold text-slate-200 transition-colors hover:border-slate-600 hover:text-white"
+            >
+              Fiverr — Level 1 Seller · 4.9★ (323 reviews)
+            </a>
+            <a
+              href="https://wa.me/8801608533529"
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-md border border-slate-800 bg-slate-900/40 px-4 py-2 text-sm font-semibold text-slate-200 transition-colors hover:border-slate-600 hover:text-white"
+            >
+              WhatsApp — +880 1608-533529
+            </a>
+            <a
+              href="mailto:iadeshchandra@gmail.com"
+              className="rounded-md border border-slate-800 bg-slate-900/40 px-4 py-2 text-sm font-semibold text-slate-200 transition-colors hover:border-slate-600 hover:text-white"
+            >
+              Email — iadeshchandra@gmail.com
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div className="border-t border-slate-800/60">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 py-6 sm:flex-row sm:px-6">
           <p className="text-xs text-slate-400">© 2026 SyncOps Studio. All rights reserved.</p>
           <p className="font-mono text-[11px] tracking-[0.18em] text-slate-400">

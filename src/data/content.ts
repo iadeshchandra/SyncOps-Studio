@@ -300,27 +300,51 @@ export interface PipelineStep {
   title: string;
   desc: string;
   mono: string;
+  /** Named deliverables for the stage, rendered as a checklist on the
+   * stage card. Optional: console-saved steps predate the field and
+   * render without a list rather than breaking. */
+  deliverables?: string[];
 }
 
 export const PIPELINE_STEPS: PipelineStep[] = [
   {
-    title: 'First-Party Proxy Edge',
-    desc: 'Every pixel request is cloaked behind your own subdomain, restoring first-party cookie context on Safari, Firefox and iOS.',
-    mono: 'ss.brand.com → edge PoP · 12ms',
+    title: 'Audit',
+    desc: 'Before anything is built, your current tracking is audited: what fires, what is missing, and what is double-counted. The findings are yours either way — if the setup is already healthy, we will say so.',
+    mono: 'findings in writing · yours to keep',
+    deliverables: [
+      'Written audit findings — what fires, what is missing, what double-counts',
+      'A fixed-scope proposal with a named deliverable list',
+      'An honest recommendation — including “none” if no package is needed',
+    ],
   },
   {
-    title: 'Server Container (Cloud Run / Stape)',
-    desc: 'A hardened GTM server container queues, validates and enriches every event — no browser dependency, no ad-blocker kill switch.',
-    mono: 'gtm.server.js · auto-scaled nodes',
+    title: 'Provisioning',
+    desc: 'The server container and first-party routing are provisioned inside your own accounts — your tag manager, your cloud project or Stape account, your subdomain. The studio builds; you own.',
+    mono: 'your accounts · your keys · your subdomain',
+    deliverables: [
+      'GTM server container in your account (Cloud Run or Stape)',
+      'First-party tracking subdomain, routed by CNAME',
+      'Consent Mode v2 wiring (ad_storage / ad_user_data)',
+    ],
   },
   {
-    title: 'Event Deduplication Core',
-    desc: 'Browser and server payloads join on a deterministic event_id. The network receives exactly one event — EMQ 9.0+ guaranteed.',
-    mono: 'dedup_key = sha256(event_id)',
+    title: 'Routing & Deduplication',
+    desc: 'Browser and server events are routed to each platform over one deterministic event_id, so every conversion is received exactly once — with SHA-256 hashed matching parameters for match quality.',
+    mono: 'one event_id · browser + server · counted once',
+    deliverables: [
+      'Deterministic event_id deduplication core',
+      'SHA-256 advanced matching on customer parameters',
+      'Server relays per package — Meta CAPI, TikTok Events API, Pinterest CAPI, GA4, Google Ads Enhanced Conversions',
+    ],
   },
   {
-    title: 'Graph API Dispatch',
-    desc: 'Normalized, hashed, consent-aware payloads dispatch to Meta Graph API v21.0, TikTok Events and Pinterest CAPI in parallel.',
-    mono: 'POST /v21.0/<pixel>/events · 200 OK',
+    title: 'Verification',
+    desc: 'Nothing is called done on our word. Events are proven in each platform\u2019s own test log — test events first, then live traffic — under the Verification Guarantee, and the recorded checks are handed over as your verification pack.',
+    mono: 'verified in the platform\u2019s test log · or we keep working free',
+    deliverables: [
+      'Verification pack — the recorded test-log checks for every event',
+      'Event Match Quality measured on live traffic (9.0+ guaranteed on CAPI work)',
+      'Container exports, documentation and credentials handed over',
+    ],
   },
 ];
