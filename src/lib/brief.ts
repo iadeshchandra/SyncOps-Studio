@@ -510,7 +510,9 @@ export async function computeBrief(lines: ServiceLine[]): Promise<BriefResult> {
             ? `${lead.email} ran the free tracking checker on ${leadDate} and scored ${lead.score} (grade ${lead.grade}). Nobody has followed up yet.`
             : lead.source === 'signal-leakage-estimator'
               ? `${lead.email} ran the signal leakage estimator on ${leadDate} — ${lead.domain} — and asked for the estimate by email. It is a model, not a measurement; nobody has followed up yet.`
-              : `${lead.email} ran a free tracking check on ${leadDate} and scored ${lead.score} (grade ${lead.grade}). Nobody has followed up yet.`;
+              : lead.source === 'pixel-auditor-launch'
+                ? `${lead.email} joined the Pixel Auditor launch list on ${leadDate} (${lead.domain}) and is owed exactly one email: the launch announcement when the extension reaches the Chrome Web Store. Not a report lead — do not send a tracking follow-up.`
+                : `${lead.email} ran a free tracking check on ${leadDate} and scored ${lead.score} (grade ${lead.grade}). Nobody has followed up yet.`;
 
       // Quote requests (Get a Quote): the visitor explicitly asked for
       // a reply, so the brief's first-touch wait does NOT apply —
@@ -552,6 +554,27 @@ export async function computeBrief(lines: ServiceLine[]): Promise<BriefResult> {
           detail: sourceDetail,
           provenance: `Leads · ${lead.email} · ${new Date(lead.createdAt).toLocaleString('en-GB')}`,
           prepared: `Subject: ${parts.subject}\n\n${parts.body}`,
+          approveLabel: 'Mark handled',
+          action: { kind: 'markLeadRead', leadId: lead.id },
+        });
+        continue;
+      }
+
+      // Launch-list leads (Pixel Auditor): the promise is exactly one
+      // announcement email at launch — no report, no follow-up
+      // sequence. The brief raises them once, as a handled note, so
+      // they are visible without ever entering the sendable branch
+      // below (a drip follow-up would break the promise on the page).
+      if (!lead.read && takenAt - lead.createdAt >= timing.firstTouchDays * DAY && lead.source === 'pixel-auditor-launch') {
+        push({
+          id: `lead:${lead.id}`,
+          hash: `${lead.createdAt}`,
+          watcher: 'operations',
+          title: `Launch-list signup waiting — ${lead.domain}`,
+          detail: sourceDetail,
+          provenance: `Leads · ${lead.email} · ${new Date(lead.createdAt).toLocaleString('en-GB')}`,
+          prepared:
+            'Owes: one launch announcement when the Pixel Auditor reaches the Chrome Web Store. No follow-up sequence applies to this lead — the announcement is a launch-day action, sent to the whole list at once.',
           approveLabel: 'Mark handled',
           action: { kind: 'markLeadRead', leadId: lead.id },
         });

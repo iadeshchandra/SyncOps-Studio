@@ -115,7 +115,7 @@ export type SeoKey =
   | 'home' | 'about' | 'process' | 'agencies' | 'contact' | 'faq' | 'pricing' | 'quote'
   | 'reviews' | 'case-studies' | 'notes' | 'work' | 'compare' | 'labs'
   | 'status' | 'terms' | 'privacy'
-  | 'tools' | 'toolLostConversions' | 'toolUtmBuilder' | 'toolDatalayerValidator' | 'toolTrackingChecker' | 'toolConsentChecker' | 'toolSgtmEstimator' | 'toolSignalLeakage';
+  | 'tools' | 'toolLostConversions' | 'toolUtmBuilder' | 'toolDatalayerValidator' | 'toolTrackingChecker' | 'toolConsentChecker' | 'toolSgtmEstimator' | 'toolSignalLeakage' | 'toolPixelAuditor' | 'pixelAuditorPrivacy';
 
 /**
  * Each public page's Google title + description — the code defaults the
@@ -222,6 +222,14 @@ export const PAGE_SEO: Record<SeoKey, { title: string; description: string }> = 
   toolSignalLeakage: {
     title: 'Signal Leakage Estimator — SyncOps Studio',
     description: 'Ad spend and reported ROAS in — an estimate of the revenue your ad platforms never report because browser pixels miss conversions to ITP, iOS privacy and ad blockers. The model is printed on the page. Free, no sign-up.',
+  },
+  toolPixelAuditor: {
+    title: 'Pixel Auditor — SyncOps Studio',
+    description: 'A free Chrome extension that audits every pixel and tag on any page you visit — 33 signatures, fired events, duplicate warnings and a funnel-walk coverage matrix. Plus a quick source scan of your own site, right here.',
+  },
+  pixelAuditorPrivacy: {
+    title: 'Pixel Auditor Privacy Policy — SyncOps Studio',
+    description: 'The SyncOps Pixel Auditor Chrome extension collects no data, makes no network calls, and keeps funnel-walk recordings only in your browser’s session storage. Its full privacy policy.',
   },
 };
 

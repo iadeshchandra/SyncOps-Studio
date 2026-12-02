@@ -8,6 +8,7 @@ import {
   Droplets,
   Link2,
   Radar,
+  ScanSearch,
   ShieldCheck,
   TrendingDown,
   Wrench,
@@ -31,6 +32,7 @@ const ICONS: Record<string, LucideIcon> = {
   'consent-mode-checker': ShieldCheck,
   'sgtm-cost-estimator': Coins,
   'signal-leakage-estimator': Droplets,
+  'pixel-auditor': ScanSearch,
 };
 
 function iconFor(tool: ToolMeta): LucideIcon {

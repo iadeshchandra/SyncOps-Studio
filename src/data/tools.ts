@@ -81,6 +81,15 @@ export const TOOLS: ToolMeta[] = [
     status: 'live',
     phase: 'Free · no sign-up',
   },
+  {
+    slug: 'pixel-auditor',
+    name: 'Pixel Auditor',
+    blurb:
+      'A free Chrome extension that audits the pixels and tags on any site you visit — 33 known signatures, the events they fire, duplicate warnings, and a funnel-walk coverage matrix. Plus a quick source scan, right here.',
+    benefit: 'See every pixel and tag on a page — the real ones, in your own browser.',
+    status: 'live',
+    phase: 'Free · Chrome extension',
+  },
 ];
 
 /* ------------------------------------------------------------------ */
@@ -473,3 +482,126 @@ export const LEAKAGE_RATE_PRESETS: LeakageRatePreset[] = [
 
 export const LEAKAGE_HONEST_COPY =
   'This estimator models signal loss with one declared assumption: browser pixels typically miss 25–35% of conversions to ITP, iOS privacy rules and ad blockers — an industry estimate range, not a measurement of your store. The maths treats your reported revenue as the captured share of reality (at a 30% loss, reported ÷ 0.70 = reality). Your real loss depends on your audience’s browsers, devices and consent rates; an audit measures it on your own accounts instead of modelling it.';
+
+/* ------------------------------------------------------------------ */
+/* Pixel Auditor (Chrome extension)                                    */
+/* ------------------------------------------------------------------ */
+
+/**
+ * The extension's signature library, mirrored for the front-door page.
+ * Source of truth is the extension's signatures.js — 33 signatures,
+ * counted from that file on 2026-12-02 (Ad platform 14, Analytics 7,
+ * Tag manager 1, Experience & CRM 5, Consent 3, Chat 3). If the
+ * extension learns a new signature, update this table in the same
+ * change or the page will understate the coverage. Google Tag Manager
+ * containers are detected separately in the extension (its
+ * infrastructure row, not a signature), and are listed here under Tag
+ * managers with that distinction printed.
+ */
+export const PIXEL_AUDITOR_SIGNATURE_COUNT = 33;
+
+export interface AuditorCoverageEntry {
+  name: string;
+  /** The page-side handle a human recognises (fbq, ttq…). */
+  identifier: string;
+}
+
+export interface AuditorCoverageGroup {
+  category: string;
+  /** Signature count from signatures.js (GTM containers excluded). */
+  signatureCount: number;
+  entries: AuditorCoverageEntry[];
+}
+
+export const PIXEL_AUDITOR_COVERAGE: AuditorCoverageGroup[] = [
+  {
+    category: 'Ad platforms',
+    signatureCount: 14,
+    entries: [
+      { name: 'Meta', identifier: 'fbq' },
+      { name: 'Google Ads & GA4', identifier: 'gtag' },
+      { name: 'TikTok', identifier: 'ttq' },
+      { name: 'Pinterest', identifier: 'pintrk' },
+      { name: 'Snapchat', identifier: 'snaptr' },
+      { name: 'Reddit', identifier: 'rdt' },
+      { name: 'Bing UET', identifier: 'uetq' },
+      { name: 'X (Twitter)', identifier: 'twq' },
+      { name: 'LinkedIn Insight', identifier: 'lintrk' },
+      { name: 'Quora Pixel', identifier: 'qp' },
+      { name: 'Taboola', identifier: '_tfa' },
+      { name: 'Outbrain', identifier: 'obApi' },
+      { name: 'Criteo', identifier: 'criteo_q' },
+      { name: 'Amazon Ads', identifier: 'amazon-adsystem' },
+    ],
+  },
+  {
+    category: 'Analytics',
+    signatureCount: 7,
+    entries: [
+      { name: 'Segment', identifier: 'analytics' },
+      { name: 'Adobe Analytics / Launch', identifier: '_satellite' },
+      { name: 'Matomo', identifier: '_paq' },
+      { name: 'Plausible', identifier: 'plausible' },
+      { name: 'Mixpanel', identifier: 'mixpanel' },
+      { name: 'Amplitude', identifier: 'amplitude' },
+      { name: 'Heap', identifier: 'heap' },
+    ],
+  },
+  {
+    category: 'Tag managers',
+    signatureCount: 1,
+    entries: [
+      { name: 'Google Tag Manager', identifier: 'GTM- containers' },
+      { name: 'Tealium', identifier: 'utag' },
+    ],
+  },
+  {
+    category: 'Experience & CRM',
+    signatureCount: 5,
+    entries: [
+      { name: 'Klaviyo', identifier: '_learnq' },
+      { name: 'Microsoft Clarity', identifier: 'clarity' },
+      { name: 'Hotjar', identifier: 'hj' },
+      { name: 'FullStory', identifier: 'FS' },
+      { name: 'HubSpot', identifier: '_hsq' },
+    ],
+  },
+  {
+    category: 'Consent',
+    signatureCount: 3,
+    entries: [
+      { name: 'OneTrust', identifier: 'OneTrust' },
+      { name: 'Cookiebot', identifier: 'Cookiebot' },
+      { name: 'Usercentrics', identifier: 'UC_UI' },
+    ],
+  },
+  {
+    category: 'Chat',
+    signatureCount: 3,
+    entries: [
+      { name: 'Tawk.to', identifier: 'Tawk_API' },
+      { name: 'Intercom', identifier: 'Intercom' },
+      { name: 'Crisp', identifier: '$crisp' },
+    ],
+  },
+];
+
+/** The label that must sit on the quick source scan, verbatim — it is
+ *  what keeps a source read from ever being mistaken for a full audit. */
+export const SOURCE_SCAN_LABEL =
+  'Quick source scan — reads the page’s code as served. Tags injected at runtime (for example by GTM) and the events a page fires are only visible to the full audit in your browser.';
+
+export const PIXEL_AUDITOR_HONEST_COPY =
+  'The Pixel Auditor sees browser-side pixels only — the tags a page loads in your browser, the IDs they carry and the events they fire while you watch. The server-side half, Conversions API, cannot be seen from any browser: server events travel server-to-server, invisible from outside. That half is verified inside each platform’s own test tools, with account access and a test purchase — which is what the studio’s Deep Test does. The auditor says this on its own face, and this page says it too.';
+
+export const PIXEL_AUDITOR_EVENTS = [
+  'PageView',
+  'ViewContent',
+  'AddToCart',
+  'InitiateCheckout',
+  'AddPaymentInfo',
+  'Purchase',
+  'Lead',
+  'CompleteRegistration',
+  'Search',
+] as const;

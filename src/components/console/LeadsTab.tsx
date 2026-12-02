@@ -18,6 +18,7 @@ function sourceLabel(l: Lead): string {
   if (l.source === 'auditor') return 'Homepage auditor';
   if (l.source === 'tracking-checker') return 'Tracking Checker';
   if (l.source === 'signal-leakage-estimator') return 'Signal Leakage Estimator';
+  if (l.source === 'pixel-auditor-launch') return 'Pixel Auditor launch list';
   if (l.source === 'quote') return 'Quote request';
   return 'Web (early)';
 }
@@ -126,6 +127,7 @@ function sourceKey(l: Lead): string {
   return l.source === 'auditor' ||
     l.source === 'tracking-checker' ||
     l.source === 'signal-leakage-estimator' ||
+    l.source === 'pixel-auditor-launch' ||
     l.source === 'quote'
     ? l.source
     : 'web-early';
@@ -311,8 +313,8 @@ export default function LeadsTab() {
         <div>
           <h2 className="h-display text-lg">Leads</h2>
           <p className="mt-1 text-sm text-slate-400">
-            From the homepage auditor, the Tracking Checker, the leakage estimator and the
-            quote form — newest first. The chip on each lead names the promise it carries; reply personally,
+            From the homepage auditor, the Tracking Checker, the leakage estimator, the
+            Pixel Auditor launch list and the quote form — newest first. The chip on each lead names the promise it carries; reply personally,
             that's the whole play.
           </p>
         </div>
@@ -339,6 +341,7 @@ export default function LeadsTab() {
                 <option value="auditor">Homepage auditor</option>
                 <option value="tracking-checker">Tracking Checker</option>
                 <option value="signal-leakage-estimator">Signal Leakage Estimator</option>
+                <option value="pixel-auditor-launch">Pixel Auditor launch list</option>
                 <option value="quote">Quote request</option>
                 <option value="web-early">Web (early)</option>
               </select>
