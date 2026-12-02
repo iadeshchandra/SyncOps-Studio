@@ -134,13 +134,13 @@ If your ROAS fell while your product, pricing and creative held steady, treat it
     seoTitle: 'Event Match Quality (EMQ): What It Means, How to Raise It',
     metaDescription:
       "Event Match Quality is Meta's 0–10 verdict on your server-side data. What the score measures, which identifiers raise it, and how to read your Purchase score.",
-    body: `Every server-side event you send to Meta carries a score you didn't set: Event Match Quality — EMQ. It runs from 0 to 10, it sits in Events Manager next to every event, and most advertisers never look at it. That's a mistake. EMQ is the platform's own verdict on whether the customer data attached to your events is good enough to match against real people.
+    body: `Every server-side event you send to Meta carries a score you didn't set: Event Match Quality — EMQ. It runs from 0 to 10. It sits in Events Manager next to every event, and most advertisers never look at it. That's a mistake. EMQ is the platform's own verdict on your customer data. It says whether that data is good enough to match against real people.
 
 WHAT EMQ ACTUALLY MEASURES
 
-When your server sends a purchase event, it can attach customer information parameters: email address, phone number, first and last name, city, postcode, country, date of birth, gender, and platform identifiers like the click ID (fbc), the browser ID (fbp) and your own external ID. Meta expects these values hashed — SHA-256, applied on your side before sending — and compares them against its own records. EMQ reflects how many of those parameters you sent and how successfully they matched a Meta account.
+When your server sends a purchase event, it can attach customer information parameters. The list runs: email address, phone number, first and last name, city, postcode, country. It also includes date of birth and gender. And it includes platform identifiers like the click ID (fbc), the browser ID (fbp) and your own external ID. Meta expects these values hashed — SHA-256, applied on your side before sending. It then compares them against its own records. EMQ reflects how many of those parameters you sent and how successfully they matched a Meta account.
 
-A purchase event with no customer data scores near the bottom: the platform knows a purchase happened, but not who bought. The same event with a hashed email, phone, fbc and fbp can score far higher, because Meta can tie it to a person with confidence.
+A purchase event with no customer data scores near the bottom. The platform knows a purchase happened, but not who bought. The same event can score far higher with a hashed email, phone, fbc and fbp attached. Meta can then tie it to a person with confidence.
 
 WHY MATCHING IS THE WHOLE GAME
 
@@ -148,19 +148,19 @@ Matched events do three jobs. They attribute the conversion to the right ad, so 
 
 WHAT RAISES EMQ — AND WHAT DOESN'T
 
-The biggest gains come from capturing identifiers at the moment they exist. Email and phone collected at checkout, sent hashed and correctly formatted — phone numbers in international format, emails lowercased and trimmed before hashing, exactly as the platform's specification requires. Formatting errors are silent killers: the event is accepted, the parameter just never matches.
+The biggest gains come from capturing identifiers at the moment they exist. Email and phone collected at checkout come first, sent hashed and correctly formatted. Phone numbers go in international format. Emails are lowercased and trimmed before hashing, exactly as the platform's specification requires. Formatting errors are silent killers: the event is accepted, the parameter just never matches.
 
-Click and browser IDs matter just as much. The fbc parameter is built from the fbclid that arrives when someone clicks your ad; if your stack doesn't persist it — in a first-party cookie or your own storage — until the purchase happens, the server event loses its strongest link back to the click. First-party cookies set from your own domain, including via a custom subdomain for your tagging server, survive far longer than third-party ones.
+Click and browser IDs matter just as much. The fbc parameter is built from the fbclid that arrives when someone clicks your ad. Your stack has to persist it — in a first-party cookie or your own storage — until the purchase happens. Without it, the server event loses its strongest link back to the click. First-party cookies set from your own domain, including via a custom subdomain for your tagging server, survive far longer than third-party ones.
 
-More parameters help only when they're real. Stuffing events with guessed or stale data doesn't raise match rates, and sending data you have no right to send is a compliance problem, not a growth tactic. EMQ rewards accurate, consented data — which is why the score is such a useful audit signal in the first place.
+More parameters help only when they're real. Stuffing events with guessed or stale data doesn't raise match rates. And sending data you have no right to send is a compliance problem, not a growth tactic. EMQ rewards accurate, consented data — which is why the score is such a useful audit signal in the first place.
 
 HOW TO READ YOUR OWN SCORE
 
-Open Events Manager, pick your pixel or dataset, and look at the EMQ shown per event. Purchase is the event that matters most. Scores are directional, not absolute: they vary by region, by how much of your traffic is logged in, and by checkout design — a guest checkout with an email field will always out-match a one-tap wallet flow that shares nothing. What you're looking for is a gap. Browser events and server events scoring very differently, or a Purchase score far below your other events, both point at fixable plumbing, not at your product.
+Open Events Manager and pick your pixel or dataset. Then look at the EMQ shown per event. Purchase is the event that matters most. Scores are directional, not absolute. They vary by region, by how much of your traffic is logged in, and by checkout design. A guest checkout with an email field will always out-match a one-tap wallet flow that shares nothing. What you're looking for is a gap. Browser and server events scoring very differently points at fixable plumbing, not at your product. A Purchase score far below your other events points the same way.
 
-EMQ is not a vanity metric. It's the shortest summary of whether your server-side setup is doing its job — and it's the first number we check, because everything downstream of it — attribution, optimisation, audiences — inherits its quality.
+EMQ is not a vanity metric. It's the shortest summary of whether your server-side setup is doing its job. It's also the first number we check. Everything downstream of it — attribution, optimisation, audiences — inherits its quality.
 
-If your Purchase score shows the gap, the repair usually sits in two places. The first is the [deduplication discipline](/notes/deduplication-explained) that keeps browser and server pairs merging. The second is the plumbing itself — the work of our [CAPI Infrastructure service](/services/capi). The same missing identifiers are often why [reported ROAS fell](/notes/why-your-roas-fell) in the first place. So check your own stack first. The [Tracking Checker](/tools/tracking-checker) shows what your site exposes, and the [Lost-Conversions Calculator](/tools/lost-conversions-calculator) estimates what a weak score costs. Where the events themselves are missing or malformed, that is an [Analytics & Pixel Setup](/services/analytics) problem — the other half of raising Event Match Quality. And when the events are not arriving at all, work through [the token, dataset and test-code checks](/notes/meta-capi-events-not-showing) before anything else.
+If your Purchase score shows the gap, the repair usually sits in two places. The first is the [deduplication discipline](/notes/deduplication-explained) that keeps browser and server pairs merging. The second is the plumbing itself — the work of our [CAPI Infrastructure service](/services/capi). The same missing identifiers are often why [reported ROAS fell](/notes/why-your-roas-fell) in the first place. So check your own stack first. The [Tracking Checker](/tools/tracking-checker) shows what your site exposes, and the [Lost-Conversions Calculator](/tools/lost-conversions-calculator) estimates what a weak score costs. Where the events themselves are missing or malformed, that is an [Analytics & Pixel Setup](/services/analytics) problem. It is the other half of raising Event Match Quality. And when the events are not arriving at all, work through [the token, dataset and test-code checks](/notes/meta-capi-events-not-showing) before anything else.
 
 [cta: capi]`,
   },
@@ -232,25 +232,25 @@ This failure is invisible from inside the ad account, but it is not rare — and
     seoTitle: 'Microsoft Ads Account Suspended: An Appeal, Documented',
     metaDescription:
       'A Microsoft Ads account suspended on Monday was reinstated in about a business day. The evidence pack that did it — and the UET tracking that has to follow.',
-    body: `Another real case from the studio, anonymised. A US home-services company opened Microsoft Advertising to find the account suspended — campaigns dead, no warning email that explained anything actionable, and a support trail that mostly led in circles. Account suspensions feel personal. To the platform, they are paperwork: an automated system flagged something, and a human reviewer will reverse it only if the file in front of them answers their questions before they ask them.
+    body: `Another real case from the studio, anonymised. A US home-services company opened Microsoft Advertising to find the account suspended. Campaigns were dead. No warning email explained anything actionable, and the support trail mostly led in circles. Account suspensions feel personal. To the platform, they are paperwork. An automated system flagged something. A human reviewer will reverse it only if the file answers their questions first.
 
 WHAT A WORKING APPEAL ACTUALLY CONTAINS
 
-Reviewers do not reinstate accounts because a message is polite or urgent. They reinstate when the business is verifiably real and the flagged risk is explained. The appeal we prepared was built as a small evidence pack: the business's legal identity and how it operates, what it advertises and why that complies with Microsoft's policies, and a clear account of the activity that likely triggered the flag, addressed point by point rather than denied in general terms.
+Reviewers do not reinstate accounts because a message is polite or urgent. They reinstate when the business can be proven real and the flagged risk is explained. The appeal we prepared was built as a small evidence pack. It held the business's legal identity and how it operates. It set out what the business advertises, and why that complies with Microsoft's policies. And it gave a clear account of the activity that likely triggered the flag. Each point was addressed in turn, rather than denied in general terms.
 
-No templates, no mass-submitted wording. Appeals written for one account, with that account's facts, read differently to a reviewer than the copied text they see a hundred times a day — and they are decided differently.
+No templates, no mass-submitted wording. Appeals written for one account, with that account's own facts, read differently to a reviewer. They do not sound like the copied text reviewers see a hundred times a day. And they are decided differently.
 
 THE TIMELINE, HONESTLY
 
-The expectation we set with the client was a decision window of several business days, possibly longer. The reinstatement came through in about one business day: verification approved, appeal approved, account live again, with the client back inside Microsoft Advertising looking at the campaign-creation screen. That speed is not a promise we make anyone — review queues are the platform's, not ours. What is ours is the quality of the file the reviewer opens.
+The expectation we set with the client was a decision window of several business days, possibly longer. The reinstatement came through in about one business day. Verification approved, appeal approved, account live again. The client was back inside Microsoft Advertising, looking at the campaign-creation screen. That speed is not a promise we make anyone — review queues are the platform's, not ours. What is ours is the quality of the file the reviewer opens.
 
 WHAT HAPPENS AFTER THE DOOR REOPENS
 
-A reinstated account with no measurement is a second chance spent blind. The follow-on work — and we are transparent that this is the phase now in progress for this client — is the UET tag installed on the store, a properly defined Purchase conversion goal, and a short watch period to confirm real conversions are being recorded before budgets scale again. Reinstatement gets you back in the room. Tracking is what makes being in the room worth paying for.
+A reinstated account with no measurement is a second chance spent blind. The follow-on work is the phase now in progress for this client, and we are transparent about that. It is the UET tag installed on the store. It is a properly defined Purchase conversion goal. And it is a short watch period, to confirm real conversions are being recorded before budgets scale again. Reinstatement gets you back in the room. Tracking is what makes being in the room worth paying for.
 
 THE LESSON
 
-Treat a suspension as a documentation problem first and a catastrophe second. Keep your business records reachable, write the appeal to the reviewer's checklist rather than to your own frustration, and set honest timelines. Accounts come back when the evidence is boring, complete and true.
+Treat a suspension as a documentation problem first and a catastrophe second. Keep your business records within reach. Write the appeal to the reviewer's checklist rather than to your own frustration. And set honest timelines. Accounts come back when the evidence is boring, complete and true.
 
 The full record sits with our other [case studies](/case-studies). What happens next matters as much as the reinstatement: the follow-on [UET measurement setup](/services/analytics) is what stops the reopened account running blind. An account that cannot see its conversions repeats the same disease as [falling reported ROAS](/notes/why-your-roas-fell) — measurement, not media. Check what your own site exposes with the [Tracking Checker](/tools/tracking-checker). And a Microsoft Ads account suspended this week is usually a documentation gap, not a verdict: start with the evidence pack, not the panic. The same evidence-first approach recovered a [Google Merchant Center account suspended for misrepresentation](/notes/gmc-misrepresentation-recovery). Different platform, same checklist discipline.
 
@@ -272,27 +272,27 @@ The full record sits with our other [case studies](/case-studies). What happens 
     seoTitle: 'Deduplication Explained: One Purchase, Counted Once',
     metaDescription:
       'Run a pixel and a server API together and every purchase arrives twice. Deduplication merges the pair into one event — here is how it works and what breaks it.',
-    body: `The moment a store adds server-side tracking alongside its browser pixel — which is exactly what we recommend — it creates a new problem: every purchase now arrives at the ad platform twice. Once from the customer's browser, once from the server. If the platform counted both, your conversion numbers would double overnight, your ROAS would look miraculous, and your campaigns would optimise toward fiction. Deduplication is what stands between that outcome and the truth.
+    body: `The moment a store adds server-side tracking alongside its browser pixel, it creates a new problem. That move is exactly what we recommend. But now every purchase arrives at the ad platform twice. Once from the customer's browser, once from the server. If the platform counted both, your conversion numbers would double overnight. Your ROAS would look miraculous, and your campaigns would optimise toward fiction. Deduplication is what stands between that outcome and the truth.
 
 HOW THE PLATFORMS MERGE TWO EVENTS INTO ONE
 
-Meta, TikTok and the others solve this the same way: identity by name and number. When the browser event and the server event carry the same event name and the same event ID, the platform treats them as two reports of one happening and merges them — keeping the richer of the two. Meta's window for that merge is 48 hours; the pair must match on the event name and the event_id (for web events, within the same pixel or dataset). TikTok's Events API works the same way with its own event_id. No shared ID, no merge: two events, counted twice, and no warning anywhere in the interface that it happened.
+Meta, TikTok and the others solve this the same way. They use identity by name and number. When the browser event and the server event carry the same event name and the same event ID, they merge. The platform treats them as two reports of one happening. It keeps the richer of the two. Meta's window for that merge is 48 hours. The pair must match on the event name and the event_id. For web events, they must also sit within the same pixel or dataset. TikTok's Events API works the same way with its own event_id. No shared ID, no merge: two events, counted twice, and no warning anywhere in the interface that it happened.
 
-This is why the event ID has to be born in one place. In a sound setup, a single ID is generated per real-world action — per order, per lead, per signup — and handed to both the browser tag and the server payload. The moment the browser invents one ID and the server invents another, deduplication is already lost, and everything downstream inherits the double count.
+This is why the event ID has to be born in one place. In a sound setup, a single ID is generated per real-world action — per order, per lead, per signup. That ID is handed to both the browser tag and the server payload. The moment the browser invents one ID and the server invents another, deduplication is already lost. Everything downstream inherits the double count.
 
 WHAT BREAKS IT IN PRACTICE
 
-Three failure modes cover almost every broken stack we audit. First, mismatched names: the browser sends one event name while the server sends another — TikTok's rename of its checkout event from CompletePayment to Purchase stranded exactly this kind of pair, two halves of the same purchase speaking different languages. Second, regenerated IDs: a thank-you page that mints a fresh ID on every load will deduplicate against nothing, and a page refresh becomes a second conversion. Third, double sources: two server integrations, or a native platform app plus a custom setup, both sending the same event with different IDs — each one individually correct, together a double count.
+Three failure modes cover almost every broken stack we audit. First, mismatched names. The browser sends one event name; the server sends another. TikTok's rename of its checkout event, from CompletePayment to Purchase, stranded exactly this kind of pair. It left two halves of the same purchase speaking different languages. Second, regenerated IDs. A thank-you page that mints a fresh ID on every load will deduplicate against nothing. A page refresh then becomes a second conversion. Third, double sources. Two server integrations can both send the same event with different IDs. So can a native platform app plus a custom setup. Each one is individually correct; together they are a double count.
 
-The mirror-image failure exists too, and it is quieter: events that never fire at all, because the browser half depended on a page the customer never reached. Deduplication discipline and source discipline are the same discipline — one event, one source of truth, one ID.
+The mirror-image failure exists too, and it is quieter. Some events never fire at all, because the browser half depended on a page the customer never reached. Deduplication discipline and source discipline are the same discipline — one event, one source of truth, one ID.
 
 HOW TO CHECK YOUR OWN STACK
 
-You do not need to take anyone's word for any of this; the platforms show their work. In Meta's Events Manager, open your dataset and look at a single event: a healthy setup shows browser and server events arriving and being deduplicated, with the deduplicated share visible in the event details. Test Events tells the same story live — fire one purchase and watch whether it lands once, marked as deduplicated, or twice as strangers. On TikTok, Test Events shows the same merge for Events API traffic. It is the merge that saved the count in our [TikTok Purchase repair](/notes/tiktok-purchase-that-never-fired), where the event had to be rebuilt at the order first.
+You do not need to take anyone's word for any of this. The platforms show their work. In Meta's Events Manager, open your dataset and look at a single event. A healthy setup shows browser and server events arriving and being deduplicated. The deduplicated share is visible in the event details. Test Events tells the same story live. Fire one purchase and watch whether it lands once, marked as deduplicated, or twice as strangers. On TikTok, Test Events shows the same merge for Events API traffic. It is the merge that saved the count in our [TikTok Purchase repair](/notes/tiktok-purchase-that-never-fired). There, the event had to be rebuilt at the order first.
 
-If you see two unmerged purchases for one order, your campaigns are training on inflated numbers and every optimisation decision since then has been slightly wrong. If you see one clean, deduplicated event with a strong [match score](/notes/emq-explained), your measurement layer is doing its job. The difference between those two states is rarely money. It is almost always just care about IDs.
+If you see two unmerged purchases for one order, your campaigns are training on inflated numbers. Every optimisation decision since then has been slightly wrong. If you see one clean, deduplicated event with a strong [match score](/notes/emq-explained), your measurement layer is doing its job. The difference between those two states is rarely money. It is almost always just care about IDs.
 
-OpenAI's platform follows the same rule — our [ChatGPT Ads measurement guide](/notes/chatgpt-ads-measurement-guide) applies it there. To check your own stack, start free: the [Tracking Checker](/tools/tracking-checker) shows what your site exposes, and the [dataLayer Validator](/tools/datalayer-validator) checks the events underneath. When the IDs themselves have to be rebuilt, that is [CAPI Infrastructure](/services/capi) work. The same discipline carried a [Pinterest CAPI build for a Kajabi course business](/notes/pinterest-capi-kajabi-deduplication). There, every checkout had to count exactly once.
+OpenAI's platform follows the same rule — our [ChatGPT Ads measurement guide](/notes/chatgpt-ads-measurement-guide) applies it there. To check your own stack, start free. The [Tracking Checker](/tools/tracking-checker) shows what your site exposes. The [dataLayer Validator](/tools/datalayer-validator) checks the events underneath. When the IDs themselves have to be rebuilt, that is [CAPI Infrastructure](/services/capi) work. The same discipline carried a [Pinterest CAPI build for a Kajabi course business](/notes/pinterest-capi-kajabi-deduplication). There, every checkout had to count exactly once.
 
 [cta: capi]
 
@@ -326,6 +326,8 @@ We audited both GTM containers parameter by parameter. The web container was sou
 
 WHAT THE REPAIR CHANGED
 The CAPI tag moved onto a trigger covering all seven funnel events. Browser and server events now carry the same event_id so Meta deduplicates each pair, the click identifiers (fbc and fbp) and customer identifiers are forwarded from the web container, and the full advanced-matching set is sent wherever the shopper's identity exists. On live traffic, PageView and ViewContent now show in Events Manager as arriving from both browser and server, with [match quality](/notes/emq-explained) up from 4.4 to 5.0.
+
+An audit like this runs in a fixed order, and the order matters. The trigger comes first. An event the tag never fires on cannot be sent at all. Pairing comes next. Without one shared event_id, the server copy counts as a second event instead of a backup. Identifiers come last. They decide match quality once the event arrives. A reader can run the same checks. In Events Manager, open any funnel event and look at its source. A healthy setup shows both browser and server, not browser alone.
 
 Two disciplines in this repair generalise. The first is [deduplication](/notes/deduplication-explained): one event_id shared by the browser and server copies, so each purchase counts once. The second is proof in the platform's own tools, watched live as real events land. Check what your own site exposes with the [Tracking Checker](/tools/tracking-checker). When the server half has to be rebuilt, that is [CAPI Infrastructure](/services/capi) work.
 
@@ -416,6 +418,8 @@ We built matched web and server GTM containers. The browser tag and the server-s
 PROVEN BEFORE IT WAS PUBLISHED
 Both containers were reviewed event by event before delivery — triggers, identifiers and forwarding all checked — so what went live was the setup that had already been seen working, not a first attempt.
 
+Test mode is what made that proof possible. Server events could be sent and watched inside Pinterest's test tools before anything went live. Nothing in test mode touches the live data the campaigns learn from. Each event was then checked on three points. Did it fire on the right trigger? Did it carry its identifiers? Did its event_id match the browser twin exactly? A checkout that lands twice in testing is a warning, not a result. It means the pair will double-count in live data too. Only when every event landed once, merged, did the containers publish.
+
 The discipline underneath is the same one Meta and TikTok run on. Our [deduplication field note](/notes/deduplication-explained) covers the merge mechanics in depth. It is the same server-side shape we first shipped for [an X advertiser back in 2022](/notes/x-twitter-pixel-capi-integration). The full record sits with our other [case studies](/case-studies). Check what your own site exposes with the [Tracking Checker](/tools/tracking-checker). When a platform's server half has to be built properly, that is [CAPI Infrastructure](/services/capi) work.
 
 [cta: capi]`,
@@ -449,6 +453,8 @@ A misrepresentation review is a verification exercise. The reviewer compares thr
 FIX FIRST, THEN APPEAL
 Every mismatch found was corrected before the review was requested, so the reviewer met a store whose paperwork already answered their questions. The suspension was lifted on review and the products were approved to show on Google again.
 
+The three stories have a natural order. Identity comes first. A reviewer who cannot confirm the business is real stops there. Policies come next, because they are promises the store makes in public. Product data comes last, checked field by field against the pages it points to. A reader can run a first pass alone. Open your store as a stranger would. Can you find who runs it, and how to reach them? Do the shipping and returns pages match what the feed claims? Does each product page agree with its own feed row, on price and on availability?
+
 It is the same documentation-first shape as our [Microsoft Ads reinstatement](/notes/microsoft-ads-account-reinstated). Fix what the reviewer checks, prove it, then ask. The full record sits with our other [case studies](/case-studies). Check what your own site exposes with the [Tracking Checker](/tools/tracking-checker). When the store's measurement needs the same treatment, that is [Analytics & Pixel Setup](/services/analytics) work. A Merchant Center suspension is a checklist before it is a verdict: work the checklist first.
 
 [cta: analytics]`,
@@ -479,8 +485,14 @@ It is the same documentation-first shape as our [Microsoft Ads reinstatement](/n
 THE SECOND PATH
 We installed and verified the X pixel across the funnel, then added the server-side half: Conversions API events sent from the server for the same conversions, sharing the same event identifiers as the browser events. That shared identifier is what lets the platform merge the two paths into one conversion instead of counting it twice.
 
+The shared identifier is what does the merging work. The browser event and the server event arrive as strangers unless they carry the same one. With it, the platform can see they describe a single conversion, and it keeps one copy. Without it, the same sale counts twice. Verification followed that logic. The pixel was checked on each funnel step, not just the home page. Then each server event was matched against its browser twin, identifier by identifier.
+
 WHAT IT BOUGHT
-Each conversion now reaches X by whichever path survives — browser or server — and is counted once. The setup was delivered and verified, and the client rated the work 5.0 out of 5.
+Each conversion now reaches X by whichever path survives — browser or server — and is counted once.
+
+A partial picture is worse than a smaller one. Blocked tags do not fall evenly. They cluster by browser, by device and by the visitor's own settings. So the conversions a pixel-only setup keeps are not a fair sample of the ones it loses. Campaigns then learn from the sample they can see. They bid toward the visitors whose browsers let the tag through, and away from everyone else.
+
+The setup was delivered and verified, and the client rated the work 5.0 out of 5.
 
 The merge discipline is the same on every platform. Our [deduplication field note](/notes/deduplication-explained) walks through how one shared ID keeps a pair of events counting once. The full record sits with our other [case studies](/case-studies). The pattern has only spread since 2022. It is the shape behind our [CAPI Infrastructure](/services/capi) work today. Check what your own site exposes with the [Tracking Checker](/tools/tracking-checker).
 
