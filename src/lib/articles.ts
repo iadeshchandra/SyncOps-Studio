@@ -356,6 +356,112 @@ export async function saveContentPlan(items: PlanItem[], actor?: string): Promis
   await logAudit('articles.plan.save', `${items.length} item(s)`, actor);
 }
 
+/* ------------------------------------------------------------------ */
+/* Blog reporter snapshots (stored beside the plan, not in it)         */
+/* ------------------------------------------------------------------ */
+
+/**
+ * The Blog Reporter's memory: one small snapshot of the shelf's vital
+ * signs, taken each time a report is generated, so the next report
+ * can print movement ("published +1 · words +348 · problems −2")
+ * instead of bare numbers. It rides the SAME `platformConfig/articles`
+ * document as the content plan, under a `reportSnapshot` field —
+ * merge-written, so plan and snapshot never overwrite each other, and
+ * the generic platformConfig rule already covers it (no rules change,
+ * no new collection). Demo mode / failed reads fall back to a
+ * localStorage mirror, the same philosophy as the plan.
+ */
+export interface BlogReportSnapshot {
+  /** ms epoch — when the report that took this snapshot was generated. */
+  at: number;
+  published: number;
+  words: number;
+  problems: number;
+}
+
+const REPORT_LOCAL_KEY = 'syncops_articles_report';
+
+let reportSnapshotCache: BlogReportSnapshot | null | undefined;
+
+/** Defensive load shape: all four numbers finite, or the snapshot is
+ *  treated as absent (a first report), never as a crash. */
+export function normalizeBlogReportSnapshot(raw: unknown): BlogReportSnapshot | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  const num = (v: unknown) =>
+    typeof v === 'number' && Number.isFinite(v) ? v : null;
+  const at = num(r.at);
+  const published = num(r.published);
+  const words = num(r.words);
+  const problems = num(r.problems);
+  if (at === null || published === null || words === null || problems === null) {
+    return null;
+  }
+  return { at, published, words, problems };
+}
+
+function readLocalReportSnapshot(): BlogReportSnapshot | null {
+  try {
+    const raw = localStorage.getItem(REPORT_LOCAL_KEY);
+    return raw ? normalizeBlogReportSnapshot(JSON.parse(raw)) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeLocalReportSnapshot(snap: BlogReportSnapshot) {
+  try {
+    localStorage.setItem(REPORT_LOCAL_KEY, JSON.stringify(snap));
+  } catch {
+    /* storage unavailable — Firestore remains the source of truth */
+  }
+}
+
+/** Load the last report snapshot, or null when no report exists yet. */
+export async function loadBlogReportSnapshot(): Promise<BlogReportSnapshot | null> {
+  if (reportSnapshotCache !== undefined) return reportSnapshotCache;
+  let snap: BlogReportSnapshot | null = null;
+  let readLive = false;
+  const liveDb = await getDb();
+  if (liveDb && !isDemoMode) {
+    try {
+      const { doc, getDoc } = await firestoreSdk();
+      const docSnap = await getDoc(doc(liveDb, 'platformConfig', PLAN_DOC_ID));
+      if (docSnap.exists()) {
+        snap = normalizeBlogReportSnapshot(
+          (docSnap.data() as { reportSnapshot?: unknown } | undefined)
+            ?.reportSnapshot,
+        );
+        readLive = true;
+      }
+    } catch {
+      /* offline or permission-denied — fall through to the mirror */
+    }
+  }
+  if (!readLive) snap = readLocalReportSnapshot();
+  reportSnapshotCache = snap;
+  return snap;
+}
+
+/** Persist the snapshot a just-generated report computed. */
+export async function saveBlogReportSnapshot(
+  snap: BlogReportSnapshot,
+  actor?: string,
+): Promise<void> {
+  reportSnapshotCache = snap;
+  writeLocalReportSnapshot(snap);
+  const liveDb = await getDb();
+  if (liveDb && !isDemoMode) {
+    const { doc, setDoc } = await firestoreSdk();
+    await setDoc(
+      doc(liveDb, 'platformConfig', PLAN_DOC_ID),
+      { reportSnapshot: { ...snap } },
+      { merge: true },
+    );
+  }
+  await logAudit('articles.report.snapshot', `published ${snap.published}`, actor);
+}
+
 /** Single article by id (any publish state). Null when unknown. */
 export async function getArticle(id: string): Promise<Article | null> {
   const all = await loadAllArticles();

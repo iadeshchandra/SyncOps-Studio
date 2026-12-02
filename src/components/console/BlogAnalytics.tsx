@@ -35,6 +35,7 @@ import {
   weakCtr,
 } from '../../lib/opportunities';
 import ContentPlan from './ContentPlan';
+import BlogRoles from './BlogRoles';
 import { cx } from '../../lib/format';
 
 /**
@@ -529,6 +530,15 @@ export default function BlogAnalytics() {
         articles={articles}
         queryRows={gscQueryRows}
         prevQueryRows={gscPrevQueryRows}
+      />
+
+      {/* ------- Refresh Manager / Link Gardener / Blog Reporter ------- */}
+      <BlogRoles
+        articles={articles}
+        queryRows={gscQueryRows}
+        prevQueryRows={gscPrevQueryRows}
+        leads={leads}
+        google={ga4Stats === null && gscStats === null ? null : gTotals}
       />
 
       {/* --------------------- Google data (Layer 2) --------------------- */}
