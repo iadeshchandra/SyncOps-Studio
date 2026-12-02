@@ -2,6 +2,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { firestoreSdk, getDb } from './firebase';
 import { logAudit } from './admin';
 import type { LinkItem, Package, PageWords, PageWordsKey, PipelineStep, ProofQuote, ProofStat, SeoKey } from '../data/content';
+import { withDefaultDeliverables } from '../data/content';
 import { SERVICE_LINES, type ServiceLine } from '../data/services';
 
 /**
@@ -166,6 +167,17 @@ function mergeConfig(partial: Partial<SiteConfig>): SiteConfig {
   // lists an empty array means "not set", so the code defaults show.
   if (Array.isArray(merged.proofQuotes) && merged.proofQuotes.length === 0) merged.proofQuotes = null;
   if (Array.isArray(merged.testimonials) && merged.testimonials.length === 0) merged.testimonials = null;
+  // Pipeline steps only: the console step editor has no deliverables
+  // field, so console-saved steps never carry the per-stage lists the
+  // code defaults (PIPELINE_STEPS in data/content.ts) define — without
+  // this, saved steps replace the defaults wholesale and the lists
+  // never render. Until the editor grows the field, a saved step with
+  // no deliverables inherits the default list for its exact title;
+  // title/desc/mono always come from the saved step. An empty saved
+  // list stays empty (it maps to itself) — no wholesale fallback here.
+  if (Array.isArray(merged.pipelineSteps)) {
+    merged.pipelineSteps = withDefaultDeliverables(merged.pipelineSteps);
+  }
   return merged;
 }
 

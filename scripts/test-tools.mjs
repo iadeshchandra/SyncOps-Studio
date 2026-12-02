@@ -36,6 +36,7 @@ execFileSync(
     'src/lib/sgtmCost.ts',
     'src/lib/signalLeakage.ts',
     'src/data/tools.ts',
+    'src/data/content.ts',
     '--outDir', out,
     '--module', 'commonjs',
     '--target', 'es2020',
@@ -51,6 +52,7 @@ const { scanTracking, normaliseSiteUrl, extractGtmIds } = require(join(out, 'lib
 const { analyseConsent, generateConsentSnippets } = require(join(out, 'lib/consentMode.js'));
 const { estimateSgtm, requestsFromSessions } = require(join(out, 'lib/sgtmCost.js'));
 const { computeSignalLeakage } = require(join(out, 'lib/signalLeakage.js'));
+const { PIPELINE_STEPS, withDefaultDeliverables } = require(join(out, 'data/content.js'));
 
 let passed = 0;
 let failed = 0;
@@ -253,6 +255,20 @@ console.log('Signal leakage estimator');
   check('leakage: negative inputs clamp to zero', neg.valid === false && near(neg.reportedRevenue, 0));
   const cap = computeSignalLeakage({ monthlySpend: 1000, roas: 1, lossRate: 1 });
   check('leakage: a 100% loss rate clamps instead of dividing by zero', Number.isFinite(cap.leakage) && cap.capturedShare >= 0.05 - 1e-9);
+}
+
+console.log('Pipeline step deliverables inherit');
+{
+  // Console-saved steps carry no deliverables (the console step editor
+  // has no field for them): a saved "Audit" step inherits the code
+  // default's 3-item list by exact title, while its own desc/mono win.
+  const auditDefault = PIPELINE_STEPS.find((s) => s.title === 'Audit');
+  const mergedSteps = withDefaultDeliverables([{ title: 'Audit', desc: 'Owner-edited desc', mono: 'owner mono' }]);
+  check('pipeline: saved step without deliverables inherits the default list', JSON.stringify(mergedSteps[0].deliverables) === JSON.stringify(auditDefault.deliverables) && mergedSteps[0].deliverables.length === 3);
+  check('pipeline: saved desc/mono always win over the default', mergedSteps[0].desc === 'Owner-edited desc' && mergedSteps[0].mono === 'owner mono');
+  // A step that carries its own list keeps it untouched.
+  const own = [{ title: 'Audit', desc: 'd', mono: 'm', deliverables: ['Mine only'] }];
+  check('pipeline: saved step with its own deliverables keeps them', JSON.stringify(withDefaultDeliverables(own)[0].deliverables) === JSON.stringify(['Mine only']));
 }
 
 rmSync(out, { recursive: true, force: true });
