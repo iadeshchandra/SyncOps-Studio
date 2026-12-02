@@ -286,6 +286,40 @@ export default function NoteDetail() {
           <ArticleBody body={article.body} />
         </article>
 
+        {/* Verified in the platform — proof gallery. Screenshots from
+            the live job behind the note; presentation only, rendered
+            only when the note actually carries proof images. */}
+        {article.proofImages && article.proofImages.length > 0 && (
+          <section
+            aria-label="Verified in the platform"
+            className="mx-auto max-w-4xl px-4 pb-20 sm:px-6"
+          >
+            <p className="telemetry text-emerald-400">PLATFORM PROOF</p>
+            <h2 className="h-display mt-2 text-2xl">Verified in the platform</h2>
+            <div className="mt-6 grid gap-6 sm:grid-cols-2">
+              {article.proofImages.map((p, i) => (
+                <figure key={`${article.id}-proof-${i}`} className="min-w-0">
+                  <img
+                    src={p.src}
+                    alt={p.caption}
+                    loading="lazy"
+                    className="w-full rounded-lg border border-slate-800 object-cover"
+                  />
+                  {p.caption && (
+                    <figcaption className="mt-2 text-xs leading-relaxed text-slate-500">
+                      {p.caption}
+                    </figcaption>
+                  )}
+                </figure>
+              ))}
+            </div>
+            <p className="mt-6 text-xs leading-relaxed text-slate-500">
+              Screenshots from the live job. Client details are blurred or
+              covered where they are not already public.
+            </p>
+          </section>
+        )}
+
         {/* CTA row */}
         <div className="mx-auto max-w-4xl px-4 pb-20 sm:px-6">
           <section className="glass relative overflow-hidden rounded-lg p-6 sm:p-8">

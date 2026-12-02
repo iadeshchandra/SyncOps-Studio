@@ -37,7 +37,7 @@ import {
   saveArticle,
   type Article,
 } from '../../lib/articles';
-import { ARTICLE_CATEGORIES } from '../../data/articles';
+import { ARTICLE_CATEGORIES, MAX_PROOF_IMAGES } from '../../data/articles';
 import { SERVICE_LINES } from '../../data/services';
 import { TOOLS } from '../../data/tools';
 import { imageFileToDataUrl } from '../../lib/files';
@@ -511,6 +511,9 @@ export default function ArticlesTab() {
   // In-app two-step delete (window.confirm is auto-dismissed in some
   // browsers, which silently vetoed the delete there).
   const [armedDeleteId, setArmedDeleteId] = useState<string | null>(null);
+  // Same two-step pattern for removing one proof image from the gallery:
+  // the first click arms that row's Remove, the second click removes.
+  const [armedProofIdx, setArmedProofIdx] = useState<number | null>(null);
   const remove = async () => {
     if (!draft) return;
     setDeleting(true);
@@ -2906,6 +2909,91 @@ export default function ArticlesTab() {
                       Shown at the top of the note and on its card — and it
                       doubles as the social-share image when the post is
                       linked. Compressed automatically, no hosting cost.
+                    </p>
+                  </RailPanel>
+
+                  <RailPanel title="PROOF IMAGES">
+                    {(draft.proofImages ?? []).map((p, i) => (
+                      <div key={i}>
+                        <img
+                          src={p.src}
+                          alt={p.caption || `Proof image ${i + 1}`}
+                          className="aspect-[16/9] w-full rounded-md object-cover"
+                        />
+                        <input
+                          className="input-dark mt-2"
+                          placeholder="Caption — what this screenshot proves"
+                          value={p.caption}
+                          onChange={(e) => {
+                            const next = [...(draft.proofImages ?? [])];
+                            next[i] = { ...next[i], caption: e.target.value };
+                            patch({ proofImages: next });
+                          }}
+                        />
+                        <button
+                          type="button"
+                          className="mt-2 text-xs font-medium text-rose-400/80 transition-colors hover:text-rose-300"
+                          onClick={() => {
+                            if (armedProofIdx !== i) {
+                              setArmedProofIdx(i);
+                              return;
+                            }
+                            const next = (draft.proofImages ?? []).filter(
+                              (_, j) => j !== i,
+                            );
+                            patch({
+                              proofImages: next.length ? next : undefined,
+                            });
+                            setArmedProofIdx(null);
+                          }}
+                        >
+                          {armedProofIdx === i
+                            ? 'Click again to remove this proof image'
+                            : 'Remove proof image'}
+                        </button>
+                      </div>
+                    ))}
+                    {(draft.proofImages ?? []).length < MAX_PROOF_IMAGES ? (
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="input-dark"
+                        onChange={async (e) => {
+                          const f = e.target.files?.[0];
+                          e.target.value = '';
+                          if (!f) return;
+                          try {
+                            const url = await imageFileToDataUrl(f);
+                            if (url.length > 900_000) {
+                              setNotice({
+                                ok: false,
+                                text: 'That image is too large even after compression — please use a smaller image.',
+                              });
+                              return;
+                            }
+                            patch({
+                              proofImages: [
+                                ...(draft.proofImages ?? []),
+                                { src: url, caption: '' },
+                              ],
+                            });
+                          } catch {
+                            setNotice({ ok: false, text: 'Could not read that image file.' });
+                          }
+                        }}
+                      />
+                    ) : (
+                      <p className="text-xs text-slate-400">
+                        Gallery full — {MAX_PROOF_IMAGES} proof images is the
+                        maximum per note.
+                      </p>
+                    )}
+                    <p className="text-[11px] leading-relaxed text-slate-500">
+                      Screenshots from the live job, shown under the note in a
+                      “Verified in the platform” gallery (up to{' '}
+                      {MAX_PROOF_IMAGES}). One caption each — platform, event,
+                      result. Client details must be blurred or covered
+                      before upload unless they are already public.
                     </p>
                   </RailPanel>
                 </div>

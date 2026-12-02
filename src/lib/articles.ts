@@ -1,12 +1,17 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { firestoreSdk, getDb, isDemoMode } from './firebase';
 import { logAudit } from './admin';
-import { DEFAULT_ARTICLES, type Article } from '../data/articles';
+import {
+  DEFAULT_ARTICLES,
+  MAX_PROOF_IMAGES,
+  type Article,
+  type ProofImage,
+} from '../data/articles';
 import { normalizePlanItems, type PlanItem } from './contentPlan';
 
 export type { PlanItem } from './contentPlan';
 
-export type { Article } from '../data/articles';
+export type { Article, ProofImage } from '../data/articles';
 
 /**
  * Studio field-notes CMS layer.
@@ -134,6 +139,22 @@ export function normalizeArticle(raw: Partial<Article> & { id: string }): Articl
   if (videoTitle) a.videoTitle = videoTitle;
   const updatedAt = asString(raw.updatedAt);
   if (updatedAt) a.updatedAt = updatedAt;
+  if (Array.isArray(raw.proofImages)) {
+    const proof = raw.proofImages
+      .filter(
+        (p): p is ProofImage =>
+          !!p &&
+          typeof p === 'object' &&
+          typeof (p as ProofImage).src === 'string' &&
+          (p as ProofImage).src.trim().length > 0,
+      )
+      .map((p) => ({
+        src: p.src,
+        caption: typeof p.caption === 'string' ? p.caption : '',
+      }))
+      .slice(0, MAX_PROOF_IMAGES);
+    if (proof.length) a.proofImages = proof;
+  }
   return a;
 }
 

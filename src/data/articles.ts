@@ -28,6 +28,17 @@ export const ARTICLE_CATEGORIES = [
 
 export type ArticleCategory = (typeof ARTICLE_CATEGORIES)[number];
 
+/** One platform-proof screenshot for the "Verified in the platform"
+ * gallery: a WebP data URL (same console vault pipeline as the cover)
+ * plus a one-line caption stating only what the shot proves. */
+export interface ProofImage {
+  src: string;
+  caption: string;
+}
+
+/** Hard cap on proof images per note — a gallery, not a slideshow. */
+export const MAX_PROOF_IMAGES = 4;
+
 export interface Article {
   id: string; // slug, used in /notes/:id
   title: string;
@@ -70,6 +81,10 @@ export interface Article {
   videoTitle?: string;
   /** Last-edited date (ISO yyyy-mm-dd), stamped on every console save. */
   updatedAt?: string;
+  /** "Verified in the platform" proof gallery (presentation only —
+   * screenshots from the live job behind the note, never SEO data).
+   * Capped at MAX_PROOF_IMAGES by the editor and the normaliser. */
+  proofImages?: ProofImage[];
 }
 
 export const DEFAULT_ARTICLES: Article[] = [
