@@ -14,6 +14,7 @@ const ProtocolPipeline = lazy(() => import('../components/ProtocolPipeline'));
 const RoasCalculator = lazy(() => import('../components/RoasCalculator'));
 const FaqSection = lazy(() => import('../components/FaqSection'));
 const WorkStrip = lazy(() => import('../components/WorkStrip'));
+const ProofStrip = lazy(() => import('../components/ProofStrip'));
 
 function deferred(minHeight: number, node: React.ReactNode) {
   return (
@@ -37,6 +38,21 @@ export default function Landing() {
         <section className="border-t border-slate-800/60">
           <Reveal><CaseStudies /></Reveal>
         </section>
+
+        {/* Platform proof strip — pulls the Field Notes galleries at
+            runtime; ProofStrip renders nothing when no proof loads, and
+            its classes ride on the component itself so an empty strip
+            leaves no band behind. */}
+        <Reveal>
+          <Suspense fallback={null}>
+            <ProofStrip
+              slugs={['meta-capi-events-manager-proof', 'tiktok-purchase-that-never-fired']}
+              max={3}
+              className="border-t border-slate-800/60"
+              innerClassName="mx-auto max-w-7xl px-4 py-20 sm:px-6"
+            />
+          </Suspense>
+        </Reveal>
 
         <section id="auditor" className="scroll-mt-24 border-t border-slate-800/60 bg-slate-900/20">
           <Reveal>{deferred(620, <TrackingAuditor />)}</Reveal>

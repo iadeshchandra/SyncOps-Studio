@@ -9,6 +9,7 @@ import { displayPrice, SERVICE_LINES } from '../data/services';
 import { useHireModal } from '../components/HireModal';
 import PackageCard from '../components/PackageCard';
 import RelatedNotes, { type RelatedNoteLink } from '../components/RelatedNotes';
+import ProofStrip from '../components/ProofStrip';
 
 const ICONS: Record<string, LucideIcon> = { Satellite, Radar, AppWindow, Bot, ScanSearch, ShieldCheck };
 
@@ -45,6 +46,24 @@ const SERVICE_NOTES: Record<string, { heading: string; links: RelatedNoteLink[] 
       { slug: 'deduplication-explained', anchor: 'One purchase, counted once — on OpenAI too' },
     ],
   },
+};
+
+/** Platform-proof galleries per service line: the field notes whose
+ * "Verified in the platform" screenshots actually evidence this line's
+ * work. ProofStrip pulls the images from the notes at runtime — nothing
+ * is copied or stored twice. Lines with no honest gallery (appdev,
+ * chatgpt-ads, assurance) are absent and render no strip: a proof image
+ * is never shown under a service it does not evidence. */
+const SERVICE_PROOF: Record<string, string[]> = {
+  // Meta Events Manager + catalogue proof, and the TikTok test-events
+  // verification — both are server-side CAPI jobs, verified in-platform.
+  capi: ['meta-capi-events-manager-proof', 'tiktok-purchase-that-never-fired'],
+  // Merchant Center recovery at scale, and the Microsoft UET tag firing
+  // clean after a reinstatement — analytics/pixel measurement proof.
+  analytics: ['gmc-misrepresentation-recovery', 'microsoft-ads-account-reinstated'],
+  // Deep Test's core activity IS test-log verification; the TikTok
+  // note's gallery is literally a Test Events verification session.
+  'deep-test': ['tiktok-purchase-that-never-fired'],
 };
 
 export default function ServiceDetail() {
@@ -129,6 +148,12 @@ export default function ServiceDetail() {
               <span className="font-semibold text-slate-100">The Verification Guarantee. </span>
               {guarantee}
             </p>
+          </div>
+        )}
+
+        {SERVICE_PROOF[line.id] && (
+          <div className="mt-12">
+            <ProofStrip slugs={SERVICE_PROOF[line.id]} max={4} />
           </div>
         )}
 
