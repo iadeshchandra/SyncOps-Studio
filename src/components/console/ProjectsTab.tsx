@@ -72,7 +72,7 @@ export default function ProjectsTab() {
           <Inbox className="h-10 w-10 text-slate-600" />
           <p className="h-display mt-4 text-lg">No active projects</p>
           <p className="mt-2 max-w-sm text-sm text-slate-400">
-            Projects appear here once an intake moves past Consultation Scheduled.
+            Projects appear here once an intake moves past Written Scoping.
           </p>
         </div>
       ) : (

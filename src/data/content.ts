@@ -93,7 +93,7 @@ export const PAGE_WORDS: Record<PageWordsKey, PageWords> = {
   },
   process: {
     eyebrow: 'how_we_work',
-    title: 'From first call to handover — nothing off the record',
+    title: 'From first message to handover — nothing off the record',
     intro:
       'Most tracking engagements fail in the gaps: the vague brief, the access hunt, the \u201cis it done?\u201d silence. This process removes the gaps. Every step happens in your client portal, where you can watch it happen.',
   },
@@ -134,7 +134,7 @@ export const PAGE_SEO: Record<SeoKey, { title: string; description: string }> = 
   },
   process: {
     title: 'How We Work — SyncOps Studio',
-    description: 'The SyncOps engagement process: architecture call and free audit, fixed-scope proposal, access checklist and start gate, build, verification on real traffic, and a handover with the keys.',
+    description: 'The SyncOps engagement process: written scoping and free audit, fixed-scope proposal, access checklist and start gate, build, verification on real traffic, and a handover with the keys.',
   },
   agencies: {
     title: 'For Agencies — SyncOps Studio',

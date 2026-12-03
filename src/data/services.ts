@@ -361,7 +361,7 @@ export const SERVICE_LINES: ServiceLine[] = [
           'Experience review: first five seconds, navigation, wording, accessibility basics',
           'One-page scorecard across the seven test areas',
           'Evidence pack: screens + steps to reproduce every finding',
-          'One clarification call on the report',
+          'One written clarification round on the report',
         ],
       },
       {

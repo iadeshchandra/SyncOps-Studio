@@ -181,8 +181,8 @@ export interface RevisionRequest {
 
 export const STAGES: { title: string; desc: string }[] = [
   {
-    title: 'Consultation Scheduled',
-    desc: 'Discovery call booked; full tracking audit locked to your store.',
+    title: 'Written Scoping',
+    desc: 'Scoping exchange opened in writing; full tracking audit locked to your store.',
   },
   {
     title: 'Architecture Design',

@@ -106,7 +106,7 @@ const routes = [
   P('/contact', 'Contact — SyncOps Studio', 'Contact SyncOps Studio: email the architect directly, use live chat, or order through Fiverr. What happens after you write, step by step.'),
   P('/case-studies', 'Case Studies — SyncOps Studio', "Documented repairs from real engagements: the problem, the diagnosis, the fix, and how it was proven. Plus the studio's public, verifiable review record."),
   P('/faq', 'FAQ — SyncOps Studio', 'Straight answers about server-side tracking with SyncOps Studio: ownership, pricing, timelines, migration, payments, refunds and privacy.'),
-  P('/process', 'How We Work — SyncOps Studio', 'The SyncOps engagement process: architecture call and free audit, fixed-scope proposal, access checklist and start gate, build, verification on real traffic, and a handover with the keys.'),
+  P('/process', 'How We Work — SyncOps Studio', 'The SyncOps engagement process: written scoping and free audit, fixed-scope proposal, access checklist and start gate, build, verification on real traffic, and a handover with the keys.'),
   P('/for-agencies', 'For Agencies — SyncOps Studio', "White-label server-side tracking delivery for agencies: fixed published prices you can mark up, deliverables under your brand, everything built in your client's own accounts."),
   P('/pricing', 'Pricing — SyncOps Studio', 'Every SyncOps Studio package and price, in one place: fixed-scope, one-time engineering fees across CAPI infrastructure, analytics setup, app builds and ChatGPT Ads measurement.'),
   P('/quote', 'Get a Fixed Quote — SyncOps Studio', 'A shape the published packages do not describe — multi-store, agency roster, custom scope? Request a fixed quote, scoped from the same published rates, within one business day.'),

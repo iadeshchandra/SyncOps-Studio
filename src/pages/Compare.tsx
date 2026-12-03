@@ -132,7 +132,7 @@ const ROWS: Row[] = [
   {
     label: 'Your time required',
     icon: Clock,
-    studio: { text: 'One kickoff call and approvals — we handle the rest.' },
+    studio: { text: 'One written kickoff and your approvals — we handle the rest.' },
     stape: { text: 'Hours of setup, plus ongoing maintenance, debugging and updates.' },
     pixelfly: { text: 'Hours of setup, plus ongoing maintenance, debugging and updates.' },
   },

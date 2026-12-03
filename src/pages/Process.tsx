@@ -12,9 +12,9 @@ import { useHireModal } from '../components/HireModal';
 const STEPS: { icon: LucideIcon; title: string; body: string; mono: string }[] = [
   {
     icon: Search,
-    title: 'Architecture call & audit',
-    body: 'We start with a 45-minute call and a free audit of your current tracking: what fires, what is missing, what is double-counted. You keep the findings either way — if your setup is already healthy, we will say so.',
-    mono: '45 min · findings in writing',
+    title: 'Written scoping & audit',
+    body: 'We start with a written scoping exchange and a free audit of your current tracking: what fires, what is missing, what is double-counted. You keep the findings either way — if your setup is already healthy, we will say so.',
+    mono: 'in writing · findings yours to keep',
   },
   {
     icon: FileText,
@@ -53,7 +53,7 @@ const NEEDS: string[] = [
   'Your GTM web and server containers, or permission to create them in your account',
   'Store backend access (Shopify, WooCommerce or your platform of choice)',
   'DNS access for the first-party tracking subdomain',
-  'One 45-minute architecture call — after that, the portal carries the conversation',
+  'One written scoping exchange — after that, the portal carries the conversation',
 ];
 
 export default function Process() {
@@ -111,7 +111,7 @@ export default function Process() {
             <div className="glass rounded-lg p-6">
               <h2 className="h-display text-xl text-slate-100">How long it takes</h2>
               <p className="mt-4 text-sm leading-relaxed text-slate-400">
-                A Single CAPI Node typically ships in 7–10 days from the architecture call.
+                A Single CAPI Node typically ships in 7–10 days from the scoping sign-off.
                 Omnichannel stacks run 2–3 weeks. Larger and enterprise builds are scoped
                 individually, with the timeline written into the proposal before you pay.
               </p>

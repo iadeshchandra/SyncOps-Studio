@@ -25,7 +25,7 @@ export interface OrderSummary {
 
 const NEXT_STEPS = [
   'A statement of work within 4 business hours — fixed scope, fixed price, a start date.',
-  'An architecture call to lock the design together.',
+  'A written design summary that locks the build together.',
   'Your project portal tracks everything from there — milestones, files and a direct line to the architect.',
 ];
 

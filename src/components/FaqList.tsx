@@ -27,7 +27,7 @@ export const FAQS: FaqItem[] = [
   },
   {
     q: 'How long does an engagement take?',
-    a: 'A Single CAPI Node typically ships in 7–10 days from the architecture call. Omnichannel stacks run 2–3 weeks. Enterprise deployments are scoped individually. Your project portal shows the live milestone timeline from day one.',
+    a: 'A Single CAPI Node typically ships in 7–10 days from the scoping sign-off. Omnichannel stacks run 2–3 weeks. Enterprise deployments are scoped individually. Your project portal shows the live milestone timeline from day one.',
   },
   {
     q: 'I already have pixels running. Do you migrate?',
@@ -35,7 +35,7 @@ export const FAQS: FaqItem[] = [
   },
   {
     q: 'What do you need from me to start?',
-    a: 'Access to your ad accounts, GTM containers and store backend (via the encrypted vault — never email), plus one 45-minute architecture call. Everything else is on us.',
+    a: 'Access to your ad accounts, GTM containers and store backend (via the encrypted vault — never email), plus one written scoping exchange. Everything else is on us.',
   },
   {
     q: 'Is my data private?',

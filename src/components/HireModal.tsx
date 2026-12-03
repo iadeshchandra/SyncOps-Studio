@@ -425,8 +425,8 @@ function HireModal({ prefill, onClose }: { prefill: HirePrefill; onClose: () => 
                     d: 'A fixed scope, fixed price and a start date — no discovery-call runaround.',
                   },
                   {
-                    t: 'Architecture call to lock the design',
-                    d: 'We map your stack, event taxonomy and deduplication strategy together.',
+                    t: 'Written design summary to lock the build',
+                    d: 'Your stack, event taxonomy and deduplication strategy — mapped in writing, on the record.',
                   },
                   {
                     t: 'Your project portal goes live',
