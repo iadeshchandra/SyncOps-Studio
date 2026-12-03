@@ -17,8 +17,8 @@ import type { SeoKey } from './content';
  *
  * Content discipline: problems and delivered items are grounded only
  * in the platform's published case note (where one exists), the
- * ChannelCoverage copy, and the services book. Platforms with no case
- * note (Snapchat, Reddit) claim no past job and carry no proof strip.
+ * ChannelCoverage copy, and the services book. A platform with no case
+ * note (Reddit) claims no past job and carries no proof strip.
  */
 
 export interface ProofSegmentLink {
@@ -323,7 +323,7 @@ export const PLATFORM_PAGES: PlatformPageData[] = [
     idsChip: 'snaptr · Conversions API',
     lead: 'Snapchat, measured on both sides — the Snap Pixel and the server-side Conversions API behind it, deduplicated on one event_id, and proven in Snapchat’s own test tools before anything goes live.',
     intro:
-      'This is a done-for-you setup service. Snapchat is one of the channels the studio wires on both sides — browser pixel and server API — under the same verification discipline as its documented Meta, TikTok and Pinterest work. Not a plugin, not a platform subscription, and not a tutorial.',
+      'This is a done-for-you setup service. The studio’s Snapchat pixel work is documented in its own case note — an installation verified event by event in Snapchat’s Test Events — and the server-side half is wired under the same verification discipline as its documented Meta, TikTok and Pinterest work. Not a plugin, not a platform subscription, and not a tutorial.',
     problemsHeading: 'What a browser-only Snapchat setup loses',
     problems: [
       {
@@ -352,6 +352,16 @@ export const PLATFORM_PAGES: PlatformPageData[] = [
       'Handover: the containers, the event map, and the recorded verification checks',
     ],
     lineId: 'capi',
+    proofSlugs: ['snapchat-pixel-test-events-proof'],
+    proofMax: 3,
+    proofNote: [
+      'From the published note: ',
+      {
+        slug: 'snapchat-pixel-test-events-proof',
+        text: 'Received and marked valid: a Snapchat Pixel installation, proven in Test Events',
+      },
+      ' — in Snapchat’s own Test Events, Purchase, Page View and Add Cart arrived via the Snap Pixel and were marked Valid, with the Pixel Helper confirming the same events firing on the live store.',
+    ],
     faqs: [
       {
         q: 'I already have the Snap Pixel. Why add the Conversions API?',
@@ -371,7 +381,7 @@ export const PLATFORM_PAGES: PlatformPageData[] = [
       },
       {
         q: 'Can I see a documented Snapchat engagement?',
-        a: 'Not yet — the studio has not published a Snapchat case note, and this page will not borrow another platform’s proof. What you can check is the method and the record: the same both-sides, deduplicated, test-first build is documented in the Meta, TikTok and Pinterest case notes, and every Snapchat setup is held to the same Verification Guarantee.',
+        a: 'Yes — a Snapchat Pixel installation is documented in the studio’s case notes: the pixel was installed on a Shopify store and verified in Snapchat’s own Test Events, where Purchase, Page View and Add Cart all arrived via the Snap Pixel and were marked Valid, with the Pixel Helper confirming the same events on the live store. That note documents the pixel half; the server-side Conversions API half is held to the same test-first standard and the same Verification Guarantee.',
       },
       ACCESS_FAQ('Snapchat advertiser account'),
     ],

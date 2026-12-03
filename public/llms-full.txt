@@ -49,7 +49,7 @@ A platform service page — there is no separate TikTok price; TikTok pixel + Ev
 
 ### Snapchat Pixel & Conversions API Setup — from $2,400 (delivered under CAPI Infrastructure)
 https://syncopsstudio.web.app/services/snapchat-tracking
-A platform service page — there is no separate Snapchat price; Snapchat pixel + Conversions API work is delivered under the published CAPI Infrastructure packages above ($2,400 / $5,800 / $12,000). What is delivered: Snap Pixel installed and verified through GTM; server-side Snapchat Conversions API in a server GTM container; one shared event_id on every browser/server pair; the full funnel wired with its identifiers; every event verified in Snapchat's own test tools; the Verification Guarantee. Documented proof: the studio has not published a Snapchat case note, and the service page says so rather than borrowing another platform's proof.
+A platform service page — there is no separate Snapchat price; Snapchat pixel + Conversions API work is delivered under the published CAPI Infrastructure packages above ($2,400 / $5,800 / $12,000). What is delivered: Snap Pixel installed and verified through GTM; server-side Snapchat Conversions API in a server GTM container; one shared event_id on every browser/server pair; the full funnel wired with its identifiers; every event verified in Snapchat's own test tools; the Verification Guarantee. Documented proof: a Snapchat Pixel installation for a Shopify store, verified in Snapchat's own Test Events — Purchase, Page View and Add Cart received via the Snap Pixel and marked Valid, with the Pixel Helper confirming the same events on the live store — https://syncopsstudio.web.app/notes/snapchat-pixel-test-events-proof
 
 ### Google Ads & GA4 Tracking Setup — from $590 (delivered under Analytics & Pixel Setup)
 https://syncopsstudio.web.app/services/google-tracking
@@ -148,6 +148,10 @@ Problem (as stated in the note): the Merchant Center account was suspended for m
 ### X pixel + Conversions API, deduplicated (X)
 https://syncopsstudio.web.app/notes/x-twitter-pixel-capi-integration
 Problem (as stated in the note): conversions were tracked by the browser pixel alone, so every blocked or dropped tag was a sale X never learned about. Fix: the X pixel installed and verified across the funnel, plus server-side Conversions API events sharing the same event identifiers as the browser events. Result (as stated in the note): the setup was delivered and verified, and the client rated the work 5.0 out of 5.
+
+### A Snapchat Pixel installation, proven in Test Events (Snapchat)
+https://syncopsstudio.web.app/notes/snapchat-pixel-test-events-proof
+Problem (as stated in the note): the store advertised on Snapchat with no verified measurement behind it — a pixel can be placed in minutes and still fire nothing, fire on the wrong pages, or send events too thin for the platform to use, and none of those faults show up in the ad account. Fix: the Snap Pixel installed across the store's funnel, then verified in two places — the Pixel Helper on the live store (Page View and View Content on a product page, Purchase at checkout with its full parameter set) and Snapchat's Test Events in Events Manager. Result (as stated in the note): in Snapchat's own Test Events, Purchase, Page View and Add Cart were all received via the Snap Pixel and marked Valid.
 
 ### Explainers and repair guides
 - [One purchase, counted once: deduplication, explained honestly](https://syncopsstudio.web.app/notes/deduplication-explained): run a pixel and a server API together and every purchase arrives twice; deduplication merges the pair into one event — how it works and what breaks it.

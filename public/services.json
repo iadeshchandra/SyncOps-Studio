@@ -197,7 +197,7 @@
       "name": "Snapchat Pixel & Conversions API Setup",
       "url": "https://syncopsstudio.web.app/services/snapchat-tracking",
       "tagline": "Snapchat, measured on both sides — pixel and server, counted once",
-      "description": "A platform service page, delivered under the CAPI Infrastructure packages (there is no separate Snapchat price): Snap Pixel installation and verification through GTM, server-side Snapchat Conversions API in a server GTM container, one shared event_id so pixel and server events deduplicate, and every event verified in Snapchat's own test tools before anything is called done. The studio has not published a Snapchat case note, and the page says so.",
+      "description": "A platform service page, delivered under the CAPI Infrastructure packages (there is no separate Snapchat price): Snap Pixel installation and verification through GTM, server-side Snapchat Conversions API in a server GTM container, one shared event_id so pixel and server events deduplicate, and every event verified in Snapchat's own test tools before anything is called done. A Snapchat Pixel installation is documented in the studio's case notes, verified in Snapchat's own Test Events.",
       "startingPriceUsd": 2400,
       "deliveredUnderServiceId": "capi",
       "packages": [
@@ -624,6 +624,13 @@
       "url": "https://syncopsstudio.web.app/notes/x-twitter-pixel-capi-integration",
       "platform": "X (Twitter)",
       "summary": "Server-side Conversions API events added on the same event identifiers as the browser events, so X receives each conversion once. Result as stated in the note: the setup was delivered and verified, and the client rated the work 5.0 out of 5."
+    },
+    {
+      "slug": "snapchat-pixel-test-events-proof",
+      "title": "Received and marked valid: a Snapchat Pixel installation, proven in Test Events",
+      "url": "https://syncopsstudio.web.app/notes/snapchat-pixel-test-events-proof",
+      "platform": "Snapchat",
+      "summary": "A Shopify store's Snap Pixel, installed across the funnel and verified in two places: the Pixel Helper on the live store (Page View and View Content on a product page, Purchase at checkout) and Snapchat's own Test Events. Result as stated in the note: in Snapchat's Test Events, Purchase, Page View and Add Cart were all received via the Snap Pixel and marked Valid."
     },
     {
       "slug": "deduplication-explained",

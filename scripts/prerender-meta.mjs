@@ -155,6 +155,7 @@ const notes = [
   ['meta-capi-events-not-showing', 'Meta CAPI Events Not Showing in Events Manager? Check the Token, Dataset and Test Code First', 'Meta CAPI events not showing in Events Manager usually means never sent, rejected, or sent to the wrong dataset. The checks that separate the three, in order.', '2026-12-02'],
   ['ga4-google-ads-conversions-dont-match', "Why GA4 and Google Ads Conversions Don't Match — and Which Part of the Gap Is Broken Tracking", 'GA4 and Google Ads conversions never match exactly — part of the gap is design, part is broken tracking. How to split the two and reconcile against real orders.', '2026-12-02'],
   ['ga4-consent-mode-explained', 'GA4 Consent Mode Explained: Basic vs Advanced, Denied Pings and Modelling', 'GA4 consent mode decides what Google can measure after a visitor answers the banner. Basic vs advanced, denied pings, modelling, and the checks that prove it.', '2026-12-02'],
+  ['snapchat-pixel-test-events-proof', 'Received and marked valid: a Snapchat Pixel installation, proven in Test Events', 'A Snapchat Pixel installation for a Shopify store, proven in Snapchat\u2019s own Test Events: Purchase, Page View and Add Cart all received and marked Valid.', '2026-12-03'],
 ];
 for (const [slug, title, description, date] of notes) {
   routes.push(P(`/notes/${slug}`, `${title} — SyncOps Studio`, description, {
