@@ -115,7 +115,8 @@ export type SeoKey =
   | 'home' | 'about' | 'process' | 'agencies' | 'contact' | 'faq' | 'pricing' | 'quote'
   | 'reviews' | 'case-studies' | 'notes' | 'work' | 'compare' | 'labs'
   | 'status' | 'terms' | 'privacy'
-  | 'tools' | 'toolLostConversions' | 'toolUtmBuilder' | 'toolDatalayerValidator' | 'toolTrackingChecker' | 'toolConsentChecker' | 'toolSgtmEstimator' | 'toolSignalLeakage' | 'toolPixelAuditor' | 'pixelAuditorPrivacy' | 'servicePinterest';
+  | 'tools' | 'toolLostConversions' | 'toolUtmBuilder' | 'toolDatalayerValidator' | 'toolTrackingChecker' | 'toolConsentChecker' | 'toolSgtmEstimator' | 'toolSignalLeakage' | 'toolPixelAuditor' | 'pixelAuditorPrivacy' | 'servicePinterest'
+  | 'serviceMeta' | 'serviceTiktok' | 'serviceSnapchat' | 'serviceGoogle' | 'serviceMicrosoft' | 'serviceX' | 'serviceReddit';
 
 /**
  * Each public page's Google title + description — the code defaults the
@@ -234,6 +235,34 @@ export const PAGE_SEO: Record<SeoKey, { title: string; description: string }> = 
   servicePinterest: {
     title: 'Pinterest Tag & Conversions API Setup — SyncOps Studio',
     description: 'Pinterest tag installation plus server-side Conversions API, deduplicated on one shared event_id and verified in Pinterest’s own test tools. Delivered under the published Analytics & Pixel Setup packages, from $590.',
+  },
+  serviceMeta: {
+    title: 'Meta Pixel & Conversions API Setup — SyncOps Studio',
+    description: 'Meta Pixel plus server-side Conversions API, deduplicated on one shared event_id and verified in Events Manager. Delivered under the published CAPI Infrastructure packages, from $2,400.',
+  },
+  serviceTiktok: {
+    title: 'TikTok Pixel & Events API Setup — SyncOps Studio',
+    description: 'TikTok pixel plus server-side Events API — the Purchase event fired from the completed order, deduplicated and verified in TikTok’s own test tools. Delivered under the published CAPI Infrastructure packages, from $2,400.',
+  },
+  serviceSnapchat: {
+    title: 'Snapchat Pixel & Conversions API Setup — SyncOps Studio',
+    description: 'Snap Pixel plus server-side Conversions API, deduplicated on one shared event_id and verified in Snapchat’s own test tools. Delivered under the published CAPI Infrastructure packages, from $2,400.',
+  },
+  serviceGoogle: {
+    title: 'Google Ads & GA4 Tracking Setup — SyncOps Studio',
+    description: 'GA4 and Google Ads conversion tracking through GTM — Enhanced Conversions, Consent Mode v2 and totals reconciled against real orders. Delivered under the published Analytics & Pixel Setup packages, from $590.',
+  },
+  serviceMicrosoft: {
+    title: 'Microsoft Ads UET & Conversion Setup — SyncOps Studio',
+    description: 'Microsoft Ads UET tag installation and conversion setup, verified firing clean — plus the documented account-reinstatement appeal method. Delivered under the published Analytics & Pixel Setup packages, from $590.',
+  },
+  serviceX: {
+    title: 'X (Twitter) Pixel & Conversions API Setup — SyncOps Studio',
+    description: 'X pixel plus server-side Conversions API on shared event identifiers — each conversion counted once, delivered and verified. Delivered under the published CAPI Infrastructure packages, from $2,400.',
+  },
+  serviceReddit: {
+    title: 'Reddit Pixel & Conversions API Setup — SyncOps Studio',
+    description: 'Reddit Pixel plus server-side Conversions API, deduplicated on one shared event_id and verified in Reddit’s own test tools. Delivered under the published CAPI Infrastructure packages, from $2,400.',
   },
 };
 

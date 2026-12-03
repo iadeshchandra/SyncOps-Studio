@@ -13,16 +13,17 @@
 import { Link } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
 
-const CHANNELS: { name: string; ids: string; to?: string }[] = [
-  { name: 'Meta', ids: 'fbq · Conversions API' },
-  { name: 'Google Ads & GA4', ids: 'gtag · Enhanced Conversions' },
-  { name: 'TikTok', ids: 'ttq · Events API' },
-  // Pinterest has a dedicated setup page (delivered under Analytics &
-  // Pixel Setup) — the card links to it.
-  { name: 'Pinterest', ids: 'pintrk · Conversions API', to: '/services/pinterest-tracking' },
-  { name: 'Snapchat', ids: 'snaptr · Conversions API' },
-  { name: 'Reddit', ids: 'rdt · Conversions API' },
-  { name: 'Microsoft Ads', ids: 'uetq · UET' },
+const CHANNELS: { name: string; ids: string; to: string; pageLabel: string }[] = [
+  // Every channel has a dedicated setup page (delivered under a
+  // published service line) — the card links to it.
+  { name: 'Meta', ids: 'fbq · Conversions API', to: '/services/meta-tracking', pageLabel: 'Meta' },
+  { name: 'Google Ads & GA4', ids: 'gtag · Enhanced Conversions', to: '/services/google-tracking', pageLabel: 'Google' },
+  { name: 'TikTok', ids: 'ttq · Events API', to: '/services/tiktok-tracking', pageLabel: 'TikTok' },
+  { name: 'Pinterest', ids: 'pintrk · Conversions API', to: '/services/pinterest-tracking', pageLabel: 'Pinterest' },
+  { name: 'Snapchat', ids: 'snaptr · Conversions API', to: '/services/snapchat-tracking', pageLabel: 'Snapchat' },
+  { name: 'Reddit', ids: 'rdt · Conversions API', to: '/services/reddit-tracking', pageLabel: 'Reddit' },
+  { name: 'Microsoft Ads', ids: 'uetq · UET', to: '/services/microsoft-tracking', pageLabel: 'Microsoft Ads' },
+  { name: 'X (Twitter)', ids: 'twq · Conversions API', to: '/services/x-tracking', pageLabel: 'X' },
 ];
 
 export default function ChannelCoverage() {
@@ -47,7 +48,7 @@ export default function ChannelCoverage() {
                 {c.ids}
               </p>
               {c.to && (
-                <p className="mt-2 text-xs font-semibold text-cyan-300">See the Pinterest setup page</p>
+                <p className="mt-2 text-xs font-semibold text-cyan-300">See the {c.pageLabel} setup page</p>
               )}
             </>
           );

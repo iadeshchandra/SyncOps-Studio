@@ -51,6 +51,7 @@ const Contact = lazy(() => import('./pages/Contact'));
 const CaseStudiesPage = lazy(() => import('./pages/CaseStudiesPage'));
 const ServiceDetail = lazy(() => import('./pages/ServiceDetail'));
 const PinterestTracking = lazy(() => import('./pages/PinterestTracking'));
+const PlatformTracking = lazy(() => import('./pages/PlatformTracking'));
 const FaqPage = lazy(() => import('./pages/FaqPage'));
 const Process = lazy(() => import('./pages/Process'));
 const ForAgencies = lazy(() => import('./pages/ForAgencies'));
@@ -140,6 +141,13 @@ export default function App() {
               <Route path="/contact" element={<Contact />} />
               <Route path="/case-studies" element={<CaseStudiesPage />} />
               <Route path="/services/pinterest-tracking" element={<PinterestTracking />} />
+              <Route path="/services/meta-tracking" element={<PlatformTracking platformId="meta" />} />
+              <Route path="/services/tiktok-tracking" element={<PlatformTracking platformId="tiktok" />} />
+              <Route path="/services/snapchat-tracking" element={<PlatformTracking platformId="snapchat" />} />
+              <Route path="/services/google-tracking" element={<PlatformTracking platformId="google" />} />
+              <Route path="/services/microsoft-tracking" element={<PlatformTracking platformId="microsoft" />} />
+              <Route path="/services/x-tracking" element={<PlatformTracking platformId="x" />} />
+              <Route path="/services/reddit-tracking" element={<PlatformTracking platformId="reddit" />} />
               <Route path="/services/:lineId" element={<ServiceDetail />} />
               <Route path="/faq" element={<FaqPage />} />
               <Route path="/process" element={<Process />} />

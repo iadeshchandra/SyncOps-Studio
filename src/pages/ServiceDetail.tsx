@@ -83,6 +83,36 @@ const SERVICE_CHANNELS: Record<string, boolean> = {
  * service line — it is this line's work for one platform, with its own
  * page so buyers (and AI assistants) can find and cite it. */
 const SERVICE_PLATFORM_PAGES: Record<string, { heading: string; links: { to: string; label: string; note: string }[] }> = {
+  capi: {
+    heading: 'Platform setup pages',
+    links: [
+      {
+        to: '/services/meta-tracking',
+        label: 'Meta Pixel & Conversions API Setup',
+        note: 'Meta pixel + server-side CAPI, deduplicated and verified in Events Manager — delivered under these packages.',
+      },
+      {
+        to: '/services/tiktok-tracking',
+        label: 'TikTok Pixel & Events API Setup',
+        note: 'TikTok pixel + server-side Events API — Purchase fired from the completed order, not a page load.',
+      },
+      {
+        to: '/services/snapchat-tracking',
+        label: 'Snapchat Pixel & Conversions API Setup',
+        note: 'Snap Pixel + server-side CAPI, deduplicated on one event_id and verified in Snapchat’s own test tools.',
+      },
+      {
+        to: '/services/x-tracking',
+        label: 'X (Twitter) Pixel & Conversions API Setup',
+        note: 'X pixel + server-side CAPI on shared event identifiers — documented since 2022, each conversion counted once.',
+      },
+      {
+        to: '/services/reddit-tracking',
+        label: 'Reddit Pixel & Conversions API Setup',
+        note: 'Reddit Pixel + server-side CAPI, deduplicated on one event_id and verified in Reddit’s own test tools.',
+      },
+    ],
+  },
   analytics: {
     heading: 'Platform setup pages',
     links: [
@@ -90,6 +120,16 @@ const SERVICE_PLATFORM_PAGES: Record<string, { heading: string; links: { to: str
         to: '/services/pinterest-tracking',
         label: 'Pinterest Tag & Conversions API Setup',
         note: 'Pinterest tag + server-side CAPI, deduplicated and verified — delivered under these packages.',
+      },
+      {
+        to: '/services/google-tracking',
+        label: 'Google Ads & GA4 Tracking Setup',
+        note: 'GA4 + Google Ads through GTM — Enhanced Conversions, Consent Mode v2, totals reconciled against real orders.',
+      },
+      {
+        to: '/services/microsoft-tracking',
+        label: 'Microsoft Ads UET & Conversion Setup',
+        note: 'UET tag verified firing clean, conversion goals checked against real actions — plus the documented reinstatement appeal method.',
       },
     ],
   },
