@@ -14,9 +14,20 @@
  * The route table mirrors the usePageMeta strings in src/pages and the
  * data in src/data (services, articles, products). If a page's meta
  * changes, change it here too.
+ *
+ * Each route file also carries a STATIC BODY snapshot inside #root:
+ * the page's real headline, intro copy, key section headings and
+ * primary links, generated below from the same code-default data the
+ * app renders (src/data/*.ts, imported directly). Crawlers that do
+ * not run JavaScript — and Google's first fetch — otherwise see an
+ * empty shell and report soft-404s. The snapshot is plain, visible,
+ * semantic HTML (no hiding tricks): React's createRoot owns #root
+ * and removes these children on its first render, so visitors never
+ * see duplicated content.
  */
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { tmpdir } from 'node:os';
 
 const ORIGIN = 'https://syncopsstudio.web.app';
 const dist = new URL('../dist/', import.meta.url).pathname;
@@ -33,6 +44,339 @@ const ORG = {
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const escAttr = (s) => esc(s).replace(/"/g, '&quot;');
+
+/* ------------------------------------------------------------------ */
+/* Static body content, generated from the app's code-default data.   */
+/* The .ts data files are imported directly (Node strips their types */
+/* at runtime). platforms.ts has one extensionless value import      */
+/* ('./services') that Node's ESM resolver rejects, so that single   */
+/* specifier is rewritten to an absolute file URL in a temp copy.    */
+/* ------------------------------------------------------------------ */
+const srcUrl = (p) => new URL(`../src/${p}`, import.meta.url);
+const dataHref = (p) => srcUrl(`data/${p}`).href;
+const contentData = await import(dataHref('content.ts'));
+const servicesData = await import(dataHref('services.ts'));
+const articlesData = await import(dataHref('articles.ts'));
+const toolsData = await import(dataHref('tools.ts'));
+const productsData = await import(dataHref('products.ts'));
+const platformsSource = readFileSync(srcUrl('data/platforms.ts'), 'utf8')
+  .replace("from './services'", `from '${dataHref('services.ts')}'`);
+const platformsTmp = join(tmpdir(), 'syncops-platforms-prerender.ts');
+writeFileSync(platformsTmp, platformsSource);
+const platformsData = await import(platformsTmp);
+rmSync(platformsTmp, { force: true });
+
+const { PAGE_WORDS, PIPELINE_STEPS, PROOF_STATS, PROOF_QUOTES } = contentData;
+const { SERVICE_LINES, VERIFICATION_GUARANTEE } = servicesData;
+const { DEFAULT_ARTICLES } = articlesData;
+const { TOOLS } = toolsData;
+const { DEFAULT_PRODUCTS } = productsData;
+const { PLATFORM_PAGES } = platformsData;
+
+/** Unescape a single-quoted TS string literal captured from source. */
+const unesc = (s) => s
+  .replace(/\\u([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16)))
+  .replace(/\\'/g, "'")
+  .replace(/\\"/g, '"')
+  .replace(/\\n/g, ' ')
+  .replace(/\s+/g, ' ')
+  .trim();
+const litAll = (src, re) => [...src.matchAll(re)].map((m) => unesc(m[1]));
+
+/* Homepage hero defaults live in src/lib/siteConfig.ts, which cannot
+ * be imported here (it pulls in Firebase); its literals are extracted
+ * from source instead — still the same code defaults, never copies
+ * typed by hand. */
+const siteConfigSrc = readFileSync(srcUrl('lib/siteConfig.ts'), 'utf8');
+const heroLit = (re, label) => {
+  const m = siteConfigSrc.match(re);
+  if (!m) throw new Error(`prerender: siteConfig literal missing (${label})`);
+  return unesc(m[1]);
+};
+const HERO = {
+  eyebrow: heroLit(/heroEyebrow:\s*'((?:[^'\\]|\\.)*)'/, 'heroEyebrow'),
+  title: heroLit(/heroTitle:\s*'((?:[^'\\]|\\.)*)'/, 'heroTitle'),
+  subtitle: heroLit(/heroSubtitle:\s*'((?:[^'\\]|\\.)*)'/, 'heroSubtitle'),
+  stats: [...siteConfigSrc.matchAll(/\{ value: '([^']+)', label: '([^']+)' \}/g)]
+    .slice(0, 3)
+    .map((m) => ({ value: m[1], label: m[2] })),
+};
+
+/* FAQ Q&As live in a .tsx component (not importable); extract the
+ * string literals from its data arrays in source order. */
+const faqSrc = readFileSync(srcUrl('components/FaqList.tsx'), 'utf8');
+const FAQ_QS = litAll(faqSrc, /\bq:\s*'((?:[^'\\]|\\.)*)'/g);
+const FAQ_AS = litAll(faqSrc, /\ba:\s*'((?:[^'\\]|\\.)*)'/g);
+const FAQS = FAQ_QS.map((q, i) => ({ q, a: FAQ_AS[i] ?? '' })).filter((f) => f.a.length > 20);
+
+/* Legal pages keep their section titles in a SECTIONS array inside
+ * the page component; extract them the same way. */
+const legalTitles = (file) => litAll(readFileSync(srcUrl(`pages/${file}`), 'utf8'), /\btitle:\s*'((?:[^'\\]|\\.)*)'/g);
+
+/* ------------------------- body builders ------------------------- */
+const clean = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
+const words = (s, n) => {
+  const w = clean(s).split(' ').filter(Boolean);
+  return w.length > n ? w.slice(0, n).join(' ') + '…' : clean(s);
+};
+const pTag = (t) => `<p>${esc(clean(t))}</p>`;
+const h2Tag = (t) => `<h2>${esc(clean(t))}</h2>`;
+const listOf = (items) => `<ul>${items.map((i) => `<li>${i}</li>`).join('')}</ul>`;
+const linkList = (items) => listOf(items.map(([href, label, desc]) =>
+  `<a href="${escAttr(href)}">${esc(label)}</a>${desc ? ` — ${esc(clean(desc))}` : ''}`));
+const section = (heading, inner) => `<section>${h2Tag(heading)}${inner}</section>`;
+
+const NAV_SECTION = section('Explore SyncOps Studio', linkList([
+  ['/services/capi', 'Services', 'server-side tracking, analytics and app builds'],
+  ['/pricing', 'Pricing', 'every package and price, published'],
+  ['/process', 'How we work', 'written scoping, fixed scope, verified delivery'],
+  ['/case-studies', 'Case studies', 'documented repairs from real engagements'],
+  ['/notes', 'Field notes', 'what broke, how it was diagnosed, what fixed it'],
+  ['/tools', 'Free tools', 'calculators and checkers that show their working'],
+  ['/contact', 'Contact', 'email the architect directly'],
+  ['/quote', 'Get a fixed quote', 'for shapes the packages do not describe'],
+]));
+
+function bodyBlock(h1, intro, sections, eyebrow) {
+  const inner = `<header>${eyebrow ? `<p>${esc(clean(eyebrow))}</p>` : ''}<h1>${esc(clean(h1))}</h1>${intro ? pTag(intro) : ''}</header><main>${sections.join('')}</main>${NAV_SECTION}`;
+  const text = inner.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!clean(h1) || text.length < 200) {
+    throw new Error(`prerender: body content too thin for h1 "${h1}" (${text.length} chars)`);
+  }
+  return `<div id="prerender">${inner}</div>`;
+}
+
+const faqSection = (faqs, heading = 'Asked straight, answered straight') =>
+  section(heading, faqs.map((f) => `<h3>${esc(clean(f.q))}</h3>${pTag(words(f.a, 60))}`).join(''));
+
+const packagesSection = (line, heading = 'Packages and prices') =>
+  section(heading, line.packages.map((pkg) =>
+    `<h3>${esc(pkg.name)} — ${esc(servicesData.displayPrice(pkg))}</h3>${pTag(pkg.blurb)}${listOf(pkg.features.slice(0, 4).map((f) => esc(clean(f))))}`,
+  ).join(''));
+
+const guaranteeSection = () => section('The Verification Guarantee', pTag(VERIFICATION_GUARANTEE));
+
+const serviceLinksSection = (heading = 'Services') =>
+  section(heading, linkList(SERVICE_LINES.map((l) => [`/services/${l.id}`, l.name, l.tagline])));
+
+const statsSection = (heading = 'The record') =>
+  section(heading, listOf(PROOF_STATS.map((s) => `<strong>${esc(s.value)}</strong> ${esc(clean(s.label))}`)));
+
+function articleBodySections(article) {
+  const paras = String(article.body ?? '')
+    .split(/\n\n+/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .filter((s) => !s.startsWith('[')); // drop [cta:] / [video:] blocks
+  const out = [];
+  let budget = 150;
+  let heads = 0;
+  for (const para of paras) {
+    if (budget <= 0) break;
+    const isHead = /^#{1,3}\s/.test(para) || (para.length <= 90 && !/[a-z]/.test(para.replace(/\[.*?\]/g, '')) && /[A-Z]/.test(para));
+    if (isHead && heads < 4) {
+      out.push(h2Tag(para.replace(/^#{1,3}\s*/, '')));
+      heads += 1;
+    } else {
+      const text = words(para, Math.max(budget, 0));
+      out.push(pTag(text));
+      budget -= clean(para).split(' ').length;
+    }
+  }
+  return [section('From the note', out.join(''))];
+}
+
+const TOOL_HEADS = {
+  'lost-conversions-calculator': ['How many conversions are your ads not seeing?', 'Safari and Firefox tracking prevention, ad blockers and consent refusals mean a share of your real orders never reaches Meta, Google or TikTok — so their algorithms optimise against a partial picture. This calculator estimates that invisible share and what server-side tracking could recover. It is an estimate with its formula printed below, not a measurement.'],
+  'utm-builder': ['UTM builder for ecommerce campaigns', 'Google’s own builder makes one link at a time with no memory of your channels. This one carries the source/medium pairs GA4 actually groups by, enforces the lowercase discipline that keeps reports clean, and builds a whole campaign’s links in bulk.'],
+  'datalayer-validator': ['GA4 dataLayer Validator', 'Paste a dataLayer.push from your site — a purchase, an add_to_cart, any ecommerce event — and see it checked line by line against Google’s GA4 ecommerce specification. Everything runs in your browser: nothing you paste is sent anywhere or stored.'],
+  'tracking-checker': ['What tracking can the public see on your site?', 'Enter your site and this check reads the same public code every visitor’s browser downloads — your homepage source and your published GTM container — and shows, with evidence, which pixels and tags are installed, which are missing from public view, and which it honestly cannot judge.'],
+  'consent-mode-checker': ['Consent Mode v2 Checker & Generator', 'Since March 2024, Google requires four consent signals for ads features in the EEA — and the two new ones (ad_user_data and ad_personalization) are missing from most snippets we audit. Paste yours to check it, or generate a correct one.'],
+  'sgtm-cost-estimator': ['Server-Side GTM Cost Estimator', '“How much does server-side tagging cost to run?” has two honest answers — a managed host that charges per request, or Google Cloud servers you run yourself at a mostly fixed cost. Put your traffic in and see both, with the assumptions printed.'],
+  'signal-leakage-estimator': ['How much revenue are your pixels failing to report?', 'Your ad platforms only optimise on the conversions they receive — and browser pixels lose a share of them to Safari and Firefox tracking prevention, iOS privacy rules and ad blockers. Two numbers you already know — your ad spend and your reported ROAS — are enough to model what that missing share is worth. It is a model with its assumptions printed below, not a measurement of your store.'],
+  'pixel-auditor': ['Every pixel and tag on a page — seen from inside the browser', 'The SyncOps Pixel Auditor is a free Chrome extension that audits the page you are looking at, in your own browser: which pixels and tags are really installed, the IDs they carry, the events they fire, and the ones installed twice. No server reads your site from outside and guesses — the audit happens where the tags actually run.'],
+};
+
+function bodyFor(route) {
+  const path = route.path;
+  const seoIntro = route.description;
+
+  const line = SERVICE_LINES.find((l) => path === `/services/${l.id}`);
+  if (line) {
+    const others = PLATFORM_PAGES.filter((pl) => pl.lineId === line.id);
+    const sections = [packagesSection(line), guaranteeSection()];
+    if (others.length) {
+      sections.push(section('Platform setup pages', linkList(others.map((pl) => [pl.route, pl.name, pl.lead]))));
+    }
+    sections.push(serviceLinksSection('All services'));
+    return bodyBlock(line.name, `${line.tagline}. ${line.description}`, sections);
+  }
+
+  const plat = PLATFORM_PAGES.find((pl) => pl.route === path);
+  if (plat) {
+    const parent = SERVICE_LINES.find((l) => l.id === plat.lineId);
+    return bodyBlock(plat.name, plat.intro, [
+      section(plat.problemsHeading, plat.problems.map((pr) => `<h3>${esc(clean(pr.title))}</h3>${pTag(pr.body)}`).join('')),
+      section('The setup, item by item', listOf(plat.delivered.map((d) => esc(clean(d))))),
+      guaranteeSection(),
+      section(`Delivered under ${parent.name}`, pTag(`This service is delivered under the studio's ${parent.name} packages — the same packages, the same prices, the same Verification Guarantee.`) + linkList([[`/services/${parent.id}`, `${parent.name} — packages and prices`, parent.tagline]])),
+      faqSection(plat.faqs.slice(0, 3)),
+    ], plat.eyebrow);
+  }
+
+  if (path.startsWith('/notes/')) {
+    const article = DEFAULT_ARTICLES.find((a) => a.id === path.slice('/notes/'.length));
+    if (!article) throw new Error(`prerender: no article data for ${path}`);
+    return bodyBlock(article.title, article.excerpt, [
+      ...articleBodySections(article),
+      section('More field notes', linkList([['/notes', 'Field Notes', 'repairs and guides from real engagements'], ['/case-studies', 'Case studies', 'documented repairs with the proof attached']])),
+    ]);
+  }
+
+  if (path.startsWith('/tools/')) {
+    const tool = TOOLS.find((t) => path === `/tools/${t.slug}`);
+    if (!tool) throw new Error(`prerender: no tool data for ${path}`);
+    const [h1, intro] = TOOL_HEADS[tool.slug] ?? [tool.name, tool.blurb];
+    return bodyBlock(h1, intro, [
+      section('What it does', pTag(tool.blurb) + pTag(tool.benefit)),
+      section('All free tools', linkList(TOOLS.map((t) => [`/tools/${t.slug}`, t.name, t.blurb]))),
+    ]);
+  }
+
+  if (path.startsWith('/work/')) {
+    const product = DEFAULT_PRODUCTS.find((pr) => path === `/work/${pr.id}`);
+    if (!product) throw new Error(`prerender: no product data for ${path}`);
+    return bodyBlock(product.heroHeadline || product.name, product.heroSubcopy || product.description, [
+      section(product.name, pTag(product.description)),
+      section('Why it exists', listOf((product.whyPoints ?? []).slice(0, 4).map((w) => esc(clean(typeof w === 'string' ? w : w.title ?? ''))))),
+      section('More work', linkList([['/work', 'Work', 'every product the studio has shipped']])),
+    ]);
+  }
+
+  switch (path) {
+    case '/about': {
+      const w = PAGE_WORDS.about;
+      return bodyBlock(w.title, w.intro, [
+        statsSection(),
+        section('What clients say', PROOF_QUOTES.slice(0, 2).map((q) => `<blockquote>${pTag(q.quote)}<p>— ${esc(clean(q.author))}, ${esc(clean(q.context))}</p></blockquote>`).join('')),
+        serviceLinksSection(),
+      ]);
+    }
+    case '/process': {
+      const w = PAGE_WORDS.process;
+      return bodyBlock(w.title, w.intro, [
+        section('The SyncOps pipeline', PIPELINE_STEPS.map((s) => `<h3>${esc(clean(s.title))}</h3>${pTag(s.desc)}`).join('')),
+        guaranteeSection(),
+      ]);
+    }
+    case '/for-agencies': {
+      const w = PAGE_WORDS.agencies;
+      return bodyBlock(w.title, w.intro, [statsSection(), serviceLinksSection()]);
+    }
+    case '/contact': {
+      const w = PAGE_WORDS.contact;
+      return bodyBlock(w.title, w.intro, [
+        section('Ways to reach the studio', linkList([
+          ['mailto:iadeshchandra@gmail.com', 'iadeshchandra@gmail.com', 'email the architect directly'],
+          ['/quote', 'Get a fixed quote', 'scoped from the published rates, within one business day'],
+          ['https://www.fiverr.com/adesh_chandra', 'SyncOps Studio on Fiverr', 'the public review record lives there'],
+        ])),
+      ]);
+    }
+    case '/pricing':
+      return bodyBlock('Every package, every price', seoIntro, [
+        ...SERVICE_LINES.map((l) => packagesSection(l, `${l.name} — ${l.tagline}`)),
+        guaranteeSection(),
+      ]);
+    case '/faq':
+      return bodyBlock('Questions, answered straight', seoIntro, [faqSection(FAQS, 'Frequently asked questions')]);
+    case '/case-studies': {
+      const cases = DEFAULT_ARTICLES.filter((a) => a.problem || a.category === 'Case Notes');
+      return bodyBlock('Documented repairs, not testimonials with charts',
+        'Each report below is a real engagement with the client’s details removed: what was broken, how it was found, what fixed it, and the proof it worked. The numbers we claim anywhere are the ones you can check.', [
+          section('From the repair bench', cases.map((a) =>
+            `<h3>${esc(clean(a.title))}</h3>${pTag(a.excerpt)}${a.problem ? pTag(`Before — the problem: ${a.problem}`) : ''}${a.result ? pTag(`The result: ${a.result}`) : ''}<p><a href="/notes/${escAttr(a.id)}">Read the full report</a></p>`,
+          ).join('')),
+          section('The review record', pTag('The studio’s public, verifiable review record — 4.9/5 across 323 Fiverr reviews — is collected on the Reviews page.') + linkList([['/reviews', 'Reviews', 'what clients say, in public']])),
+        ]);
+    }
+    case '/reviews':
+      return bodyBlock('Rated by the people who paid', seoIntro, [
+        statsSection(),
+        section('What clients say', PROOF_QUOTES.map((q) => `<blockquote>${pTag(q.quote)}<p>— ${esc(clean(q.author))}, ${esc(clean(q.context))}</p></blockquote>`).join('')),
+      ]);
+    case '/notes':
+      return bodyBlock('Notes from the measurement layer.',
+        'What we learn auditing and rebuilding tracking stacks for a living — signal loss, match quality, consent, and the plumbing in between.', [
+          section('Field notes', [...DEFAULT_ARTICLES].filter((a) => a.published !== false).sort((x, y) => (x.order ?? 0) - (y.order ?? 0)).map((a) =>
+            `<h3>${esc(clean(a.title))}</h3>${pTag(a.excerpt)}<p><a href="/notes/${escAttr(a.id)}">Read the note</a></p>`,
+          ).join('')),
+        ]);
+    case '/tools':
+      return bodyBlock('Tools that show their working', seoIntro, [
+        section('Free tools', linkList(TOOLS.map((t) => [`/tools/${t.slug}`, t.name, t.blurb]))),
+      ]);
+    case '/work':
+      return bodyBlock('Work', 'Real software, shipped. Every product below was engineered by the studio — this is what we can build for you.', [
+        section('Products', linkList(DEFAULT_PRODUCTS.filter((pr) => pr.published !== false).map((pr) => [`/work/${pr.id}`, pr.name, `${pr.tagline} — ${pr.description}`]))),
+      ]);
+    case '/compare':
+      return bodyBlock('Done-for-you vs DIY server-side tracking',
+        'Stape and PixelFly sell hosting and platforms — infrastructure you configure, run and maintain yourself. SyncOps Studio sells none of that: no servers, no hosting, no subscription to a platform.', [
+          section('The difference', pTag('SyncOps Studio is a done-for-you service: you hire the architect, and the setup is built, verified and handed over in your own accounts. The platforms sell the infrastructure and leave the architecture to you.')),
+          serviceLinksSection(),
+        ]);
+    case '/status':
+      return bodyBlock('System Status', seoIntro, [
+        section('Telemetry nodes', pTag('The studio’s telemetry model: what is watched, how uptime is designed for, and how incidents are drilled before they happen.')),
+        section('Edge stream — simulated', pTag('A demonstration of the edge event stream — labelled as simulated, because the studio does not publish invented live data.')),
+        section('Incident drills', pTag('Incident-response drills: the failure modes that are rehearsed so a real outage is a procedure, not a surprise.')),
+      ]);
+    case '/labs':
+      return bodyBlock('Build the payload. Own the signal.',
+        'The same tooling our Lead Architects use on client engagements: a live Conversions API payload workbench and a first-party DNS generator. Everything runs in your browser — no data leaves this page until you dispatch it yourself.', [
+          section('Architectural deep dives', pTag('Masterclasses and workbenches on server-side tracking: payload anatomy, first-party DNS, deduplication and verification — the tooling the studio uses on client engagements.')),
+          section('Free tools', linkList(TOOLS.map((t) => [`/tools/${t.slug}`, t.name, t.blurb]))),
+        ]);
+    case '/quote':
+      return bodyBlock('A fixed quote for a shape the packages don’t describe', seoIntro, [serviceLinksSection('Start from a published package')]);
+    case '/terms':
+      return bodyBlock('Terms & Refunds', seoIntro, [
+        section('Sections', listOf(legalTitles('Terms.tsx').map((t) => esc(clean(t))))),
+        section('The engagement', pTag('How a SyncOps Studio engagement works: fixed scope, direct payments, the refund policy, revision rounds, timelines and your data rights — the full terms are on this page.')),
+      ]);
+    case '/privacy':
+      return bodyBlock('Privacy Policy', seoIntro, [
+        section('Sections', listOf(legalTitles('Privacy.tsx').map((t) => esc(clean(t))))),
+        section('Who we are', pTag('What data SyncOps Studio collects and why, cookies and Google AdSense advertising, who processes data, and your export and deletion rights — the full policy is on this page.')),
+      ]);
+    case '/privacy/pixel-auditor':
+      return bodyBlock('Pixel Auditor Privacy Policy', seoIntro, [
+        section('Sections', listOf(legalTitles('PixelAuditorPrivacy.tsx').map((t) => esc(clean(t))))),
+        section('The short version', pTag('The SyncOps Pixel Auditor Chrome extension collects no data, makes no network calls, and keeps funnel-walk recordings only in your browser’s session storage, on your machine, only until the walk ends.')),
+      ]);
+    default:
+      return bodyBlock(route.crumbName, seoIntro, [serviceLinksSection()]);
+  }
+}
+
+function homeBody() {
+  return bodyBlock(HERO.title, HERO.subtitle, [
+    section('The record', listOf(HERO.stats.map((s) => `<strong>${esc(s.value)}</strong> ${esc(clean(s.label))}`))),
+    serviceLinksSection('What the studio does'),
+    section('How we work', PIPELINE_STEPS.map((s) => `<h3>${esc(clean(s.title))}</h3>${pTag(words(s.desc, 40))}`).join('')),
+    guaranteeSection(),
+  ], HERO.eyebrow);
+}
+
+/* Replace the hidden homepage loading shell inside #root with the
+ * route's static body snapshot. The shell markup ends with the root
+ * close tag right before the shell-unhide inline script. */
+const SHELL_RE = /<div id="shell"[\s\S]*?<\/div><\/div>(?=\s*<script>if\(location\.pathname)/;
+function injectBody(html, bodyHtml, label) {
+  if (!SHELL_RE.test(html)) throw new Error(`prerender: shell anchor missing (${label})`);
+  return html.replace(SHELL_RE, `${bodyHtml}</div>`);
+}
 
 function render(route) {
   const url = ORIGIN + route.path;
@@ -87,6 +431,7 @@ function render(route) {
     .map((g) => `    <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', ...g })}</script>`)
     .join('\n');
   html = html.replace('  </head>', ld + '\n  </head>');
+  html = injectBody(html, bodyFor(route), route.path);
   const out = join(dist, route.path.replace(/^\//, '') + '.html');
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, html);
@@ -166,4 +511,9 @@ for (const [slug, title, description, date] of notes) {
 }
 
 for (const r of routes) render(r);
-console.log(`prerender-meta: ${routes.length} routes done`);
+
+/* The homepage's route file is dist/index.html itself; its head meta
+ * is already the homepage's own, so only the body snapshot is added. */
+writeFileSync(join(dist, 'index.html'), injectBody(shell, homeBody(), '/'));
+console.log('prerendered /');
+console.log(`prerender-meta: ${routes.length} routes + home done`);
