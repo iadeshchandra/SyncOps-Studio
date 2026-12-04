@@ -277,14 +277,20 @@ export const PIXEL_AUDITOR_EXTENSION: ExtensionRecord = {
   distribution: {
     store_status: 'pre-store',
     store_url: null,
-    current_version: '2.1.0',
+    current_version: '3.0.0',
     zip_url:
-      'https://github.com/iadeshchandra/syncops-pixel-auditor/releases/download/v2.1.0/syncops-pixel-auditor-v2.1.0.zip',
+      'https://github.com/iadeshchandra/syncops-pixel-auditor/releases/download/v3.0.0/syncops-pixel-auditor-v3.0.0.zip',
     github_repo_url: 'https://github.com/iadeshchandra/syncops-pixel-auditor',
     download_label: 'Download the extension (.zip)',
     store_chip_text: 'Store listing in preparation',
     store_status_changed_at: null,
     changelog: [
+      {
+        version: '3.0.0',
+        date: '2026-12-04',
+        notes:
+          'The Complete Extension: tech-stack profiler (261 technologies) + side panel workspace, live event watcher, cross-page ID consistency, reject-all consent test, duplicate explainer, Shopify checkout-era check, Tag Gateway + Enhanced Conversions detection, PII privacy scan, JSON-LD sanity, dataLayer timeline, fix-steps library, journey templates, re-check reminders, validator links, dark mode, history import/export.',
+      },
       {
         version: '2.1.0',
         date: '2026-12-04',
@@ -305,7 +311,7 @@ export const PIXEL_AUDITOR_EXTENSION: ExtensionRecord = {
       subline:
         'Pixel Auditor inspects the page you are looking at, in your own browser, and reports the browser tags that are actually installed — across 33 known signatures, with exact IDs, duplicates flagged, and the events each tag genuinely saw. Then it walks your whole funnel and shows you the coverage matrix.',
       coverageSummary:
-        '33 known signatures in six families — Ad platforms 14 (Meta, Google Ads & GA4, TikTok, Pinterest, Snapchat, Reddit, Bing UET / Microsoft Ads, X / Twitter, LinkedIn Insight, Quora, Taboola, Outbrain, Criteo, Amazon Ads) · Analytics 7 (Segment, Adobe Analytics / Launch, Matomo, Plausible, Mixpanel, Amplitude, Heap) · Tag managers 1 (Tealium — plus Google Tag Manager containers, detected as infrastructure, not counted in the 33) · Experience & CRM 5 (Klaviyo, Microsoft Clarity, Hotjar, FullStory, HubSpot) · Consent 3 (OneTrust, Cookiebot, Usercentrics) · Chat 3 (Tawk.to, Intercom, Crisp). Free · Chrome · No account, no sign-up, nothing collected.',
+        '33 known signatures in six families — Ad platforms 14 (Meta, Google Ads & GA4, TikTok, Pinterest, Snapchat, Reddit, Bing UET / Microsoft Ads, X / Twitter, LinkedIn Insight, Quora, Taboola, Outbrain, Criteo, Amazon Ads) · Analytics 7 (Segment, Adobe Analytics / Launch, Matomo, Plausible, Mixpanel, Amplitude, Heap) · Tag managers 1 (Tealium — plus Google Tag Manager containers, detected as infrastructure, not counted in the 33) · Experience & CRM 5 (Klaviyo, Microsoft Clarity, Hotjar, FullStory, HubSpot) · Consent 3 (OneTrust, Cookiebot, Usercentrics) · Chat 3 (Tawk.to, Intercom, Crisp). Free · Chrome · No account, no sign-up, nothing collected. Plus a tech-stack profiler: 261 technologies recognised from our own fingerprint set — store platforms, themes, apps, payment and analytics tools — shown beside the pixel audit in the side panel.',
     },
     installSteps: [
       {
@@ -359,7 +365,7 @@ export const PIXEL_AUDITOR_EXTENSION: ExtensionRecord = {
     funnelWalk:
       "The funnel walk — the whole journey, not one page. In the popup's Funnel walk box: type a domain and click Start funnel walk (Chrome asks for permission for that domain only — allow it); walk the funnel like a buyer — home, product, cart, checkout — with every page audited as it loads; then click Stop & build report. You get a coverage matrix — platforms × funnel events — showing exactly which platform saw your AddToCart, and which never saw your Purchase. Stopping the walk removes the recording scripts and the domain permission. Steps you did not visit are not audited — and the report says so. The walk report copies as plain text too, matrix included.",
     updateNote:
-      'How updates reach you depends on how you installed. From the Chrome Web Store: nothing to do — Chrome updates the extension automatically. From the direct download: direct installs don\'t auto-update. When a new version is released, updating takes a minute: (1) download the new ZIP (the button in the Install section always serves the current version) and unzip it; (2) open chrome://extensions and remove the old install — click Remove on the SyncOps Pixel Auditor card; (3) click Load unpacked and select the new folder — the one that contains manifest.json. The popup carries a small version line — “v2.0.0 — check for updates” — that links back to the extension page; if the version shown on the page is higher than the one in your popup, an update is waiting.',
+      'How updates reach you depends on how you installed. From the Chrome Web Store: nothing to do — Chrome updates the extension automatically. From the direct download: direct installs don\'t auto-update. When a new version is released, updating takes a minute: (1) download the new ZIP (the button in the Install section always serves the current version) and unzip it; (2) open chrome://extensions and remove the old install — click Remove on the SyncOps Pixel Auditor card; (3) click Load unpacked and select the new folder — the one that contains manifest.json. The popup carries a small version line — “v3.0.0 — check for updates” — that links back to the extension page; if the version shown on the page is higher than the one in your popup, an update is waiting.',
     removeLine:
       'To remove Pixel Auditor, open chrome://extensions, find SyncOps Pixel Auditor, and click Remove — it collected nothing while it was installed, so there is nothing left behind to clean up.',
     troubleshooting: [
