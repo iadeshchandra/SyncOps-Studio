@@ -64,7 +64,7 @@ const escAttr = (s) => esc(s).replace(/"/g, '&quot;');
 const srcUrl = (p) => new URL(`../src/${p}`, import.meta.url);
 const ts = createRequire(import.meta.url)('typescript');
 const dataDir = mkdtempSync(join(tmpdir(), 'syncops-prerender-data-'));
-for (const name of ['content', 'services', 'articles', 'tools', 'products', 'platforms']) {
+for (const name of ['content', 'services', 'articles', 'tools', 'products', 'platforms', 'extensions']) {
   const source = readFileSync(srcUrl(`data/${name}.ts`), 'utf8');
   const { outputText } = ts.transpileModule(source, {
     fileName: `${name}.ts`,
@@ -82,6 +82,7 @@ const articlesData = await dataImport('articles');
 const toolsData = await dataImport('tools');
 const productsData = await dataImport('products');
 const platformsData = await dataImport('platforms');
+const extensionsData = await dataImport('extensions');
 rmSync(dataDir, { recursive: true, force: true });
 
 const { PAGE_WORDS, PIPELINE_STEPS, PROOF_STATS, PROOF_QUOTES } = contentData;
@@ -90,6 +91,7 @@ const { DEFAULT_ARTICLES } = articlesData;
 const { TOOLS, PIXEL_AUDITOR_COVERAGE, PIXEL_AUDITOR_SIGNATURE_COUNT } = toolsData;
 const { DEFAULT_PRODUCTS } = productsData;
 const { PLATFORM_PAGES } = platformsData;
+const { DEFAULT_EXTENSIONS } = extensionsData;
 
 /** Unescape a single-quoted TS string literal captured from source. */
 const unesc = (s) => s
@@ -280,6 +282,50 @@ function bodyFor(route) {
       section('What it does', pTag(tool.blurb) + pTag(tool.benefit)),
       section('All free tools', linkList(TOOLS.map((t) => [`/tools/${t.slug}`, t.name, t.blurb]))),
     ]);
+  }
+
+  /* Extensions — snapshots generated from the code-default records, the
+   * same data the hub and detail pages render. Only records that are
+   * live in the defaults get a route at all (see the route table);
+   * console-born records join on the next push, like every static
+   * surface. The install snapshot states the record's honest store
+   * state — never a fake store button. */
+  const liveExtensions = DEFAULT_EXTENSIONS.filter(
+    (e) => e.visibility.visible && !e.visibility.archived,
+  );
+  if (path === '/extensions') {
+    return bodyBlock('SyncOps Extensions', 'Free Chrome extensions from SyncOps Studio — small, honest tools that show you what your tracking is actually doing. Every SyncOps extension runs locally in your browser, collects no data, and says plainly what it can and cannot see. No account, no sign-up, nothing sent anywhere.', [
+      section('Extensions', linkList(liveExtensions.map((e) => [
+        `/extensions/${e.identity.slug}`,
+        e.identity.name,
+        `${e.identity.tagline} — ${e.identity.shortDescription}`,
+      ]))),
+      section('Two ways in — and we label which is which', pTag('When an extension is in the Chrome Web Store, its card shows an Add to Chrome button and installation is one click. Before store approval, an extension is offered as a direct download instead. Installing it means turning on Chrome’s Developer mode and choosing Load unpacked — about a minute, with step-by-step instructions on the extension’s page. We never dress that up as one-click: if a card does not show an Add to Chrome button, it is not in the Store yet.')),
+      section('Private by design', pTag('SyncOps extensions are built to inspect, not to collect. They run on your machine, hold no account, and transmit nothing. Each extension has its own plain-language privacy page, linked from its card — what it accesses, what it stores locally, and for how long.')),
+      section('An extension sees the browser side. The server side needs a different check.', pTag('Browser pixels are only half of modern tracking. The server-side half — Conversions API — cannot be seen from a browser at all; it is verified inside each platform’s own test tools and with a structured audit. That is what the SyncOps Deep Test is for.') + linkList([['/services/deep-test', 'Deep Test for AI-Built Apps', 'the server-side half, verified in the platforms’ own test tools']])),
+    ], 'extensions');
+  }
+  if (path.startsWith('/extensions/')) {
+    const rec = liveExtensions.find((e) => path === `/extensions/${e.identity.slug}`);
+    if (!rec) throw new Error(`prerender: no live extension record for ${path}`);
+    const d = rec.distribution;
+    const storeLine = d.store_status === 'live' && d.store_url
+      ? `Available in the Chrome Web Store: ${d.store_url}`
+      : d.store_status === 'in-review'
+        ? 'Store listing in review — the direct download below is the way in today.'
+        : `${d.store_chip_text} — not yet in the Chrome Web Store. The direct download is the way in today.`;
+    const zipLine = d.zip_url
+      ? `${d.download_label}: ${d.zip_url}`
+      : 'The download file appears here when the verified release is published.';
+    return bodyBlock(rec.pageContent.hero.headline, rec.pageContent.hero.subline, [
+      section('What it checks', pTag(rec.pageContent.hero.coverageSummary)),
+      section('Install it', pTag(storeLine) + pTag(zipLine) +
+        rec.pageContent.installSteps.map((s) => `<h3>${esc(clean(s.title))}</h3>${pTag(s.body)}`).join('')),
+      section('Use it', rec.pageContent.useSteps.map((s) => `<h3>${esc(clean(s.title))}</h3>${pTag(s.body)}`).join('')),
+      section('What it cannot see — stated plainly', listOf(rec.pageContent.honesty.limits.map((l) => esc(clean(l)))) + listOf(rec.pageContent.honesty.privacy.map((l) => esc(clean(l))))),
+      section(rec.pageContent.orderDoor.headline, pTag(rec.pageContent.orderDoor.body) + linkList([[rec.pageContent.orderDoor.url, rec.pageContent.orderDoor.ctaLabel, '']])),
+      faqSection(rec.seo.faq.slice(0, 3), 'Questions'),
+    ], rec.identity.name);
   }
 
   if (path.startsWith('/work/')) {
@@ -529,6 +575,13 @@ const routes = [
   P('/services/microsoft-tracking', 'Microsoft Ads UET & Conversion Setup — SyncOps Studio', 'Microsoft Ads UET tag installation and conversion setup, verified firing clean — plus the documented account-reinstatement appeal method. Delivered under the published Analytics & Pixel Setup packages, from $590.', { service: 'Microsoft Ads UET & Conversion Setup', crumbParent: { name: 'Analytics & Pixel Setup', path: '/services/analytics' } }),
   P('/services/x-tracking', 'X (Twitter) Pixel & Conversions API Setup — SyncOps Studio', 'X pixel plus server-side Conversions API on shared event identifiers — each conversion counted once, delivered and verified. Delivered under the published Server-Side Tracking & CAPI Setup packages, from $2,400.', { service: 'X (Twitter) Pixel & Conversions API Setup', crumbParent: { name: 'Server-Side Tracking & CAPI Setup', path: '/services/capi' } }),
   P('/services/reddit-tracking', 'Reddit Pixel & Conversions API Setup — SyncOps Studio', 'Reddit Pixel plus server-side Conversions API, deduplicated on one shared event_id and verified in Reddit\u2019s own test tools. Delivered under the published Server-Side Tracking & CAPI Setup packages, from $2,400.', { service: 'Reddit Pixel & Conversions API Setup', crumbParent: { name: 'Server-Side Tracking & CAPI Setup', path: '/services/capi' } }),
+  P('/extensions', 'Chrome Extensions — SyncOps Studio', 'Free Chrome extensions from SyncOps Studio. Honest, local-first tools that show you what your tracking is actually doing — no data collected, ever.'),
+  ...DEFAULT_EXTENSIONS
+    .filter((e) => e.visibility.visible && !e.visibility.archived)
+    .map((e) => P(`/extensions/${e.identity.slug}`, e.seo.title, e.seo.metaDescription, {
+      crumbParent: { name: 'Extensions', path: '/extensions' },
+      crumbName: e.identity.name,
+    })),
   P('/work/sanatani-bandhan', 'Sanatani Bandhan — SyncOps Studio', 'The operating system for Dharmic institutions — a SyncOps Studio product.', { crumbParent: { name: 'Work', path: '/work' } }),
   P('/work/xtrivo', 'XTRIVO — SyncOps Studio', 'One download engine, every platform — a SyncOps Studio product.', { crumbParent: { name: 'Work', path: '/work' } }),
   P('/work/prooflist', 'ProofList — SyncOps Studio', 'Leads you can actually email — a SyncOps Studio product.', { crumbParent: { name: 'Work', path: '/work' } }),

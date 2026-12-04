@@ -44,6 +44,8 @@ const ConsentModeTool = lazy(() => import('./pages/tools/ConsentModeTool'));
 const SgtmCostEstimator = lazy(() => import('./pages/tools/SgtmCostEstimator'));
 const SignalLeakageEstimator = lazy(() => import('./pages/tools/SignalLeakageEstimator'));
 const PixelAuditor = lazy(() => import('./pages/tools/PixelAuditor'));
+const Extensions = lazy(() => import('./pages/Extensions'));
+const ExtensionDetail = lazy(() => import('./pages/ExtensionDetail'));
 const PixelAuditorPrivacy = lazy(() => import('./pages/PixelAuditorPrivacy'));
 const StudioConsole = lazy(() => import('./pages/StudioConsole'));
 const About = lazy(() => import('./pages/About'));
@@ -165,6 +167,8 @@ export default function App() {
               <Route path="/tools/sgtm-cost-estimator" element={<SgtmCostEstimator />} />
               <Route path="/tools/signal-leakage-estimator" element={<SignalLeakageEstimator />} />
               <Route path="/tools/pixel-auditor" element={<PixelAuditor />} />
+              <Route path="/extensions" element={<Extensions />} />
+              <Route path="/extensions/:slug" element={<ExtensionDetail />} />
               <Route path="/privacy/pixel-auditor" element={<PixelAuditorPrivacy />} />
               <Route path="/reviews" element={<Reviews />} />
               <Route path="/notes" element={<Notes />} />

@@ -4,6 +4,7 @@ import { listAttention, listOrders, orderRef } from './portal';
 import { listLeads, markLeadFollowUpSent, markLeadRead, type Lead } from './leads';
 import { parseScanLabel } from './pixelScan';
 import { loadFollowUpTiming } from './followUpTiming';
+import { loadAllExtensions } from './extensions';
 import type { ServiceLine, ServicePackage } from '../data/services';
 import { displayPrice } from '../data/services';
 
@@ -828,6 +829,37 @@ export async function computeBrief(lines: ServiceLine[]): Promise<BriefResult> {
           });
         }
       }
+    }
+  } catch {
+    /* watcher skips */
+  }
+
+  // — Content: an extension sitting in Chrome Web Store review. The
+  // record stamps store_status_changed_at whenever its store status
+  // changes (see saveExtension), so "in review for more than a few
+  // days" is arithmetic on that stamp — nothing more is claimed: the
+  // console cannot see Google's dashboard, and the item says so. A
+  // record with no stamp cannot be dated honestly and is skipped.
+  try {
+    const allExtensions = await loadAllExtensions();
+    for (const rec of allExtensions) {
+      if (rec.distribution.store_status !== 'in-review') continue;
+      const changedAt = rec.distribution.store_status_changed_at;
+      if (!changedAt) continue;
+      const changedMs = Date.parse(changedAt);
+      if (Number.isNaN(changedMs)) continue;
+      const days = Math.floor((takenAt - changedMs) / DAY);
+      if (days < 3) continue;
+      push({
+        id: `extension-in-review:${rec.identity.slug}`,
+        hash: changedAt,
+        watcher: 'content',
+        title: `${rec.identity.name} has been in store review for ${days} days`,
+        detail: `The record was flipped to “in review” on ${changedAt}. The console cannot see Google's developer dashboard — check the Chrome Web Store dashboard for the verdict, then update the record's store status in the Extensions tab (one save flips the whole site).`,
+        provenance: `Extensions · ${rec.identity.slug} · store_status = in-review since ${changedAt}`,
+        approveLabel: 'Open Extensions',
+        action: { kind: 'openTab', tab: 'extensions' },
+      });
     }
   } catch {
     /* watcher skips */

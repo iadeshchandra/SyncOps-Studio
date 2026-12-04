@@ -32,6 +32,7 @@ const leadsBlock = slice('match /leads/{leadId}', 'match /comments/{commentId}')
 const commentsBlock = slice('match /comments/{commentId}', '\n  }\n}');
 const productsBlock = slice('match /platformConfig/products/items', '// Field-notes CMS');
 const articlesBlock = slice('match /platformConfig/articles/items', '// Client projects');
+const extensionsBlock = slice('match /extensions/{extensionId}', 'match /comments/{commentId}');
 
 const checks = [
   [
@@ -276,6 +277,21 @@ const checks = [
   [
     'Lead createdAt is server time (== request.time)',
     () => leadsBlock.includes('request.resource.data.createdAt == request.time'),
+  ],
+  [
+    'Extension records are public only when live (visible && not archived)',
+    () =>
+      extensionsBlock.includes('resource.data.visibility.visible == true') &&
+      extensionsBlock.includes('resource.data.visibility.archived == false') &&
+      !extensionsBlock.includes('allow read: if true'),
+  ],
+  [
+    'Extension writes stay owner-only behind the live gate',
+    () => extensionsBlock.includes('allow write: if isOwner();'),
+  ],
+  [
+    'Extension reads keep the owner override (console sees hidden/archived)',
+    () => extensionsBlock.includes('allow read: if isOwner()'),
   ],
 ];
 

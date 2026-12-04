@@ -380,6 +380,20 @@ service cloud.firestore {
       allow update, delete: if isOwner();
     }
 
+    // Extensions CMS — one top-level doc per extension (doc id == slug).
+    // Live records are world-readable so /extensions renders without
+    // auth; hidden and archived records are not — a non-owner read (get
+    // or list) must be provably limited to live docs, the same
+    // public-filter idiom as articles/products, so public loaders query
+    // visibility.visible == true && visibility.archived == false.
+    // Writes are owner-only via the Studio Console.
+    match /extensions/{extensionId} {
+      allow read: if isOwner()
+        || (resource.data.visibility.visible == true
+            && resource.data.visibility.archived == false);
+      allow write: if isOwner();
+    }
+
     // Field-note comments — one top-level doc per comment (replies carry
     // parentId, one level deep). Born pending and invisible: a comment
     // becomes public only when the owner approves it from the console

@@ -236,4 +236,12 @@
     <loc>https://syncopsstudio.web.app/privacy/pixel-auditor</loc>
     <lastmod>2026-12-02</lastmod>
   </url>
+  <url>
+    <loc>https://syncopsstudio.web.app/extensions</loc>
+    <lastmod>2026-12-04</lastmod>
+  </url>
+  <url>
+    <loc>https://syncopsstudio.web.app/extensions/pixel-auditor</loc>
+    <lastmod>2026-12-04</lastmod>
+  </url>
 </urlset>

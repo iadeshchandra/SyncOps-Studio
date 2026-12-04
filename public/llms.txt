@@ -43,6 +43,11 @@ Every channel is wired on both sides — the browser pixel and the server API be
 - [UTM Builder for Ecommerce](https://syncopsstudio.web.app/tools/utm-builder): Campaign URLs with Shopify, Meta, Google and TikTok presets, lowercase enforcement, bulk mode and CSV export
 - [Server-Side GTM Cost Estimator](https://syncopsstudio.web.app/tools/sgtm-cost-estimator): Sessions and events in, an honest monthly hosting-cost range out — before anyone sells you a server
 
+## Chrome extensions
+
+- [Chrome Extensions](https://syncopsstudio.web.app/extensions): Free Chrome extensions from SyncOps Studio — honest, local-first tools that show you what your tracking is actually doing. No data collected, ever
+- [SyncOps Pixel Auditor](https://syncopsstudio.web.app/extensions/pixel-auditor): Free Chrome extension (v2.0.0) that audits 33 pixel/tag signatures on any page — IDs, duplicates, events — plus a funnel-walk coverage matrix. Pre-store: direct .zip download with manual Developer-mode (Load unpacked) install; not yet in the Chrome Web Store. Browser-side only — cannot verify Conversions API. Privacy: https://syncopsstudio.web.app/privacy/pixel-auditor
+
 ## Proof — field notes and case notes
 
 Documented repairs from real engagements: the problem, the diagnosis, the fix, and how it was proven. Several carry "Verified in the platform" screenshot galleries from the live job.

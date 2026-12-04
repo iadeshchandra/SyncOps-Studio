@@ -16,6 +16,7 @@ import {
   Users,
   Wrench,
   Newspaper,
+  Puzzle,
   Sparkles,
   type LucideIcon,
 } from 'lucide-react';
@@ -27,6 +28,7 @@ import ClientsTab from '../components/console/ClientsTab';
 import LeadsTab from '../components/console/LeadsTab';
 import ProjectsTab from '../components/console/ProjectsTab';
 import ProductsTab from '../components/console/ProductsTab';
+import ExtensionsTab from '../components/console/ExtensionsTab';
 import ServicesTab from '../components/console/ServicesTab';
 import ArticlesTab from '../components/console/ArticlesTab';
 import ContentTab from '../components/console/ContentTab';
@@ -49,6 +51,7 @@ const TABS: ConsoleTab[] = [
   { id: 'leads', label: 'Leads', icon: MailOpen, node: <LeadsTab /> },
   { id: 'projects', label: 'Projects', icon: KanbanSquare, node: <ProjectsTab /> },
   { id: 'products', label: 'Products', icon: Package, node: <ProductsTab /> },
+  { id: 'extensions', label: 'Extensions', icon: Puzzle, node: <ExtensionsTab /> },
   { id: 'services', label: 'Services', icon: Wrench, node: <ServicesTab /> },
   { id: 'articles', label: 'Field Notes', icon: Newspaper, node: <ArticlesTab /> },
   { id: 'content', label: 'Content', icon: FileText, node: <ContentTab /> },

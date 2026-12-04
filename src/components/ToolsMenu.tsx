@@ -16,6 +16,9 @@ import {
 } from 'lucide-react';
 import { TOOLS, type ToolMeta } from '../data/tools';
 import { cx } from '../lib/format';
+import { usePublicExtensions } from '../lib/extensions';
+import { extensionPath, type ExtensionRecord } from '../data/extensions';
+import { ExtensionIcon } from './ExtensionCard';
 
 /**
  * The header Tools mega menu — structural code on purpose: it is NOT part
@@ -70,6 +73,39 @@ function ToolRow({ tool, onNavigate }: { tool: ToolMeta; onNavigate?: () => void
       className={cx(cls, 'transition-colors hover:bg-slate-900 hover:text-white')}
     >
       {inner}
+    </Link>
+  );
+}
+
+/**
+ * Extensions section — generated from the live extension records via
+ * usePublicExtensions() (console records over code defaults, hidden and
+ * archived filtered out). Nothing here is hard-coded per extension: a
+ * record shown in the console appears here with its own name + tagline,
+ * and hiding or archiving it removes it from this menu in the same move.
+ */
+function ExtensionRow({
+  rec,
+  onNavigate,
+}: {
+  rec: ExtensionRecord;
+  onNavigate?: () => void;
+}) {
+  return (
+    <Link
+      to={extensionPath(rec)}
+      onClick={onNavigate}
+      className="flex min-h-[44px] items-center gap-3 rounded-lg px-3 py-2.5 transition-colors hover:bg-slate-900 hover:text-white"
+    >
+      <ExtensionIcon rec={rec} className="h-9 w-9 shrink-0" />
+      <span className="min-w-0">
+        <span className="block truncate text-[13px] font-semibold text-slate-100">
+          {rec.identity.name}
+        </span>
+        <span className="mt-0.5 block truncate text-xs text-slate-400">
+          {rec.identity.tagline}
+        </span>
+      </span>
     </Link>
   );
 }
@@ -134,6 +170,7 @@ export function ToolsMenuDesktop() {
   const live = TOOLS.filter((t) => t.status === 'live');
   const heroes = live.slice(0, 2);
   const rest = TOOLS.filter((t) => !heroes.includes(t));
+  const { extensions } = usePublicExtensions();
 
   return (
     <div
@@ -171,6 +208,25 @@ export function ToolsMenuDesktop() {
                 <ToolRow key={t.slug} tool={t} onNavigate={closeAll} />
               ))}
             </div>
+            {extensions.length > 0 && (
+              <div className="border-t border-slate-800/80 px-2 py-2">
+                <p className="px-3 pb-1 pt-1 font-mono text-[10px] uppercase tracking-[0.16em] text-emerald-300">
+                  Chrome extensions
+                </p>
+                <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
+                  {extensions.map((rec) => (
+                    <ExtensionRow key={rec.identity.slug} rec={rec} onNavigate={closeAll} />
+                  ))}
+                </div>
+                <Link
+                  to="/extensions"
+                  onClick={closeAll}
+                  className="flex min-h-[40px] items-center gap-1.5 rounded-md px-3 py-2 text-[13px] font-semibold text-emerald-300 transition-colors hover:bg-slate-900 hover:text-emerald-200"
+                >
+                  All extensions <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+            )}
             <div className="flex items-center justify-between border-t border-slate-800/80 px-5 py-3">
               <Link
                 to="/tools"
@@ -191,6 +247,7 @@ export function ToolsMenuDesktop() {
 }
 
 export function ToolsMenuMobile({ onNavigate }: { onNavigate?: () => void }) {
+  const { extensions } = usePublicExtensions();
   return (
     <div className="pt-3">
       <p className="flex items-center gap-2 px-3 pb-1 font-mono text-[10px] uppercase tracking-[0.16em] text-emerald-300">
@@ -208,6 +265,25 @@ export function ToolsMenuMobile({ onNavigate }: { onNavigate?: () => void }) {
       >
         See all free tools <ArrowRight className="h-4 w-4" />
       </Link>
+      {extensions.length > 0 && (
+        <div className="pt-3">
+          <p className="flex items-center gap-2 px-3 pb-1 font-mono text-[10px] uppercase tracking-[0.16em] text-emerald-300">
+            Chrome extensions
+          </p>
+          <div className="space-y-1">
+            {extensions.map((rec) => (
+              <ExtensionRow key={rec.identity.slug} rec={rec} onNavigate={onNavigate} />
+            ))}
+          </div>
+          <Link
+            to="/extensions"
+            onClick={onNavigate}
+            className="mt-1 flex min-h-[44px] items-center gap-1.5 rounded-md px-3 py-2.5 text-sm font-semibold text-emerald-300 hover:bg-slate-900"
+          >
+            All extensions <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+      )}
     </div>
   );
 }

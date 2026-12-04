@@ -582,6 +582,22 @@
       "blurb": "Sessions and events in, an honest monthly hosting-cost range out — before anyone sells you a server."
     }
   ],
+  "extensions": [
+    {
+      "name": "SyncOps Pixel Auditor",
+      "slug": "pixel-auditor",
+      "type": "chrome-extension",
+      "version": "2.0.0",
+      "price": "Free",
+      "store_status": "pre-store",
+      "url": "https://syncopsstudio.web.app/extensions/pixel-auditor",
+      "hub": "https://syncopsstudio.web.app/extensions",
+      "zip_url": null,
+      "store_url": null,
+      "privacyUrl": "https://syncopsstudio.web.app/privacy/pixel-auditor",
+      "description": "Chrome extension that audits the browser pixels and tags on a page against 33 known signatures — found or missing, exact IDs, duplicate warnings, events observed — and records a funnel walk into a platforms × funnel-events coverage matrix. Runs locally; collects no data. Browser-side only: it cannot verify server-side Conversions API, and says so."
+    }
+  ],
   "proof": [
     {
       "slug": "pinterest-capi-kajabi-deduplication",
