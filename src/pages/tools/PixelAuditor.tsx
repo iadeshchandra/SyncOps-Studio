@@ -121,6 +121,91 @@ function MatrixRow({ e }: { e: CoverageEntryResult }) {
   );
 }
 
+/** The funnel's two exits, shared by every scan outcome. A verdict,
+ *  the app-shell no-verdict and the couldn't-read state all end at the
+ *  same two doors — a scan that cannot judge a site is exactly where
+ *  the in-browser audit and the Deep Test earn their place, so the
+ *  doors must not exist only under a successful verdict. `primary` is
+ *  the emerald treatment: the verdict state gives it to the order
+ *  door, the shell state hands it to the extension door instead (that
+ *  state is the extension's own pitch), and the couldn't-read state
+ *  keeps both doors quiet, below the workaround. */
+function ExtensionExitCard({ body, primary = false }: { body: string; primary?: boolean }) {
+  return (
+    <div
+      className={
+        primary
+          ? 'rounded-lg border border-emerald-400/30 bg-emerald-400/[0.06] p-5'
+          : 'rounded-lg border border-white/10 bg-white/[0.03] p-5'
+      }
+    >
+      <p className={`flex items-center gap-2 text-sm font-bold ${primary ? 'text-emerald-200' : 'text-slate-100'}`}>
+        <Chrome className="h-4 w-4" /> See it live, in your browser
+      </p>
+      <p className={`mt-2 text-sm leading-relaxed ${primary ? 'text-slate-300' : 'text-slate-400'}`}>{body}</p>
+      <a href="#get-extension" className={`${primary ? 'btn-primary' : 'btn-ghost'} mt-4 inline-flex items-center gap-1.5`}>
+        Get the extension <ArrowRight className="h-4 w-4" />
+      </a>
+    </div>
+  );
+}
+
+function OrderExitCard({
+  reason,
+  primaryLine,
+  secondaryLines = [],
+  lineName,
+  onOpen,
+  primary = true,
+  title = 'Have it fixed for you',
+  buttonLabel,
+}: {
+  reason: string;
+  primaryLine: FunnelLineId;
+  secondaryLines?: FunnelLineId[];
+  lineName: (id: FunnelLineId) => string;
+  onOpen: (id: FunnelLineId) => void;
+  primary?: boolean;
+  title?: string;
+  buttonLabel?: string;
+}) {
+  return (
+    <div
+      className={
+        primary
+          ? 'rounded-lg border border-emerald-400/30 bg-emerald-400/[0.06] p-5'
+          : 'rounded-lg border border-white/10 bg-white/[0.03] p-5'
+      }
+    >
+      <p className={`flex items-center gap-2 text-sm font-bold ${primary ? 'text-emerald-200' : 'text-slate-100'}`}>
+        <Wrench className="h-4 w-4" /> {title}
+      </p>
+      <p className={`mt-2 text-sm leading-relaxed ${primary ? 'text-slate-300' : 'text-slate-400'}`}>{reason}</p>
+      <button
+        type="button"
+        onClick={() => onOpen(primaryLine)}
+        className={`${primary ? 'btn-primary' : 'btn-ghost'} mt-4 inline-flex items-center gap-1.5`}
+      >
+        {buttonLabel ?? `Fix this for me — ${lineName(primaryLine)}`} <ArrowRight className="h-4 w-4" />
+      </button>
+      {secondaryLines.length > 0 && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {secondaryLines.map((id) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => onOpen(id)}
+              className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300 transition-colors hover:border-slate-500"
+            >
+              {id === 'deep-test' ? 'Not sure — test everything first' : `Or start with ${lineName(id)}`}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function PixelAuditor() {
   useConfigPageMeta('toolPixelAuditor');
   const { openHireModal } = useHireModal();
@@ -422,33 +507,69 @@ export default function PixelAuditor() {
           )}
 
           {blocked && !running && (
-            <div className="mt-5 rounded-lg border border-amber-400/30 bg-amber-400/10 p-4 text-sm leading-relaxed text-amber-100">
-              <strong>We couldn&apos;t read that site just now.</strong> Some sites block outside
-              readers, and the free relays this scan uses are sometimes busy — that is a limit of
-              a source read, not a verdict on your tracking. The same evidence can still be read
-              another way: the studio&apos;s{' '}
-              <Link to="/tools/tracking-checker" className="font-semibold underline">
-                Tracking Checker
-              </Link>{' '}
-              reads a published GTM container ID or pasted page source directly. And the full
-              audit in your own browser has no outside reader to block, because nothing is read
-              from outside.
-            </div>
+            <>
+              <div className="mt-5 rounded-lg border border-amber-400/30 bg-amber-400/10 p-4 text-sm leading-relaxed text-amber-100">
+                <strong>We couldn&apos;t read that site just now.</strong> Some sites block outside
+                readers, and the free relays this scan uses are sometimes busy — that is a limit of
+                a source read, not a verdict on your tracking. The same evidence can still be read
+                another way: the studio&apos;s{' '}
+                <Link to="/tools/tracking-checker" className="font-semibold underline">
+                  Tracking Checker
+                </Link>{' '}
+                reads a published GTM container ID or pasted page source directly. And the full
+                audit in your own browser has no outside reader to block, because nothing is read
+                from outside.
+              </div>
+
+              {/* ---- the two exits stay open here too, quietly ---- */}
+              <div className="mt-5 grid gap-5 lg:grid-cols-2">
+                <ExtensionExitCard body="The free Pixel Auditor extension audits the rendered page in your own browser — no outside reader for a site to block, and every tag the page loads is there to be seen. It is in final testing; the launch list is the way in." />
+                <OrderExitCard
+                  primary={false}
+                  title="Have it tested for you"
+                  reason="This scan could not read your site, so it produced no evidence to base a fix on. The Deep Test works from the other end — what your platforms actually receive, verified in their own test tools."
+                  buttonLabel={`Test everything first — ${lineName('deep-test')}`}
+                  primaryLine="deep-test"
+                  lineName={lineName}
+                  onOpen={(id) => openHireModal({ serviceLine: id })}
+                />
+              </div>
+            </>
           )}
 
           {outcome && outcome.shellOnly && (
-            <div className="mt-5 rounded-lg border border-amber-400/30 bg-amber-400/10 p-5">
-              <h3 className="h-display text-base text-amber-100">Your site loads its tracking with JavaScript</h3>
-              <p className="mt-2 text-sm leading-relaxed text-slate-200">
-                We read the homepage source for {target}, and it is an app shell — tracking is
-                injected after the page loads, so static source cannot show it. That is common
-                (this studio&apos;s own site works the same way) and it is not a fault — but a
-                source-only read would invent a verdict, so this scan reports none. This is
-                exactly the gap the full audit closes: in your browser, injected tags are simply
-                there to be seen.
-              </p>
-              <p className="mt-3 text-xs leading-relaxed text-slate-400">{SOURCE_SCAN_LABEL}</p>
-            </div>
+            <>
+              <div className="mt-5 rounded-lg border border-amber-400/30 bg-amber-400/10 p-5">
+                <h3 className="h-display text-base text-amber-100">Your site loads its tracking with JavaScript</h3>
+                <p className="mt-2 text-sm leading-relaxed text-slate-200">
+                  We read the homepage source for {target}, and it is an app shell — tracking is
+                  injected after the page loads, so static source cannot show it. That is common
+                  (this studio&apos;s own site works the same way) and it is not a fault — but a
+                  source-only read would invent a verdict, so this scan reports none. This is
+                  exactly the gap the full audit closes: in your browser, injected tags are simply
+                  there to be seen.
+                </p>
+                <p className="mt-3 text-xs leading-relaxed text-slate-400">{SOURCE_SCAN_LABEL}</p>
+              </div>
+
+              {/* ---- the two exits: the extension leads here, because
+                   this state is its pitch; the Deep Test follows ---- */}
+              <div className="mt-5 grid gap-5 lg:grid-cols-2">
+                <ExtensionExitCard
+                  primary
+                  body="The free Pixel Auditor extension audits the rendered page — the injected tags this source read cannot see, the events that genuinely fire, and the duplicates — on any site you visit. It is in final testing; the launch list is the way in."
+                />
+                <OrderExitCard
+                  primary={false}
+                  title="Have it tested for you"
+                  reason="A source read saw nothing here, so there is nothing honest to aim a fix at yet. The Deep Test starts from evidence instead — what your platforms actually receive, verified in their own test tools."
+                  buttonLabel={`Test everything first — ${lineName('deep-test')}`}
+                  primaryLine="deep-test"
+                  lineName={lineName}
+                  onOpen={(id) => openHireModal({ serviceLine: id })}
+                />
+              </div>
+            </>
           )}
 
           {outcome && !outcome.shellOnly && matrix && recommendation && (
@@ -516,46 +637,14 @@ export default function PixelAuditor() {
 
               {/* ---- two exits ---- */}
               <div className="mt-8 grid gap-5 lg:grid-cols-2">
-                <div className="rounded-lg border border-emerald-400/30 bg-emerald-400/[0.06] p-5">
-                  <p className="flex items-center gap-2 text-sm font-bold text-emerald-200">
-                    <Wrench className="h-4 w-4" /> Have it fixed for you
-                  </p>
-                  <p className="mt-2 text-sm leading-relaxed text-slate-300">{recommendation.reason}</p>
-                  <button
-                    type="button"
-                    onClick={() => openHireModal({ serviceLine: recommendation.lineId })}
-                    className="btn-primary mt-4 inline-flex items-center gap-1.5"
-                  >
-                    Fix this for me — {lineName(recommendation.lineId)} <ArrowRight className="h-4 w-4" />
-                  </button>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {orderDoors.slice(1).map((id) => (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() => openHireModal({ serviceLine: id })}
-                        className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300 transition-colors hover:border-slate-500"
-                      >
-                        {id === 'deep-test' ? 'Not sure — test everything first' : `Or start with ${lineName(id)}`}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="rounded-lg border border-white/10 bg-white/[0.03] p-5">
-                  <p className="flex items-center gap-2 text-sm font-bold text-slate-100">
-                    <Chrome className="h-4 w-4" /> See it live, in your browser
-                  </p>
-                  <p className="mt-2 text-sm leading-relaxed text-slate-400">
-                    This scan reads source. The free Pixel Auditor extension audits the rendered
-                    page — every signature above, the events that genuinely fire, and the
-                    duplicates — on any site you visit. It is in final testing; the launch list
-                    is the way in.
-                  </p>
-                  <a href="#get-extension" className="btn-ghost mt-4 inline-flex items-center gap-1.5">
-                    Get the extension <ArrowRight className="h-4 w-4" />
-                  </a>
-                </div>
+                <OrderExitCard
+                  reason={recommendation.reason}
+                  primaryLine={recommendation.lineId}
+                  secondaryLines={orderDoors.slice(1)}
+                  lineName={lineName}
+                  onOpen={(id) => openHireModal({ serviceLine: id })}
+                />
+                <ExtensionExitCard body="This scan reads source. The free Pixel Auditor extension audits the rendered page — every signature above, the events that genuinely fire, and the duplicates — on any site you visit. It is in final testing; the launch list is the way in." />
               </div>
 
               {/* ---- the scan summary, by email (PDF) ---- */}
