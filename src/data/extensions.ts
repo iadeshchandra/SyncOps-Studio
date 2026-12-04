@@ -277,14 +277,19 @@ export const PIXEL_AUDITOR_EXTENSION: ExtensionRecord = {
   distribution: {
     store_status: 'pre-store',
     store_url: null,
-    current_version: '3.0.0',
+    current_version: '3.1.0',
     zip_url:
-      'https://github.com/iadeshchandra/syncops-pixel-auditor/releases/download/v3.0.0/syncops-pixel-auditor-v3.0.0.zip',
+      'https://github.com/iadeshchandra/syncops-pixel-auditor/releases/download/v3.1.0/syncops-pixel-auditor-v3.1.0.zip',
     github_repo_url: 'https://github.com/iadeshchandra/syncops-pixel-auditor',
     download_label: 'Download the extension (.zip)',
     store_chip_text: 'Store listing in preparation',
     store_status_changed_at: null,
     changelog: [
+      {
+        version: '3.1.0',
+        date: '2026-12-04',
+        notes: 'Blocked-state detection (present but not running) + studio credit pack.',
+      },
       {
         version: '3.0.0',
         date: '2026-12-04',
@@ -365,7 +370,7 @@ export const PIXEL_AUDITOR_EXTENSION: ExtensionRecord = {
     funnelWalk:
       "The funnel walk — the whole journey, not one page. In the popup's Funnel walk box: type a domain and click Start funnel walk (Chrome asks for permission for that domain only — allow it); walk the funnel like a buyer — home, product, cart, checkout — with every page audited as it loads; then click Stop & build report. You get a coverage matrix — platforms × funnel events — showing exactly which platform saw your AddToCart, and which never saw your Purchase. Stopping the walk removes the recording scripts and the domain permission. Steps you did not visit are not audited — and the report says so. The walk report copies as plain text too, matrix included.",
     updateNote:
-      'How updates reach you depends on how you installed. From the Chrome Web Store: nothing to do — Chrome updates the extension automatically. From the direct download: direct installs don\'t auto-update. When a new version is released, updating takes a minute: (1) download the new ZIP (the button in the Install section always serves the current version) and unzip it; (2) open chrome://extensions and remove the old install — click Remove on the SyncOps Pixel Auditor card; (3) click Load unpacked and select the new folder — the one that contains manifest.json. The popup carries a small version line — “v3.0.0 — check for updates” — that links back to the extension page; if the version shown on the page is higher than the one in your popup, an update is waiting.',
+      'How updates reach you depends on how you installed. From the Chrome Web Store: nothing to do — Chrome updates the extension automatically. From the direct download: direct installs don\'t auto-update. When a new version is released, updating takes a minute: (1) download the new ZIP (the button in the Install section always serves the current version) and unzip it; (2) open chrome://extensions and remove the old install — click Remove on the SyncOps Pixel Auditor card; (3) click Load unpacked and select the new folder — the one that contains manifest.json. The popup carries a small version line — “v3.1.0 — check for updates” — that links back to the extension page; if the version shown on the page is higher than the one in your popup, an update is waiting.',
     removeLine:
       'To remove Pixel Auditor, open chrome://extensions, find SyncOps Pixel Auditor, and click Remove — it collected nothing while it was installed, so there is nothing left behind to clean up.',
     troubleshooting: [
