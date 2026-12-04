@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   ArrowRight,
@@ -9,10 +9,16 @@ import {
   Mail,
   Puzzle,
   ShieldCheck,
+  Store,
+  X,
 } from 'lucide-react';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
-import { ExtensionIcon, storeChipLabel, storeChipStyle } from '../components/ExtensionCard';
+import ExtensionCard, {
+  ExtensionIcon,
+  storeChipLabel,
+  storeChipStyle,
+} from '../components/ExtensionCard';
 import { useJsonLd, usePageMeta } from '../lib/meta';
 import { usePublicExtensions } from '../lib/extensions';
 import { saveLead } from '../lib/leads';
@@ -22,9 +28,12 @@ import type { ExtensionRecord, ExtensionScreenshot } from '../data/extensions';
 
 /**
  * The single public page for one extension — /extensions/<slug> —
- * rendered entirely from its record. Section order is the house
- * anatomy: hero → install → use it → update/remove →
- * troubleshooting → honest limits + privacy → FAQ → order door.
+ * rendered entirely from its record. The layout follows the Chrome
+ * Web Store's single-item anatomy — identity header card, screenshot
+ * gallery, two-column body with a store sidebar (the two install
+ * doors, additional information, privacy practices, support) — while
+ * every word still comes from the record and the honesty laws hold:
+ * no ratings, no user counts, nothing the record cannot prove.
  *
  * Install honesty law (from the content pack): while the record's
  * store_status is not 'live', the words "Add to Chrome" appear
@@ -165,6 +174,18 @@ export default function ExtensionDetail() {
   const { extensions, loading } = usePublicExtensions();
   const rec = extensions.find((e) => e.identity.slug === slug) ?? null;
   const [desktopChrome] = useState<boolean>(detectDesktopChrome);
+  const [lightbox, setLightbox] = useState<ExtensionScreenshot | null>(null);
+  const heroRef = useRef<HTMLDivElement>(null);
+  const [showBar, setShowBar] = useState(false);
+  useEffect(() => {
+    const el = heroRef.current;
+    if (!el) return;
+    const obs = new IntersectionObserver(([e]) => setShowBar(!e.isIntersecting), {
+      threshold: 0,
+    });
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [rec]);
 
   usePageMeta(
     rec?.seo.title || 'Extension — SyncOps Studio',
@@ -256,8 +277,13 @@ export default function ExtensionDetail() {
   const d = rec.distribution;
   const pc = rec.pageContent;
   const storeLive = d.store_status === 'live' && !!d.store_url;
-  const heroShots = pc.screenshots.filter((s) => s.url && s.ref.startsWith('H-'));
-  const useShots = pc.screenshots.filter((s) => s.url && s.ref.startsWith('U-'));
+  const shotRank = (ref: string) =>
+    ref.startsWith('H-') ? 0 : ref.startsWith('U-') ? 1 : ref.startsWith('I-') ? 2 : 3;
+  const galleryShots = pc.screenshots
+    .filter((s) => s.url)
+    .sort((a, b) => shotRank(a.ref) - shotRank(b.ref) || a.ref.localeCompare(b.ref));
+  const latestEntry = d.changelog[0] ?? null;
+  const others = extensions.filter((e) => e.identity.slug !== rec.identity.slug);
   const shotForStep = (ref?: string) =>
     ref ? pc.screenshots.find((s) => s.ref === ref && s.url) : undefined;
   const privacyUrl = rec.storeListingMirror.privacyPolicyUrl;
@@ -265,389 +291,717 @@ export default function ExtensionDetail() {
   return (
     <div className="min-h-screen bg-slate-950">
       <Header />
-      <main id="main" className="mx-auto max-w-5xl px-4 pb-20 pt-12 sm:px-6">
-        {/* ---- Hero ---- */}
-        <p className="eyebrow">
-          <Link to="/extensions" className="transition-colors hover:text-emerald-300">
-            extensions
-          </Link>{' '}
-          · {rec.identity.category}
-        </p>
-        <div className="mt-4 flex items-start gap-4">
-          <ExtensionIcon rec={rec} className="h-16 w-16 shrink-0 sm:h-20 sm:w-20" />
-          <div>
-            <h2 className="telemetry text-slate-400">{rec.identity.name}</h2>
-            <h1 className="h-display mt-1 text-3xl leading-tight sm:text-4xl">
-              {pc.hero.headline}
-            </h1>
-          </div>
-        </div>
-        <p className="mt-5 max-w-3xl leading-relaxed text-slate-300">{pc.hero.subline}</p>
-        <p className="telemetry mt-4 text-emerald-300">
-          {rec.identity.priceLabel} · {rec.identity.browsers.join(' · ')} · v
-          {d.current_version} · No account, no sign-up, nothing collected
-        </p>
-        <div className="mt-6 flex flex-wrap items-center gap-3">
-          {storeLive ? (
-            <a href={d.store_url as string} target="_blank" rel="noreferrer" className="btn-primary">
-              Add to Chrome
-            </a>
-          ) : d.zip_url ? (
-            <a href={d.zip_url} className="btn-primary" download>
-              <Download className="h-4 w-4" /> {d.download_label}
-            </a>
-          ) : null}
-          <a href="#install" className="btn-ghost">
-            How to install it ↓
-          </a>
-        </div>
-        {pc.hero.coverageSummary && (
-          <p className="mt-8 max-w-3xl text-sm leading-relaxed text-slate-400">
-            {pc.hero.coverageSummary}
-          </p>
-        )}
-        {heroShots.length > 0 && (
-          <div className="mt-8 grid gap-6 md:grid-cols-2">
-            {heroShots.map((s) => (
-              <Shot key={s.ref} shot={s} />
-            ))}
-          </div>
-        )}
-
-        {/* ---- Install ---- */}
-        <section id="install" aria-label="Install" className="mt-16 scroll-mt-24">
-          <h2 className="h-display text-2xl">Install {rec.identity.name}</h2>
-          <p className="mt-3 max-w-3xl leading-relaxed text-slate-400">
-            There are two ways to install this extension. Both install the{' '}
-            <strong className="text-slate-200">same extension</strong> — the difference is
-            only how it gets into Chrome, and how it updates.
-          </p>
-          <p className="mt-3 max-w-3xl leading-relaxed text-slate-400">
-            <strong className="text-slate-200">Chrome Web Store</strong> — the stable route.
-            One-click install, and Chrome updates the extension automatically.{' '}
-            <strong className="text-slate-200">Direct download</strong> — the route that
-            works today. You download a .zip file and load it using Chrome&apos;s Developer
-            mode. It takes about a minute, the steps are below, and updates are manual.
-            This stays available after the Store listing opens, as the beta / direct route.
-          </p>
-
-          {!desktopChrome ? (
-            <div className="mt-8 rounded-lg border border-amber-500/30 bg-amber-500/[0.06] p-6">
-              <p className="leading-relaxed text-slate-200">
-                <strong>
-                  Open this page in Chrome on a computer to install — Chrome extensions
-                  don&apos;t run on phones.
-                </strong>
+      <main id="main" className="mx-auto max-w-6xl px-4 pb-20 pt-12 sm:px-6">
+        {/* ---- Sticky install bar (appears once the header card scrolls away) ---- */}
+        {showBar && (
+          <div className="sticky top-16 z-30 -mx-4 border-b border-slate-800 bg-slate-950/92 px-4 py-2.5 backdrop-blur-xl sm:-mx-6 sm:px-6">
+            <div className="flex items-center gap-3">
+              <ExtensionIcon rec={rec} className="h-8 w-8 shrink-0" />
+              <p className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-100">
+                {rec.identity.name}
+                <span className="telemetry ml-2 text-slate-500">v{d.current_version}</span>
               </p>
-              <p className="mt-2 leading-relaxed text-slate-400">
-                {rec.identity.name} is a Chrome extension, and Chrome extensions only run
-                in Chrome on a computer (Windows, Mac, Linux, Chromebook). If you&apos;re
-                reading this on a phone or in another browser, open this same page in
-                desktop Chrome when you&apos;re at a computer — installing takes about a
-                minute from there.
-              </p>
-              {d.zip_url && (
-                <p className="mt-3 text-sm text-slate-400">
-                  Fetching the file for a computer later?{' '}
-                  <a href={d.zip_url} className="font-medium text-cyan-300 underline" download>
-                    Download the extension (.zip)
-                  </a>{' '}
-                  — it can only be installed from desktop Chrome.
-                </p>
+              {storeLive ? (
+                <a
+                  href={d.store_url as string}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn-primary !px-3.5 !py-1.5 text-sm"
+                >
+                  Add to Chrome
+                </a>
+              ) : d.zip_url ? (
+                <a href={d.zip_url} className="btn-primary !px-3.5 !py-1.5 text-sm" download>
+                  <Download className="h-4 w-4" /> Download
+                </a>
+              ) : (
+                <span
+                  className={cx('telemetry inline-block rounded px-2 py-1', storeChipStyle(rec))}
+                >
+                  {storeChipLabel(rec)}
+                </span>
               )}
             </div>
-          ) : (
-            <>
-              {/* Store route */}
-              <div className="glass mt-8 rounded-lg p-6">
-                <h3 className="h-display text-lg">Chrome Web Store</h3>
-                {storeLive ? (
-                  <>
-                    <div className="mt-4">
-                      <a
-                        href={d.store_url as string}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="btn-primary"
-                      >
-                        Add to Chrome
-                      </a>
-                    </div>
-                    <p className="mt-3 text-sm leading-relaxed text-slate-400">
-                      One click, straight from the Chrome Web Store — and Chrome keeps this
-                      install updated automatically.
-                    </p>
-                  </>
-                ) : (
-                  <>
-                    <div className="mt-4">
-                      <span
-                        className={cx(
-                          'telemetry inline-block rounded px-2 py-1',
-                          storeChipStyle(rec),
-                        )}
-                        aria-label={`Store status: ${storeChipLabel(rec)}`}
-                      >
-                        {storeChipLabel(rec)}
-                      </span>
-                    </div>
-                    <p className="mt-3 text-sm leading-relaxed text-slate-400">
-                      {d.store_status === 'in-review'
-                        ? "The listing has been submitted to Google and is awaiting approval. When it goes live, this is where the one-click Add to Chrome button will appear. Until then, the direct download below is the way in, and it works today."
-                        : "The Web Store listing is being prepared. When it is approved, this is where the one-click Add to Chrome button will appear — we won't show you a button that isn't real. Until then, the direct download below is the way in, and it works today."}
-                    </p>
-                  </>
-                )}
+          </div>
+        )}
+
+        {/* ---- Store header card — identity first, like a store listing ---- */}
+        <div ref={heroRef} className="glass mt-6 rounded-xl p-6 sm:p-8">
+          <p className="eyebrow">
+            <Link to="/extensions" className="transition-colors hover:text-emerald-300">
+              extensions
+            </Link>{' '}
+            · {rec.identity.category}
+          </p>
+          <div className="mt-5 flex flex-col gap-6 lg:flex-row lg:items-start">
+            <div className="flex min-w-0 flex-1 items-start gap-5">
+              <ExtensionIcon
+                rec={rec}
+                className="h-24 w-24 shrink-0 sm:h-28 sm:w-28"
+              />
+              <div className="min-w-0">
+                <h1 className="h-display text-3xl leading-tight sm:text-4xl">
+                  {rec.identity.name}
+                </h1>
+                <p className="mt-2 text-lg leading-snug text-slate-300">
+                  {rec.identity.tagline}
+                </p>
+                <p className="mt-2 text-sm text-slate-400">
+                  by <span className="font-semibold text-slate-200">SyncOps Studio</span>
+                </p>
+                <div className="telemetry mt-4 flex flex-wrap gap-x-4 gap-y-1.5 text-slate-400">
+                  <span className="text-emerald-300">{rec.identity.priceLabel}</span>
+                  <span>{rec.identity.browsers.join(' · ')}</span>
+                  <span>{rec.identity.category}</span>
+                  <span>v{d.current_version}</span>
+                  {latestEntry?.date && <span>Updated {latestEntry.date}</span>}
+                </div>
               </div>
+            </div>
+            <div className="flex shrink-0 flex-col items-stretch gap-2.5 lg:w-60">
+              {storeLive ? (
+                <a
+                  href={d.store_url as string}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn-primary justify-center"
+                >
+                  Add to Chrome
+                </a>
+              ) : d.zip_url ? (
+                <a href={d.zip_url} className="btn-primary justify-center" download>
+                  <Download className="h-4 w-4" /> {d.download_label}
+                </a>
+              ) : null}
+              {d.github_repo_url && (
+                <a
+                  href={d.github_repo_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn-ghost justify-center"
+                >
+                  <Github className="h-4 w-4" /> View on GitHub
+                </a>
+              )}
+              {!storeLive && (
+                <span
+                  className={cx(
+                    'telemetry inline-block rounded px-2 py-1 text-center',
+                    storeChipStyle(rec),
+                  )}
+                  aria-label={`Store status: ${storeChipLabel(rec)}`}
+                >
+                  {storeChipLabel(rec)}
+                </span>
+              )}
+              <p className="text-center text-xs leading-relaxed text-slate-500">
+                No account, no sign-up, nothing collected.
+              </p>
+            </div>
+          </div>
+        </div>
 
-              {/* Direct route */}
-              <div className="glass mt-6 rounded-lg p-6">
-                <h3 className="h-display text-lg">
-                  {storeLive
-                    ? 'Direct download — the beta / direct route'
-                    : 'Direct download — install it today, in about a minute'}
-                </h3>
-                {storeLive && (
-                  <p className="mt-2 text-sm leading-relaxed text-slate-400">
-                    Prefer not to use the Store, or testing a build? The same extension is
-                    available as a direct download. Installing it uses Chrome&apos;s
-                    Developer mode — five steps, about a minute — and updates are manual.
+        {/* ---- Screenshot gallery ---- */}
+        {galleryShots.length > 0 && (
+          <section aria-label="Screenshots" className="mt-10">
+            <div className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3">
+              {galleryShots.map((s) => (
+                <figure key={s.ref} className="shrink-0 snap-start">
+                  <button
+                    type="button"
+                    onClick={() => setLightbox(s)}
+                    className="block cursor-zoom-in"
+                    aria-label={`Enlarge screenshot: ${s.alt}`}
+                  >
+                    <img
+                      src={s.url}
+                      alt={s.alt}
+                      className="h-52 w-auto max-w-[82vw] rounded-lg border border-slate-800 object-cover sm:h-64"
+                      loading="lazy"
+                    />
+                  </button>
+                  <figcaption className="mt-2 max-w-[420px] text-xs leading-relaxed text-slate-500">
+                    {s.caption}
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* ---- Body: main column + store sidebar ---- */}
+        <div className="mt-12 grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_330px]">
+          <div className="min-w-0">
+            {/* Overview */}
+            <section aria-label="Overview">
+              <h2 className="h-display text-2xl">Overview</h2>
+              <p className="mt-4 text-lg font-medium leading-relaxed text-slate-100">
+                {pc.hero.headline}
+              </p>
+              <p className="mt-3 leading-relaxed text-slate-300">{pc.hero.subline}</p>
+              {pc.hero.coverageSummary && (
+                <p className="mt-4 text-sm leading-relaxed text-slate-400">
+                  {pc.hero.coverageSummary}
+                </p>
+              )}
+              <h3 className="h-display mt-10 text-xl">
+                Use it — in {pc.useSteps.length || 3} steps
+              </h3>
+              <ol className="mt-5 space-y-5">
+                {pc.useSteps.map((step) => (
+                  <li key={step.n}>
+                    <p className="font-semibold text-slate-100">
+                      {step.n}. {step.title}
+                    </p>
+                    <p className="mt-1 text-sm leading-relaxed text-slate-400">{step.body}</p>
+                  </li>
+                ))}
+              </ol>
+              {pc.funnelWalk && (
+                <div className="glass mt-8 rounded-lg p-6">
+                  <h3 className="h-display text-lg">The funnel walk</h3>
+                  <p className="mt-2 leading-relaxed text-slate-400">{pc.funnelWalk}</p>
+                </div>
+              )}
+            </section>
+
+            {/* Install */}
+            <section id="install" aria-label="Install" className="mt-16 scroll-mt-32">
+              <h2 className="h-display text-2xl">Install {rec.identity.name}</h2>
+              <p className="mt-3 leading-relaxed text-slate-400">
+                There are two ways to install this extension. Both install the{' '}
+                <strong className="text-slate-200">same extension</strong> — the difference
+                is only how it gets into Chrome, and how it updates.
+              </p>
+              <p className="mt-3 leading-relaxed text-slate-400">
+                <strong className="text-slate-200">Chrome Web Store</strong> — the automatic
+                route. One-click install, and Chrome updates the extension automatically.{' '}
+                <strong className="text-slate-200">Direct download from GitHub</strong> —
+                the manual route that works today. You download a .zip file and load it
+                using Chrome&apos;s Developer mode. It takes about a minute, the steps are
+                below, and updates are manual. This stays available after the Store listing
+                opens, as the beta / direct route.
+              </p>
+
+              {!desktopChrome ? (
+                <div className="mt-8 rounded-lg border border-amber-500/30 bg-amber-500/[0.06] p-6">
+                  <p className="leading-relaxed text-slate-200">
+                    <strong>
+                      Open this page in Chrome on a computer to install — Chrome extensions
+                      don&apos;t run on phones.
+                    </strong>
                   </p>
-                )}
-                {d.zip_url ? (
-                  <>
-                    <div className="mt-4">
-                      <a href={d.zip_url} className="btn-primary" download>
-                        <Download className="h-4 w-4" /> {d.download_label}
-                      </a>
-                      <span className="telemetry ml-3 text-slate-500">
-                        v{d.current_version} · {rec.identity.priceLabel} ·{' '}
-                        {rec.identity.browsers.join(' · ')}
-                      </span>
-                    </div>
+                  <p className="mt-2 leading-relaxed text-slate-400">
+                    {rec.identity.name} is a Chrome extension, and Chrome extensions only
+                    run in Chrome on a computer (Windows, Mac, Linux, Chromebook). If
+                    you&apos;re reading this on a phone or in another browser, open this
+                    same page in desktop Chrome when you&apos;re at a computer — installing
+                    takes about a minute from there.
+                  </p>
+                  {d.zip_url && (
                     <p className="mt-3 text-sm text-slate-400">
-                      No email needed, no account — the download starts when you click.
+                      Fetching the file for a computer later?{' '}
+                      <a
+                        href={d.zip_url}
+                        className="font-medium text-cyan-300 underline"
+                        download
+                      >
+                        Download the extension (.zip)
+                      </a>{' '}
+                      — it can only be installed from desktop Chrome.
                     </p>
-                    <p className="mt-1 text-xs text-slate-500">
-                      This is the same file as the GitHub Release for v{d.current_version} —
-                      one canonical ZIP, served from both places.
-                    </p>
-                  </>
-                ) : (
-                  <p className="mt-3 text-sm leading-relaxed text-slate-400">
-                    The download button appears here the moment the verified release file is
-                    published — we never link a file we have not verified, and a button to a
-                    missing file is worse than no button. When it opens, installing is
-                    exactly the steps below.
-                  </p>
-                )}
-
-                <ol className="mt-6 space-y-5">
-                  {pc.installSteps.map((step) => {
-                    const shot = shotForStep(step.screenshotRef);
-                    return (
-                      <li key={step.n} className="grid gap-4 sm:grid-cols-[1fr_260px]">
-                        <div>
-                          <p className="font-semibold text-slate-100">
-                            {step.n}. {step.title}
-                          </p>
-                          <p className="mt-1 text-sm leading-relaxed text-slate-400">
-                            {step.body}
-                          </p>
+                  )}
+                </div>
+              ) : (
+                <>
+                  {/* Store route */}
+                  <div className="glass mt-8 rounded-lg p-6">
+                    <h3 className="h-display flex items-center gap-2 text-lg">
+                      <Store className="h-5 w-5 text-emerald-300" /> Chrome Web Store —
+                      automatic
+                    </h3>
+                    {storeLive ? (
+                      <>
+                        <div className="mt-4">
+                          <a
+                            href={d.store_url as string}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="btn-primary"
+                          >
+                            Add to Chrome
+                          </a>
                         </div>
-                        {shot && <Shot shot={shot} />}
-                      </li>
-                    );
-                  })}
-                </ol>
+                        <p className="mt-3 text-sm leading-relaxed text-slate-400">
+                          One click, straight from the Chrome Web Store — and Chrome keeps
+                          this install updated automatically.
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <div className="mt-4">
+                          <span
+                            className={cx(
+                              'telemetry inline-block rounded px-2 py-1',
+                              storeChipStyle(rec),
+                            )}
+                            aria-label={`Store status: ${storeChipLabel(rec)}`}
+                          >
+                            {storeChipLabel(rec)}
+                          </span>
+                        </div>
+                        <p className="mt-3 text-sm leading-relaxed text-slate-400">
+                          {d.store_status === 'in-review'
+                            ? 'The listing has been submitted to Google and is awaiting approval. When it goes live, this is where the one-click Add to Chrome button will appear. Until then, the direct download below is the way in, and it works today.'
+                            : "The Web Store listing is being prepared. When it is approved, this is where the one-click Add to Chrome button will appear — we won't show you a button that isn't real. Until then, the direct download below is the way in, and it works today."}
+                        </p>
+                      </>
+                    )}
+                  </div>
 
-                <div className="mt-8">
+                  {/* Direct route */}
+                  <div className="glass mt-6 rounded-lg p-6">
+                    <h3 className="h-display flex items-center gap-2 text-lg">
+                      <Github className="h-5 w-5 text-emerald-300" />
+                      {storeLive
+                        ? 'Direct download from GitHub — the beta / direct route'
+                        : 'Direct download from GitHub — install it today, in about a minute'}
+                    </h3>
+                    {storeLive && (
+                      <p className="mt-2 text-sm leading-relaxed text-slate-400">
+                        Prefer not to use the Store, or testing a build? The same extension
+                        is available as a direct download. Installing it uses Chrome&apos;s
+                        Developer mode — five steps, about a minute — and updates are
+                        manual.
+                      </p>
+                    )}
+                    {d.zip_url ? (
+                      <>
+                        <div className="mt-4">
+                          <a href={d.zip_url} className="btn-primary" download>
+                            <Download className="h-4 w-4" /> {d.download_label}
+                          </a>
+                          <span className="telemetry ml-3 text-slate-500">
+                            v{d.current_version} · {rec.identity.priceLabel} ·{' '}
+                            {rec.identity.browsers.join(' · ')}
+                          </span>
+                        </div>
+                        <p className="mt-3 text-sm text-slate-400">
+                          No email needed, no account — the download starts when you click.
+                        </p>
+                        <p className="mt-1 text-xs text-slate-500">
+                          This is the same file as the GitHub Release for v
+                          {d.current_version} — one canonical ZIP, served from both places.
+                        </p>
+                      </>
+                    ) : (
+                      <p className="mt-3 text-sm leading-relaxed text-slate-400">
+                        The download button appears here the moment the verified release
+                        file is published — we never link a file we have not verified, and
+                        a button to a missing file is worse than no button. When it opens,
+                        installing is exactly the steps below.
+                      </p>
+                    )}
+
+                    <ol className="mt-6 space-y-5">
+                      {pc.installSteps.map((step) => {
+                        const shot = shotForStep(step.screenshotRef);
+                        return (
+                          <li key={step.n} className="grid gap-4 sm:grid-cols-[1fr_240px]">
+                            <div>
+                              <p className="font-semibold text-slate-100">
+                                {step.n}. {step.title}
+                              </p>
+                              <p className="mt-1 text-sm leading-relaxed text-slate-400">
+                                {step.body}
+                              </p>
+                            </div>
+                            {shot && <Shot shot={shot} />}
+                          </li>
+                        );
+                      })}
+                    </ol>
+
+                    <div className="mt-8">
+                      <UpdatesCapture rec={rec} />
+                    </div>
+                  </div>
+                </>
+              )}
+              {!desktopChrome && (
+                <div className="mt-6">
                   <UpdatesCapture rec={rec} />
                 </div>
-              </div>
-            </>
-          )}
-          {!desktopChrome && (
-            <div className="mt-6">
-              <UpdatesCapture rec={rec} />
-            </div>
-          )}
-        </section>
+              )}
+            </section>
 
-        {/* ---- Use it ---- */}
-        <section aria-label="Use it" className="mt-16">
-          <h2 className="h-display text-2xl">Use it — in {pc.useSteps.length || 3} steps</h2>
-          <ol className="mt-6 space-y-5">
-            {pc.useSteps.map((step) => (
-              <li key={step.n}>
-                <p className="font-semibold text-slate-100">
-                  {step.n}. {step.title}
-                </p>
-                <p className="mt-1 max-w-3xl text-sm leading-relaxed text-slate-400">
-                  {step.body}
-                </p>
-              </li>
-            ))}
-          </ol>
-          {useShots.length > 0 && (
-            <div className="mt-8 grid gap-6 md:grid-cols-2">
-              {useShots.map((s) => (
-                <Shot key={s.ref} shot={s} />
-              ))}
-            </div>
-          )}
-          {pc.funnelWalk && (
-            <div className="glass mt-8 rounded-lg p-6">
-              <h3 className="h-display text-lg">The funnel walk</h3>
-              <p className="mt-2 leading-relaxed text-slate-400">{pc.funnelWalk}</p>
-            </div>
-          )}
-        </section>
-
-        {/* ---- Update / remove ---- */}
-        <section aria-label="Updating and removing" className="mt-16">
-          <h2 className="h-display text-2xl">Updating {rec.identity.name}</h2>
-          <p className="telemetry mt-3 text-emerald-300">
-            Current version: v{d.current_version}
-          </p>
-          {pc.updateNote && (
-            <p className="mt-3 max-w-3xl leading-relaxed text-slate-400">{pc.updateNote}</p>
-          )}
-          {d.changelog.length > 0 && (
-            <div className="mt-6 space-y-4">
-              {d.changelog.map((entry) => (
-                <div
-                  key={entry.version}
-                  className="rounded-md border border-slate-800 bg-slate-950/60 p-4"
-                >
+            {/* What's new */}
+            <section aria-label="What's new and version history" className="mt-16">
+              <h2 className="h-display text-2xl">What&apos;s new</h2>
+              <p className="telemetry mt-3 text-emerald-300">
+                Current version: v{d.current_version}
+              </p>
+              {pc.updateNote && (
+                <p className="mt-3 leading-relaxed text-slate-400">{pc.updateNote}</p>
+              )}
+              {latestEntry && (
+                <div className="mt-6 rounded-lg border border-emerald-800/50 bg-emerald-950/20 p-5">
                   <p className="flex flex-wrap items-baseline gap-3">
-                    <span className="font-semibold text-slate-100">v{entry.version}</span>
-                    <span className="telemetry text-slate-500">
-                      {entry.date ?? 'release date pending'}
+                    <span className="font-semibold text-slate-100">
+                      v{latestEntry.version}
+                    </span>
+                    <span className="telemetry text-slate-400">
+                      {latestEntry.date ?? 'release date pending'}
+                    </span>
+                    <span className="telemetry rounded bg-emerald-400/10 px-2 py-0.5 text-emerald-300">
+                      latest
                     </span>
                   </p>
-                  <p className="mt-2 text-sm leading-relaxed text-slate-400">{entry.notes}</p>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-300">
+                    {latestEntry.notes}
+                  </p>
                 </div>
-              ))}
-            </div>
-          )}
-          <h3 className="h-display mt-10 text-xl">Removing it</h3>
-          <p className="mt-2 max-w-3xl leading-relaxed text-slate-400">{pc.removeLine}</p>
-        </section>
-
-        {/* ---- Troubleshooting ---- */}
-        {pc.troubleshooting.length > 0 && (
-          <section aria-label="Troubleshooting" className="mt-16">
-            <h2 className="h-display text-2xl">Troubleshooting</h2>
-            <div className="mt-6 space-y-4">
-              {pc.troubleshooting.map((t, i) => (
-                <div
-                  key={i}
-                  className="rounded-md border border-slate-800 bg-slate-950/60 p-5"
-                >
-                  <h3 className="font-semibold text-slate-100">
-                    {i + 1}. {t.problem}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-slate-400">{t.fix}</p>
+              )}
+              {d.changelog.length > 1 && (
+                <div className="mt-4 space-y-3">
+                  {d.changelog.slice(1).map((entry) => (
+                    <div
+                      key={entry.version}
+                      className="rounded-md border border-slate-800 bg-slate-950/60 p-4"
+                    >
+                      <p className="flex flex-wrap items-baseline gap-3">
+                        <span className="font-semibold text-slate-100">
+                          v{entry.version}
+                        </span>
+                        <span className="telemetry text-slate-500">
+                          {entry.date ?? 'release date pending'}
+                        </span>
+                      </p>
+                      <p className="mt-2 text-sm leading-relaxed text-slate-400">
+                        {entry.notes}
+                      </p>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-          </section>
-        )}
+              )}
+              <h3 className="h-display mt-10 text-xl">Removing it</h3>
+              <p className="mt-2 leading-relaxed text-slate-400">{pc.removeLine}</p>
+            </section>
 
-        {/* ---- Honest limits + privacy ---- */}
-        <section aria-label="Honest limits and privacy" className="mt-16">
-          <h2 className="h-display text-2xl">What this audit can and cannot see</h2>
-          <div className="mt-4 max-w-3xl space-y-3 leading-relaxed text-slate-400">
-            {pc.honesty.limits.map((line, i) => (
-              <p key={i}>{line}</p>
-            ))}
-          </div>
-          <h3 className="h-display mt-10 flex items-center gap-2 text-xl">
-            <ShieldCheck className="h-5 w-5 text-emerald-300" /> Private by design
-          </h3>
-          <div className="mt-3 max-w-3xl space-y-3 leading-relaxed text-slate-400">
-            {pc.honesty.privacy.map((line, i) => (
-              <p key={i}>{line}</p>
-            ))}
-          </div>
-          {privacyUrl && (
-            <p className="mt-4">
-              <Link
-                to={privacyUrl}
-                className="inline-flex items-center gap-1.5 font-semibold text-cyan-300 transition-colors hover:text-cyan-200"
-              >
-                Read the full privacy policy <ArrowRight className="h-4 w-4" />
-              </Link>
-            </p>
-          )}
+            {/* Troubleshooting */}
+            {pc.troubleshooting.length > 0 && (
+              <section aria-label="Troubleshooting" className="mt-16">
+                <h2 className="h-display text-2xl">Troubleshooting</h2>
+                <div className="mt-6 space-y-4">
+                  {pc.troubleshooting.map((t, i) => (
+                    <div
+                      key={i}
+                      className="rounded-md border border-slate-800 bg-slate-950/60 p-5"
+                    >
+                      <h3 className="font-semibold text-slate-100">
+                        {i + 1}. {t.problem}
+                      </h3>
+                      <p className="mt-2 text-sm leading-relaxed text-slate-400">{t.fix}</p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
 
-          {rec.storeListingMirror.permissionJustifications.length > 0 && (
-            <>
-              <h3 className="h-display mt-10 text-xl">Permissions, plainly</h3>
-              <div className="mt-4 overflow-x-auto">
-                <table className="w-full min-w-[520px] border-collapse text-left text-sm">
-                  <thead>
-                    <tr className="border-b border-slate-800 text-slate-300">
-                      <th className="py-2 pr-4 font-semibold">Permission</th>
-                      <th className="py-2 font-semibold">Why the extension needs it</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rec.storeListingMirror.permissionJustifications.map((p) => (
-                      <tr key={p.permission} className="border-b border-slate-800/60 align-top">
-                        <td className="py-3 pr-4 font-mono text-[13px] text-slate-200">
-                          {p.permission}
-                        </td>
-                        <td className="py-3 leading-relaxed text-slate-400">
-                          {p.justification}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+            {/* Honest limits + privacy + permissions + code */}
+            <section aria-label="Honest limits and privacy" className="mt-16">
+              <h2 className="h-display text-2xl">What this audit can and cannot see</h2>
+              <div className="mt-4 space-y-3 leading-relaxed text-slate-400">
+                {pc.honesty.limits.map((line, i) => (
+                  <p key={i}>{line}</p>
+                ))}
               </div>
-            </>
-          )}
+              <h3 className="h-display mt-10 flex items-center gap-2 text-xl">
+                <ShieldCheck className="h-5 w-5 text-emerald-300" /> Private by design
+              </h3>
+              <div className="mt-3 space-y-3 leading-relaxed text-slate-400">
+                {pc.honesty.privacy.map((line, i) => (
+                  <p key={i}>{line}</p>
+                ))}
+              </div>
+              {privacyUrl && (
+                <p className="mt-4">
+                  <Link
+                    to={privacyUrl}
+                    className="inline-flex items-center gap-1.5 font-semibold text-cyan-300 transition-colors hover:text-cyan-200"
+                  >
+                    Read the full privacy policy <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </p>
+              )}
 
-          {d.github_repo_url && (
-            <div className="mt-10">
-              <h3 className="h-display text-xl">Read the code yourself</h3>
-              <p className="mt-2 max-w-3xl leading-relaxed text-slate-400">
-                Don&apos;t take our word for any of this — the extension&apos;s full source
-                is public. Every line that runs in your browser ships inside the download —
-                there is no remote code. The same repository carries the release this
-                page&apos;s download serves.
-              </p>
-              <a
-                href={d.github_repo_url}
-                target="_blank"
-                rel="noreferrer"
-                className="btn-ghost mt-4 inline-flex"
-              >
-                <Github className="h-4 w-4" /> {rec.identity.name} on GitHub
-              </a>
-            </div>
-          )}
-        </section>
+              {rec.storeListingMirror.permissionJustifications.length > 0 && (
+                <>
+                  <h3 className="h-display mt-10 text-xl">Permissions, plainly</h3>
+                  <div className="mt-4 overflow-x-auto">
+                    <table className="w-full min-w-[480px] border-collapse text-left text-sm">
+                      <thead>
+                        <tr className="border-b border-slate-800 text-slate-300">
+                          <th className="py-2 pr-4 font-semibold">Permission</th>
+                          <th className="py-2 font-semibold">Why the extension needs it</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {rec.storeListingMirror.permissionJustifications.map((p) => (
+                          <tr
+                            key={p.permission}
+                            className="border-b border-slate-800/60 align-top"
+                          >
+                            <td className="py-3 pr-4 font-mono text-[13px] text-slate-200">
+                              {p.permission}
+                            </td>
+                            <td className="py-3 leading-relaxed text-slate-400">
+                              {p.justification}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              )}
 
-        {/* ---- FAQ ---- */}
-        {rec.seo.faq.length > 0 && (
-          <section aria-label="Frequently asked questions" className="mt-16">
-            <h2 className="h-display text-2xl">Questions, answered straight</h2>
-            <div className="mt-6 space-y-4">
-              {rec.seo.faq.map((f) => (
-                <div
-                  key={f.q}
-                  className="rounded-md border border-slate-800 bg-slate-950/60 p-5"
-                >
-                  <h3 className="font-semibold text-slate-100">{f.q}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-slate-400">{f.a}</p>
+              {d.github_repo_url && (
+                <div className="mt-10">
+                  <h3 className="h-display text-xl">Read the code yourself</h3>
+                  <p className="mt-2 leading-relaxed text-slate-400">
+                    Don&apos;t take our word for any of this — the extension&apos;s full
+                    source is public. Every line that runs in your browser ships inside the
+                    download — there is no remote code. The same repository carries the
+                    release this page&apos;s download serves.
+                  </p>
+                  <a
+                    href={d.github_repo_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="btn-ghost mt-4 inline-flex"
+                  >
+                    <Github className="h-4 w-4" /> {rec.identity.name} on GitHub
+                  </a>
                 </div>
-              ))}
+              )}
+            </section>
+
+            {/* FAQ */}
+            {rec.seo.faq.length > 0 && (
+              <section aria-label="Frequently asked questions" className="mt-16">
+                <h2 className="h-display text-2xl">Questions, answered straight</h2>
+                <div className="mt-6 space-y-4">
+                  {rec.seo.faq.map((f) => (
+                    <div
+                      key={f.q}
+                      className="rounded-md border border-slate-800 bg-slate-950/60 p-5"
+                    >
+                      <h3 className="font-semibold text-slate-100">{f.q}</h3>
+                      <p className="mt-2 text-sm leading-relaxed text-slate-400">{f.a}</p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+          </div>
+
+          {/* ---- Sidebar ---- */}
+          <aside className="space-y-6 lg:sticky lg:top-32">
+            {/* The two doors */}
+            <div className="glass rounded-xl p-5">
+              <h2 className="h-display text-lg">Get {rec.identity.name.replace(/^SyncOps /, '')}</h2>
+              <div className="mt-4 border-t border-slate-800 pt-4">
+                <p className="telemetry flex items-center gap-1.5 text-slate-300">
+                  <Store className="h-3.5 w-3.5 text-emerald-300" /> Automatic — Web Store
+                </p>
+                {storeLive ? (
+                  <>
+                    <a
+                      href={d.store_url as string}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="btn-primary mt-3 w-full justify-center"
+                    >
+                      Add to Chrome
+                    </a>
+                    <p className="mt-2 text-xs leading-relaxed text-slate-500">
+                      One click — and Chrome updates it automatically.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <span
+                      className={cx(
+                        'telemetry mt-3 inline-block rounded px-2 py-1',
+                        storeChipStyle(rec),
+                      )}
+                    >
+                      {storeChipLabel(rec)}
+                    </span>
+                    <p className="mt-2 text-xs leading-relaxed text-slate-500">
+                      One-click install and automatic updates, the day the listing opens.
+                      We never show a button that isn&apos;t real.
+                    </p>
+                  </>
+                )}
+              </div>
+              <div className="mt-5 border-t border-slate-800 pt-4">
+                <p className="telemetry flex items-center gap-1.5 text-slate-300">
+                  <Github className="h-3.5 w-3.5 text-emerald-300" /> Manual — GitHub
+                </p>
+                {d.zip_url ? (
+                  <a href={d.zip_url} className="btn-ghost mt-3 w-full justify-center" download>
+                    <Download className="h-4 w-4" /> {d.download_label}
+                  </a>
+                ) : (
+                  <p className="mt-2 text-xs leading-relaxed text-slate-500">
+                    The verified download appears here the moment the release file is
+                    published.
+                  </p>
+                )}
+                <p className="mt-2 text-xs leading-relaxed text-slate-500">
+                  Load it once with Chrome&apos;s Developer mode; updates are manual.{' '}
+                  <a href="#install" className="font-medium text-cyan-300 underline">
+                    See the 5 steps
+                  </a>
+                </p>
+                {d.github_repo_url && (
+                  <a
+                    href={d.github_repo_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-cyan-300 transition-colors hover:text-cyan-200"
+                  >
+                    <Github className="h-4 w-4" /> Source code on GitHub
+                  </a>
+                )}
+              </div>
             </div>
-          </section>
-        )}
+
+            {/* Additional information */}
+            <div className="glass rounded-xl p-5">
+              <h2 className="h-display text-lg">Additional information</h2>
+              <dl className="mt-4 space-y-3 text-sm">
+                <div className="flex items-baseline justify-between gap-4">
+                  <dt className="text-slate-500">Version</dt>
+                  <dd className="font-medium text-slate-200">v{d.current_version}</dd>
+                </div>
+                {latestEntry?.date && (
+                  <div className="flex items-baseline justify-between gap-4">
+                    <dt className="text-slate-500">Updated</dt>
+                    <dd className="font-medium text-slate-200">{latestEntry.date}</dd>
+                  </div>
+                )}
+                <div className="flex items-baseline justify-between gap-4">
+                  <dt className="text-slate-500">Category</dt>
+                  <dd className="text-right font-medium text-slate-200">
+                    {rec.identity.category}
+                  </dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-4">
+                  <dt className="text-slate-500">Offered by</dt>
+                  <dd className="font-medium text-slate-200">SyncOps Studio</dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-4">
+                  <dt className="text-slate-500">Price</dt>
+                  <dd className="font-medium text-slate-200">{rec.identity.priceLabel}</dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-4">
+                  <dt className="text-slate-500">Works on</dt>
+                  <dd className="font-medium text-slate-200">
+                    {rec.identity.browsers.join(', ')}
+                  </dd>
+                </div>
+                {rec.storeListingMirror.language && (
+                  <div className="flex items-baseline justify-between gap-4">
+                    <dt className="text-slate-500">Language</dt>
+                    <dd className="font-medium text-slate-200">
+                      {rec.storeListingMirror.language}
+                    </dd>
+                  </div>
+                )}
+                {privacyUrl && (
+                  <div className="flex items-baseline justify-between gap-4">
+                    <dt className="text-slate-500">Privacy policy</dt>
+                    <dd>
+                      <Link
+                        to={privacyUrl}
+                        className="font-medium text-cyan-300 transition-colors hover:text-cyan-200"
+                      >
+                        Read it
+                      </Link>
+                    </dd>
+                  </div>
+                )}
+              </dl>
+            </div>
+
+            {/* Privacy practices */}
+            <div className="glass rounded-xl p-5">
+              <h2 className="h-display flex items-center gap-2 text-lg">
+                <ShieldCheck className="h-5 w-5 text-emerald-300" /> Privacy practices
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-slate-400">
+                {rec.storeListingMirror.privacyDeclarations.summary}
+              </p>
+              <ul className="mt-4 space-y-2.5 text-sm">
+                <li className="flex items-baseline justify-between gap-4">
+                  <span className="text-slate-500">Collects user data</span>
+                  <span className="font-medium text-slate-200">
+                    {rec.storeListingMirror.privacyDeclarations.collectsUserData ? 'Yes' : 'No'}
+                  </span>
+                </li>
+                <li className="flex items-baseline justify-between gap-4">
+                  <span className="text-slate-500">Sells data to third parties</span>
+                  <span className="font-medium text-slate-200">
+                    {rec.storeListingMirror.privacyDeclarations.dataSoldToThirdParties
+                      ? 'Yes'
+                      : 'No'}
+                  </span>
+                </li>
+                <li className="flex items-baseline justify-between gap-4">
+                  <span className="text-slate-500">Transfers data to third parties</span>
+                  <span className="font-medium text-slate-200">
+                    {rec.storeListingMirror.privacyDeclarations.dataTransferredToThirdParties
+                      ? 'Yes'
+                      : 'No'}
+                  </span>
+                </li>
+                <li className="flex items-baseline justify-between gap-4">
+                  <span className="text-slate-500">Used for unrelated purposes</span>
+                  <span className="font-medium text-slate-200">
+                    {rec.storeListingMirror.privacyDeclarations.dataUsedForUnrelatedPurposes
+                      ? 'Yes'
+                      : 'No'}
+                  </span>
+                </li>
+                <li className="flex items-baseline justify-between gap-4">
+                  <span className="text-slate-500">Used for creditworthiness / lending</span>
+                  <span className="font-medium text-slate-200">
+                    {rec.storeListingMirror.privacyDeclarations
+                      .dataUsedForCreditworthinessOrLending
+                      ? 'Yes'
+                      : 'No'}
+                  </span>
+                </li>
+              </ul>
+            </div>
+
+            {/* Support */}
+            <div className="glass rounded-xl p-5">
+              <h2 className="h-display text-lg">Support</h2>
+              <p className="mt-3 text-sm leading-relaxed text-slate-400">
+                Stuck on an install step, or something looks wrong? The troubleshooting
+                section on this page covers the common cases — and the studio answers
+                messages personally.
+              </p>
+              <Link to="/contact" className="btn-ghost mt-4 w-full justify-center">
+                Talk to the studio
+              </Link>
+            </div>
+          </aside>
+        </div>
 
         {/* ---- Order door ---- */}
         {pc.orderDoor.headline && (
@@ -661,6 +1015,48 @@ export default function ExtensionDetail() {
               {pc.orderDoor.ctaLabel} <ArrowRight className="h-4 w-4" />
             </Link>
           </section>
+        )}
+
+        {/* ---- More from the studio ---- */}
+        {others.length > 0 && (
+          <section aria-label="More from SyncOps Studio" className="mt-16">
+            <h2 className="h-display text-2xl">More from SyncOps Studio</h2>
+            <div className="mt-6 grid gap-5 sm:grid-cols-2">
+              {others.map((o) => (
+                <ExtensionCard key={o.identity.slug} rec={o} />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* ---- Screenshot lightbox ---- */}
+        {lightbox && (
+          <div
+            className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/90 p-4 backdrop-blur-sm"
+            role="dialog"
+            aria-modal="true"
+            aria-label={lightbox.alt}
+            onClick={() => setLightbox(null)}
+          >
+            <button
+              type="button"
+              className="btn-ghost absolute right-4 top-4 !px-3 !py-2"
+              onClick={() => setLightbox(null)}
+              aria-label="Close screenshot view"
+            >
+              <X className="h-5 w-5" />
+            </button>
+            <figure className="max-w-5xl" onClick={(e) => e.stopPropagation()}>
+              <img
+                src={lightbox.url}
+                alt={lightbox.alt}
+                className="max-h-[82vh] w-auto rounded-lg border border-slate-700 object-contain"
+              />
+              <figcaption className="mt-3 text-center text-sm leading-relaxed text-slate-400">
+                {lightbox.caption}
+              </figcaption>
+            </figure>
+          </div>
         )}
       </main>
       <Footer />

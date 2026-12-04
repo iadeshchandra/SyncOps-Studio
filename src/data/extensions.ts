@@ -140,6 +140,20 @@ export interface ExtensionRecord {
     permissionJustifications: { permission: string; justification: string }[];
     privacyPolicyUrl: string;
   };
+  /** The extension's own privacy policy, composed in the console and
+   *  rendered at /privacy/<slug>. The route exists only while
+   *  `enabled` is true. `limitedUse` carries the verbatim Chrome Web
+   *  Store Limited Use sentence — never paraphrased. Body strings use
+   *  a light format: blank line = new paragraph, lines starting "- "
+   *  are bullets, **bold** and `code` are honoured. */
+  privacyPolicy: {
+    enabled: boolean;
+    updatedAt: string;
+    summary: string;
+    intro: string;
+    limitedUse: string;
+    sections: { heading: string; body: string }[];
+  };
 }
 
 /* ------------------------------------------------------------------ */
@@ -230,6 +244,14 @@ export function blankExtension(order = 0): ExtensionRecord {
       permissionJustifications: [],
       privacyPolicyUrl: '',
     },
+    privacyPolicy: {
+      enabled: false,
+      updatedAt: '',
+      summary: '',
+      intro: '',
+      limitedUse: '',
+      sections: [],
+    },
   };
 }
 
@@ -263,7 +285,7 @@ export const PIXEL_AUDITOR_EXTENSION: ExtensionRecord = {
     shortDescription:
       'Audit every pixel & tag on a page — 30+ platforms, duplicates & events, plus funnel-walk coverage. Honest about CAPI limits.',
     icon: 'data:image/png;base64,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',
-    version: '2.0.0',
+    version: '3.1.0',
     browsers: ['Chrome'],
     priceLabel: 'Free',
     category: 'Developer Tools',
@@ -570,6 +592,46 @@ export const PIXEL_AUDITOR_EXTENSION: ExtensionRecord = {
       },
     ],
     privacyPolicyUrl: '/privacy/pixel-auditor',
+  },
+  privacyPolicy: {
+    enabled: true,
+    updatedAt: "2026-12-04",
+    summary:
+      "Reads locally, transmits nothing. The extension reads the page you ask it to audit — inside your browser, at the moment you ask — and stores audit history only on your own device, with event parameter values stripped before anything is saved. It has no server, makes no network calls, and has no accounts.",
+    intro:
+      "SyncOps Pixel Auditor is a Chrome extension built by SyncOps Studio. It audits the tracking tags on a web page at the user's request. This policy explains exactly what the extension reads, what it stores, and what it never does.",
+    limitedUse:
+      "The use of information received from Google APIs will adhere to the Chrome Web Store User Data Policy, including the Limited Use requirements.",
+    sections: [
+      {
+        heading: "What the extension reads",
+        body: "When you click \"Audit this page\", the extension reads the page you are viewing — its scripts, the page globals its libraries set, and the entries in the page's own resource log — to identify which tracking tags are installed and which events they fired. During a funnel walk, it reads each page you visit on the one domain you authorised, in the same way. During a live watch, it observes the names of tracking events fired as you interact with the page. The extension also reads cookie **names** (never cookie values) on an audited page, because some technologies are identifiable only by the cookies they set.\n\nAll of this reading happens **locally, in your browser, at the moment you ask for it**. The extension reads no page you have not asked it to audit.",
+      },
+      {
+        heading: "What the extension stores — on your device only",
+        body: "- **Audit history.** If you run audits, the results — the page URL, the tags and IDs found, the events observed, and the checks' outcomes — are stored in your browser's local storage so you can compare audits over time. **Event parameter values are stripped before anything is stored**: field names and shapes are kept, values are not. History is capped at 50 entries.\n- **Working data for the walk and the watcher.** Funnel-walk recordings, the live-watch event stream (event names only, never values) and the consent-test baseline are kept in your browser's session storage and are cleared when the walk stops or the browser closes.\n- **Your settings.** Your report branding (the name shown on client reports), your theme choice, and any re-check reminders you set are stored in local storage. Reminders are checked only when you open the extension; the extension does not monitor sites in the background.\n- **Exports and imports.** You may export your history or an audit to a file, or import a history file, from the side panel. That file is created and read only when you click; it goes where you save it and nowhere else.",
+      },
+      {
+        heading: "What the extension never does",
+        body: "- It **transmits nothing**. The extension has no server, makes no network calls, and contains no analytics or tracking of its own. Its tag and technology definitions are data files inside the package, updated only through Chrome Web Store releases.\n- It **never sells** user data, and never shares it with any third party — there is no transfer of any kind.\n- It never uses data for purposes unrelated to the audit, and never for creditworthiness or lending purposes.\n- It has **no accounts and no sign-up**.\n- If a page's own event parameters contain personal data (such as an email address a store sent to an ad platform), the extension's finding reports the **field name only**. Values are never shown, and are stripped before anything is saved.",
+      },
+      {
+        heading: "Permissions and site access",
+        body: "The extension uses the Chrome permissions `activeTab`, `scripting`, `storage`, `sidePanel` and `contextMenus`, each explained in plain words in the Chrome Web Store listing. It holds no standing access to any website: a single-page audit uses temporary access to the tab you are viewing, and a funnel walk asks Chrome for access to the one domain you type (plus its www/apex twin) and removes that access when the walk stops.",
+      },
+      {
+        heading: "Retention and deletion",
+        body: "Locally stored data stays in your browser **until you delete it**. You can clear audit history from inside the extension at any time, and removing the extension removes everything it stored. Session-storage working data is cleared by the browser when it closes.",
+      },
+      {
+        heading: "Changes to this policy",
+        body: "If a future version changes any behaviour described here, this page will be updated and the change will be disclosed in the extension's store listing before or with that version's release.",
+      },
+      {
+        heading: "Contact",
+        body: "SyncOps Studio — https://syncopsstudio.web.app\n\nQuestions about this policy or the extension's data behaviour can be sent through the contact route on that site.",
+      },
+    ],
   },
 };
 

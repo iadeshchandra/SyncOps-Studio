@@ -46,7 +46,7 @@ const SignalLeakageEstimator = lazy(() => import('./pages/tools/SignalLeakageEst
 const PixelAuditor = lazy(() => import('./pages/tools/PixelAuditor'));
 const Extensions = lazy(() => import('./pages/Extensions'));
 const ExtensionDetail = lazy(() => import('./pages/ExtensionDetail'));
-const PixelAuditorPrivacy = lazy(() => import('./pages/PixelAuditorPrivacy'));
+const ExtensionPrivacy = lazy(() => import('./pages/ExtensionPrivacy'));
 const StudioConsole = lazy(() => import('./pages/StudioConsole'));
 const About = lazy(() => import('./pages/About'));
 const Contact = lazy(() => import('./pages/Contact'));
@@ -169,7 +169,7 @@ export default function App() {
               <Route path="/tools/pixel-auditor" element={<PixelAuditor />} />
               <Route path="/extensions" element={<Extensions />} />
               <Route path="/extensions/:slug" element={<ExtensionDetail />} />
-              <Route path="/privacy/pixel-auditor" element={<PixelAuditorPrivacy />} />
+              <Route path="/privacy/:slug" element={<ExtensionPrivacy />} />
               <Route path="/reviews" element={<Reviews />} />
               <Route path="/notes" element={<Notes />} />
               <Route path="/notes/:slug" element={<NoteDetail />} />

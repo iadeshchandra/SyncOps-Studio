@@ -338,6 +338,20 @@ function bodyFor(route) {
     ]);
   }
 
+  if (path.startsWith('/privacy/')) {
+    const rec = liveExtensions.find(
+      (e) => path === `/privacy/${e.identity.slug}` && e.privacyPolicy.enabled,
+    );
+    if (!rec) throw new Error(`prerender: no enabled privacy policy for ${path}`);
+    const pol = rec.privacyPolicy;
+    return bodyBlock(`Privacy Policy — ${rec.identity.name}`, pol.intro, [
+      section('The short version', pTag(pol.summary)),
+      section('Limited Use disclosure', pTag(pol.limitedUse)),
+      section('Sections', listOf(pol.sections.map((s) => esc(clean(s.heading))))),
+      section('Last updated', pTag(pol.updatedAt)),
+    ], rec.identity.name);
+  }
+
   switch (path) {
     case '/about': {
       const w = PAGE_WORDS.about;
@@ -440,11 +454,6 @@ function bodyFor(route) {
       return bodyBlock('Privacy Policy', seoIntro, [
         section('Sections', listOf(legalTitles('Privacy.tsx').map((t) => esc(clean(t))))),
         section('Who we are', pTag('What data SyncOps Studio collects and why, cookies and Google AdSense advertising, who processes data, and your export and deletion rights — the full policy is on this page.')),
-      ]);
-    case '/privacy/pixel-auditor':
-      return bodyBlock('Pixel Auditor Privacy Policy', seoIntro, [
-        section('Sections', listOf(legalTitles('PixelAuditorPrivacy.tsx').map((t) => esc(clean(t))))),
-        section('The short version', pTag('The SyncOps Pixel Auditor Chrome extension collects no data, makes no network calls, and keeps funnel-walk recordings only in your browser’s session storage, on your machine, only until the walk ends.')),
       ]);
     default:
       return bodyBlock(route.crumbName, seoIntro, [serviceLinksSection()]);
@@ -558,7 +567,6 @@ const routes = [
   P('/tools/sgtm-cost-estimator', 'Server-Side GTM Cost Estimator — SyncOps Studio', 'What would server-side GTM hosting really cost you? Sessions in, an honest Stape vs Google Cloud Run comparison out — assumptions and sources printed. Free, no sign-up.'),
   P('/tools/signal-leakage-estimator', 'Signal Leakage Estimator — SyncOps Studio', 'Ad spend and reported ROAS in — an estimate of the revenue your ad platforms never report because browser pixels miss conversions to ITP, iOS privacy and ad blockers. The model is printed on the page. Free, no sign-up.'),
   P('/tools/pixel-auditor', 'Pixel Auditor — SyncOps Studio', 'Scan your own site’s public source for the pixels and tags it runs — found vs missing across 33 known signatures, with the gaps in plain words and the fix one click away. Plus the free Chrome extension for the full in-browser audit.'),
-  P('/privacy/pixel-auditor', 'Pixel Auditor Privacy Policy — SyncOps Studio', 'The SyncOps Pixel Auditor Chrome extension collects no data, makes no network calls, and keeps funnel-walk recordings only in your browser’s session storage. Its full privacy policy.'),
   P('/reviews', 'Reviews — SyncOps Studio', 'What clients say about SyncOps Studio: a public 4.9/5 record across 323 Fiverr reviews, plus reviews from completed studio engagements.'),
   P('/notes', 'Field Notes — SyncOps Studio', 'Field notes from real tracking engagements: what broke, how it was diagnosed, and what fixed it — Meta CAPI, TikTok Events API, Microsoft Ads and more.'),
   P('/services/capi', 'Server-Side Tracking & CAPI Setup — SyncOps Studio', 'Server-side tagging and Conversions API setup for 7–9 figure e-commerce brands.', { service: 'Server-Side Tracking & CAPI Setup' }),
@@ -581,6 +589,12 @@ const routes = [
     .map((e) => P(`/extensions/${e.identity.slug}`, e.seo.title, e.seo.metaDescription, {
       crumbParent: { name: 'Extensions', path: '/extensions' },
       crumbName: e.identity.name,
+    })),
+  ...DEFAULT_EXTENSIONS
+    .filter((e) => e.visibility.visible && !e.visibility.archived && e.privacyPolicy.enabled)
+    .map((e) => P(`/privacy/${e.identity.slug}`, `Privacy Policy — ${e.identity.name} — SyncOps Studio`, e.privacyPolicy.summary, {
+      crumbParent: { name: 'Extensions', path: '/extensions' },
+      crumbName: `${e.identity.name} Privacy Policy`,
     })),
   P('/work/sanatani-bandhan', 'Sanatani Bandhan — SyncOps Studio', 'The operating system for Dharmic institutions — a SyncOps Studio product.', { crumbParent: { name: 'Work', path: '/work' } }),
   P('/work/xtrivo', 'XTRIVO — SyncOps Studio', 'One download engine, every platform — a SyncOps Studio product.', { crumbParent: { name: 'Work', path: '/work' } }),

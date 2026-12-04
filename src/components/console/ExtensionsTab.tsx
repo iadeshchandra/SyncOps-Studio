@@ -1685,6 +1685,159 @@ export default function ExtensionsTab() {
                 </div>
               </Accordion>
 
+              {/* Privacy policy */}
+              <Accordion
+                title="Privacy policy"
+                desc="This extension's own policy page at /privacy/<slug> — composed here, section by section. The page exists publicly only while the policy is enabled. The Limited Use sentence is a verbatim Chrome Web Store requirement: never edit its words."
+                open={!!open.privacy}
+                onToggle={() => toggleSection('privacy')}
+              >
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Field label="Policy enabled (the page is public)">
+                    <label className="flex items-center gap-2.5 pt-2 text-sm text-slate-200">
+                      <input
+                        type="checkbox"
+                        className="h-4 w-4 accent-emerald-400"
+                        checked={draft.privacyPolicy.enabled}
+                        onChange={(e) =>
+                          patchBlock('privacyPolicy', { enabled: e.target.checked })
+                        }
+                      />
+                      Enabled — /privacy/{draft.identity.slug || '<slug>'} is live
+                    </label>
+                  </Field>
+                  <Field label="Last updated (e.g. 2026-12-04)">
+                    <input
+                      className="input-dark font-mono text-sm"
+                      value={draft.privacyPolicy.updatedAt}
+                      onChange={(e) =>
+                        patchBlock('privacyPolicy', { updatedAt: e.target.value })
+                      }
+                    />
+                  </Field>
+                  <Field label="Plain-English summary (the box at the top of the page)" className="sm:col-span-2">
+                    <textarea
+                      className="input-dark"
+                      rows={3}
+                      value={draft.privacyPolicy.summary}
+                      onChange={(e) =>
+                        patchBlock('privacyPolicy', { summary: e.target.value })
+                      }
+                    />
+                  </Field>
+                  <Field label="Introduction paragraph" className="sm:col-span-2">
+                    <textarea
+                      className="input-dark"
+                      rows={3}
+                      value={draft.privacyPolicy.intro}
+                      onChange={(e) => patchBlock('privacyPolicy', { intro: e.target.value })}
+                    />
+                  </Field>
+                  <Field
+                    label="Limited Use statement (verbatim — do not edit the sentence)"
+                    className="sm:col-span-2"
+                  >
+                    <textarea
+                      className="input-dark font-mono text-sm"
+                      rows={3}
+                      value={draft.privacyPolicy.limitedUse}
+                      onChange={(e) =>
+                        patchBlock('privacyPolicy', { limitedUse: e.target.value })
+                      }
+                    />
+                  </Field>
+                </div>
+
+                <div className="mt-5 space-y-4">
+                  <p className="label-dark !mb-0">
+                    Sections — body format: blank line = new paragraph · lines starting
+                    &quot;- &quot; are bullets · **bold** and `code` are honoured
+                  </p>
+                  {draft.privacyPolicy.sections.map((s, i) => (
+                    <ItemCard
+                      key={i}
+                      index={i}
+                      label={s.heading || 'SECTION'}
+                      onRemove={() =>
+                        patch({
+                          privacyPolicy: {
+                            ...draft.privacyPolicy,
+                            sections: draft.privacyPolicy.sections.filter(
+                              (_, idx) => idx !== i,
+                            ),
+                          },
+                        })
+                      }
+                    >
+                      <Field label="Heading" className="sm:col-span-2">
+                        <input
+                          className="input-dark"
+                          value={s.heading}
+                          onChange={(e) =>
+                            patch({
+                              privacyPolicy: {
+                                ...draft.privacyPolicy,
+                                sections: updateAt(draft.privacyPolicy.sections, i, {
+                                  heading: e.target.value,
+                                }),
+                              },
+                            })
+                          }
+                        />
+                      </Field>
+                      <Field label="Body" className="sm:col-span-2">
+                        <textarea
+                          className="input-dark"
+                          rows={7}
+                          value={s.body}
+                          onChange={(e) =>
+                            patch({
+                              privacyPolicy: {
+                                ...draft.privacyPolicy,
+                                sections: updateAt(draft.privacyPolicy.sections, i, {
+                                  body: e.target.value,
+                                }),
+                              },
+                            })
+                          }
+                        />
+                      </Field>
+                    </ItemCard>
+                  ))}
+                  <button
+                    type="button"
+                    className="btn-ghost w-full"
+                    onClick={() =>
+                      patch({
+                        privacyPolicy: {
+                          ...draft.privacyPolicy,
+                          sections: [
+                            ...draft.privacyPolicy.sections,
+                            { heading: '', body: '' },
+                          ],
+                        },
+                      })
+                    }
+                  >
+                    <Plus className="h-4 w-4" /> Add section
+                  </button>
+                  {draft.privacyPolicy.enabled && draft.identity.slug && (
+                    <p className="text-xs text-slate-400">
+                      Live page:{' '}
+                      <a
+                        href={`/privacy/${draft.identity.slug}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="font-medium text-cyan-300 underline"
+                      >
+                        /privacy/{draft.identity.slug}
+                      </a>{' '}
+                      — it renders from this record the moment you save.
+                    </p>
+                  )}
+                </div>
+              </Accordion>
+
               {/* Store-listing mirror */}
               <Accordion
                 title="Store-listing mirror"
