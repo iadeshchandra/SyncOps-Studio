@@ -277,14 +277,20 @@ export const PIXEL_AUDITOR_EXTENSION: ExtensionRecord = {
   distribution: {
     store_status: 'pre-store',
     store_url: null,
-    current_version: '2.0.0',
+    current_version: '2.1.0',
     zip_url:
-      'https://github.com/iadeshchandra/syncops-pixel-auditor/releases/download/v2.0.0/syncops-pixel-auditor-v2.0.0.zip',
+      'https://github.com/iadeshchandra/syncops-pixel-auditor/releases/download/v2.1.0/syncops-pixel-auditor-v2.1.0.zip',
     github_repo_url: 'https://github.com/iadeshchandra/syncops-pixel-auditor',
     download_label: 'Download the extension (.zip)',
     store_chip_text: 'Store listing in preparation',
     store_status_changed_at: null,
     changelog: [
+      {
+        version: '2.1.0',
+        date: '2026-12-04',
+        notes:
+          'Wave 1 Quality & Proof: payload validator, Consent Mode v2 decoder, health score with published rubric, local history + before/after diff, white-label client report, CSV/JSON export, dedup readiness, can\'t-see checklist.',
+      },
       {
         version: '2.0.0',
         date: '2026-12-04',
