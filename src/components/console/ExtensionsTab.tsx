@@ -12,8 +12,10 @@ import {
   Plus,
   Puzzle,
   Trash2,
+  Upload,
 } from 'lucide-react';
 import { cx } from '../../lib/format';
+import { imageFileToDataUrl } from '../../lib/files';
 import {
   archiveExtension,
   deleteExtension,
@@ -187,6 +189,8 @@ export default function ExtensionsTab() {
   const [open, setOpen] = useState<Record<string, boolean>>({ identity: true });
   const [archiveArmed, setArchiveArmed] = useState(false);
   const [deleteText, setDeleteText] = useState('');
+  const [shotBusy, setShotBusy] = useState<number | null>(null);
+  const [shotError, setShotError] = useState<{ i: number; text: string } | null>(null);
   const [discardArmed, setDiscardArmed] = useState(false);
 
   // Seed the editor with the first record once the shelf loads.
@@ -1463,6 +1467,82 @@ export default function ExtensionsTab() {
                           }
                         />
                       </Field>
+                      <div className="sm:col-span-2">
+                        {s.url ? (
+                          <div className="flex items-start gap-3">
+                            <img
+                              src={s.url}
+                              alt={s.alt || s.ref}
+                              className="h-20 w-auto max-w-[220px] rounded-lg border border-white/10 object-cover"
+                            />
+                            <button
+                              type="button"
+                              className="btn-ghost !px-3 !py-1.5 text-xs"
+                              onClick={() =>
+                                patch({
+                                  pageContent: {
+                                    ...draft.pageContent,
+                                    screenshots: updateAt(draft.pageContent.screenshots, i, {
+                                      url: undefined,
+                                      status: 'pending-owner-chrome-capture',
+                                    }),
+                                  },
+                                })
+                              }
+                            >
+                              Remove image
+                            </button>
+                          </div>
+                        ) : (
+                          <label className="btn-ghost inline-flex cursor-pointer items-center gap-2 !px-3 !py-2 text-xs">
+                            {shotBusy === i ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <Upload className="h-4 w-4" />
+                            )}
+                            {shotBusy === i ? 'Preparing image…' : 'Upload screenshot image'}
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              onChange={async (e) => {
+                                const file = e.target.files?.[0];
+                                e.target.value = '';
+                                if (!file) return;
+                                setShotBusy(i);
+                                setShotError(null);
+                                try {
+                                  const dataUrl = await imageFileToDataUrl(file);
+                                  patch({
+                                    pageContent: {
+                                      ...draft.pageContent,
+                                      screenshots: updateAt(draft.pageContent.screenshots, i, {
+                                        url: dataUrl,
+                                        status: 'ready',
+                                      }),
+                                    },
+                                  });
+                                } catch {
+                                  setShotError({
+                                    i,
+                                    text: 'That image could not be prepared — try a smaller PNG or JPG screenshot.',
+                                  });
+                                } finally {
+                                  setShotBusy(null);
+                                }
+                              }}
+                            />
+                          </label>
+                        )}
+                        {shotError && shotError.i === i && (
+                          <p className="mt-2 text-xs text-red-300">{shotError.text}</p>
+                        )}
+                        <p className="mt-2 text-[11px] leading-relaxed text-slate-400">
+                          Same uploader as the Field Notes proof images: the picture is resized and
+                          stored inside the record itself — no hosting, no URL to manage. It appears
+                          on the page the moment you save.
+                        </p>
+                      </div>
                       <Field label="Alt text" className="sm:col-span-2">
                         <input
                           className="input-dark"
