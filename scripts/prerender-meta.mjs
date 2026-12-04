@@ -18,16 +18,18 @@
  * Each route file also carries a STATIC BODY snapshot inside #root:
  * the page's real headline, intro copy, key section headings and
  * primary links, generated below from the same code-default data the
- * app renders (src/data/*.ts, imported directly). Crawlers that do
- * not run JavaScript — and Google's first fetch — otherwise see an
- * empty shell and report soft-404s. The snapshot is plain, visible,
- * semantic HTML (no hiding tricks): React's createRoot owns #root
- * and removes these children on its first render, so visitors never
- * see duplicated content.
+ * app renders (src/data/*.ts, transpiled at load time — see the
+ * loader below). Crawlers that do not run JavaScript — and Google's
+ * first fetch — otherwise see an empty shell and report soft-404s.
+ * The snapshot is plain, visible, semantic HTML (no hiding tricks):
+ * React's createRoot owns #root and removes these children on its
+ * first render, so visitors never see duplicated content.
  */
-import { readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
 
 const ORIGIN = 'https://syncopsstudio.web.app';
 const dist = new URL('../dist/', import.meta.url).pathname;
@@ -47,24 +49,40 @@ const escAttr = (s) => esc(s).replace(/"/g, '&quot;');
 
 /* ------------------------------------------------------------------ */
 /* Static body content, generated from the app's code-default data.   */
-/* The .ts data files are imported directly (Node strips their types */
-/* at runtime). platforms.ts has one extensionless value import      */
-/* ('./services') that Node's ESM resolver rejects, so that single   */
-/* specifier is rewritten to an absolute file URL in a temp copy.    */
+/* The .ts data files must load on ANY Node version: CI pins Node 20, */
+/* which cannot import TypeScript (no type-stripping), so each file   */
+/* is first transpiled with the project's own TypeScript compiler     */
+/* (the typescript package, loaded via createRequire) into a temp     */
+/* dir of plain .mjs, and those files are imported instead. The set   */
+/* is transpiled together into one dir because platforms.ts has one   */
+/* value import ('./services') — that specifier is rewritten to the   */
+/* transpiled sibling ('./services.mjs') so it resolves inside the    */
+/* temp dir; platforms' other imports are type-only and are erased    */
+/* by the transpiler, as are all types in the other files (they have  */
+/* no imports of their own).                                          */
 /* ------------------------------------------------------------------ */
 const srcUrl = (p) => new URL(`../src/${p}`, import.meta.url);
-const dataHref = (p) => srcUrl(`data/${p}`).href;
-const contentData = await import(dataHref('content.ts'));
-const servicesData = await import(dataHref('services.ts'));
-const articlesData = await import(dataHref('articles.ts'));
-const toolsData = await import(dataHref('tools.ts'));
-const productsData = await import(dataHref('products.ts'));
-const platformsSource = readFileSync(srcUrl('data/platforms.ts'), 'utf8')
-  .replace("from './services'", `from '${dataHref('services.ts')}'`);
-const platformsTmp = join(tmpdir(), 'syncops-platforms-prerender.ts');
-writeFileSync(platformsTmp, platformsSource);
-const platformsData = await import(platformsTmp);
-rmSync(platformsTmp, { force: true });
+const ts = createRequire(import.meta.url)('typescript');
+const dataDir = mkdtempSync(join(tmpdir(), 'syncops-prerender-data-'));
+for (const name of ['content', 'services', 'articles', 'tools', 'products', 'platforms']) {
+  const source = readFileSync(srcUrl(`data/${name}.ts`), 'utf8');
+  const { outputText } = ts.transpileModule(source, {
+    fileName: `${name}.ts`,
+    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+  });
+  writeFileSync(
+    join(dataDir, `${name}.mjs`),
+    outputText.replace(/(\bfrom\s*['"])\.\/services(['"])/, '$1./services.mjs$2'),
+  );
+}
+const dataImport = (name) => import(pathToFileURL(join(dataDir, `${name}.mjs`)).href);
+const contentData = await dataImport('content');
+const servicesData = await dataImport('services');
+const articlesData = await dataImport('articles');
+const toolsData = await dataImport('tools');
+const productsData = await dataImport('products');
+const platformsData = await dataImport('platforms');
+rmSync(dataDir, { recursive: true, force: true });
 
 const { PAGE_WORDS, PIPELINE_STEPS, PROOF_STATS, PROOF_QUOTES } = contentData;
 const { SERVICE_LINES, VERIFICATION_GUARANTEE } = servicesData;
