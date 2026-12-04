@@ -285,7 +285,7 @@ export const PIXEL_AUDITOR_EXTENSION: ExtensionRecord = {
     shortDescription:
       'Audit every pixel & tag on a page — 30+ platforms, duplicates & events, plus funnel-walk coverage. Honest about CAPI limits.',
     icon: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAAF20lEQVR42u1dvapTQRDecw4JJiZ4ozEKgkYQFBRFsNAulVgKNpYpbYS0t4uNYBXEys4X8AGs0vkCPkAeIY8QmRMPN9787e7Z3ezsfAvTXnLn+3Zm9pvZPUr5XFkxzPLWOCs607zRm5fWvLWCHbB/fiKfke/Ih4rTyvLmKCu6s7zRXwBQV6ToL8in5NtYYT/LivYEoIciQ3tCPo8E+M40bw6WACe0DZbk+5MRgfITgI+ECFQrhNz1KObiLB69RwMqQrDrY48GngrFdciHkzmY85RQVvhwLC8SlCcFgA8SIOwjHdQo+ODANEhgXBhmZ6j20zodGB0Rcc5PVSdA3kc9gNCPVHDgyEeNHTgq7aMhNZCw+xEFIPhAILpU+WOYQ9JQCUQfiEOjjfDfncEp0tJAd4bwjzSwHt2GQ2RaOXIO5U+4MgjxR7gohMaP8AYRCCCdAHCE7EIQTgAB4AgQIB27Mny4uvbqZWkAWBABbr57s3r668vqxZ/v/9n9zx9KUgDshAnw4NtkC/hNe/776+r66xEAT5EAtMMPgb9JgqtPngH0lAhAeV4H/Moe/TgH6CkRQHf3bxrqgYQIQGHdlAC3x28BfAoEoKLOFHykgYQIYBP+K2vcuAfwOROAALQFn4w0A4DPmAAEYB0CUPQA+IwJcEz40dEEAD5TAtQN/5VBGWRKgLrhv7K752MQgCMB6ob/yqhxBAIwIwCpeC7Arwy9AWYEIBXPJQGgCjIjwOOfn5wSgP4eCCA0/KM5xIwArsM/VEFmBHAd/iujUwUIIDT8VwYCRG4k2vgkgGRVkAUBdk37ujTJzaHoCUBijU/wpTeHlPTwL10VVNLDv/TmkJIe/qWrglEToM7cH1TBBAhgM/ZdhXM0h5gTwHbsm0K5beqQODKuUgv/1S62LR6ljYyr1MJ/lcdt04C05pBKLfzbXhyVqgpqEYB2Fe0oXx05XxM+NlHEVBWkiEG1Qyw+IIwIK90TjdL5B23DcWi7nL9t6wid5hAVmjFvCMJMJ52pECPYIWxXX9/29x9TBYloXDbFMRKoFP7Jff+o7SWSYyPjoQWqupHg0MlGhR7BChX+694j2Ncc8j2cEqI20iJATIVNnbEuWyLvc1qo7qRLOyRwJUGAQ3nOdsfuag5xS4siCHAsx9UZKL18lLrz8T078K0JwKXQ0RFuXKmCoWYTQvpIuXqC7VSm8ySsbXNos7bgdCQ28ZHifNwxmem33b2+7yWcOkKqY4JHrLUAAWLSuaujCnKJhrty/zEfafUCqPiJpfql30G/J1SDiYjD6URk6iNlOqNXPcV+KqvT+bJ1pi0QBEJo/5hON4v6YISr10VcHU8xD8D0fSHd3Y+BkERfGEtpwljcN4NCHOc4TRWJI0CILien+wXiCOD7thG30XKRn43zqelz+1qZSAL46ulzfHxSJAF8Sbsc7xSI/XKoa2mb69OzYgngutPJRfgBATyoglxkXxDAkyrI+TqZ6K+Hu2oOcX5YQjQBXKiC3C+TiiaAi0se3D9TL5oAdZtDKbwoIp4AdVTBFB6TEE8A2+ZQKt8cEk8A2+ZQKk/JgAAWqiBn4WebAI3eXDoBTE8DXGXfLWv05iCAoSaQ1JOyRICs6ExBAD0S6Ny04WSEvcry1hjg738RjQpEkoy5Cz47CZC3xkplxRDAC/1YRFYMFa280V/AIcKs0V+oamVFdwanyDLC/IIAeXMEpwgjQN4cqc2FNCA0/F+kgfYEzpES/tsTtb2ys7w5WMJBqdtgSVirXQuikITd35mq/QtRQOzuvzgRQBlMt/In5U9joUGUYuXfmyv9hVQgLvRvpwKIQ8mKPvokQD0gJu/vJQEEotQEH5AA4CMdIOzbkYAKQ5wOYq72rQs+oyMidIJIz/mGR736KQHRII5d7ynk60SDdQMJRDgJ8GVjJ+CuP0yE9gRDJWGGOdYVfhTA7y4UyxlDkMEx6N1ZgALPNRuKIeWnMk1Q4YjiUauYIyOflbm9Gt32tP4C/lFzZRfHoRwAAAAASUVORK5CYII=',
-    version: '3.1.0',
+    version: '3.1.1',
     browsers: ['Chrome'],
     priceLabel: 'Free',
     category: 'Developer Tools',
@@ -299,14 +299,20 @@ export const PIXEL_AUDITOR_EXTENSION: ExtensionRecord = {
   distribution: {
     store_status: 'pre-store',
     store_url: null,
-    current_version: '3.1.0',
+    current_version: '3.1.1',
     zip_url:
-      'https://github.com/iadeshchandra/syncops-pixel-auditor/releases/download/v3.1.0/syncops-pixel-auditor-v3.1.0.zip',
+      'https://github.com/iadeshchandra/syncops-pixel-auditor/releases/download/v3.1.1/syncops-pixel-auditor-v3.1.1.zip',
     github_repo_url: 'https://github.com/iadeshchandra/syncops-pixel-auditor',
     download_label: 'Download the extension (.zip)',
     store_chip_text: 'Store listing in preparation',
     store_status_changed_at: null,
     changelog: [
+      {
+        version: '3.1.1',
+        date: '2026-12-04',
+        notes:
+          'Privacy & Fairness Fixes. Saved history and reports now strip event parameter values before storage (names and shapes only). Health score fairness: no Consent Mode deduction on pages without Google tags, and a tag proven blocked can no longer be scored as fired-while-denied. Store listing and privacy package rebuilt for submission.',
+      },
       {
         version: '3.1.0',
         date: '2026-12-04',
@@ -392,7 +398,7 @@ export const PIXEL_AUDITOR_EXTENSION: ExtensionRecord = {
     funnelWalk:
       "The funnel walk — the whole journey, not one page. In the popup's Funnel walk box: type a domain and click Start funnel walk (Chrome asks for permission for that domain only — allow it); walk the funnel like a buyer — home, product, cart, checkout — with every page audited as it loads; then click Stop & build report. You get a coverage matrix — platforms × funnel events — showing exactly which platform saw your AddToCart, and which never saw your Purchase. Stopping the walk removes the recording scripts and the domain permission. Steps you did not visit are not audited — and the report says so. The walk report copies as plain text too, matrix included.",
     updateNote:
-      'How updates reach you depends on how you installed. From the Chrome Web Store: nothing to do — Chrome updates the extension automatically. From the direct download: direct installs don\'t auto-update. When a new version is released, updating takes a minute: (1) download the new ZIP (the button in the Install section always serves the current version) and unzip it; (2) open chrome://extensions and remove the old install — click Remove on the SyncOps Pixel Auditor card; (3) click Load unpacked and select the new folder — the one that contains manifest.json. The popup carries a small version line — “v3.1.0 — check for updates” — that links back to the extension page; if the version shown on the page is higher than the one in your popup, an update is waiting.',
+      'How updates reach you depends on how you installed. From the Chrome Web Store: nothing to do — Chrome updates the extension automatically. From the direct download: direct installs don\'t auto-update. When a new version is released, updating takes a minute: (1) download the new ZIP (the button in the Install section always serves the current version) and unzip it; (2) open chrome://extensions and remove the old install — click Remove on the SyncOps Pixel Auditor card; (3) click Load unpacked and select the new folder — the one that contains manifest.json. The popup carries a small version line — “v3.1.1 — check for updates” — that links back to the extension page; if the version shown on the page is higher than the one in your popup, an update is waiting.',
     removeLine:
       'To remove Pixel Auditor, open chrome://extensions, find SyncOps Pixel Auditor, and click Remove — it collected nothing while it was installed, so there is nothing left behind to clean up.',
     troubleshooting: [
