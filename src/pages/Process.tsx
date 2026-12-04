@@ -43,7 +43,7 @@ const STEPS: { icon: LucideIcon; title: string; body: string; mono: string }[] =
   {
     icon: PackageCheck,
     title: 'Handover, with the keys',
-    body: 'Container exports, documentation and credentials are handed over inside a 7-day SLA. You own the infrastructure outright; optional care plans exist if you want us watching it afterwards.',
+    body: 'Container exports, documentation and credentials are handed over inside a 7-day SLA. You own the setup outright; optional care plans exist if you want us watching it afterwards.',
     mono: 'exports · docs · 7-day handover SLA',
   },
 ];
@@ -111,7 +111,7 @@ export default function Process() {
             <div className="glass rounded-lg p-6">
               <h2 className="h-display text-xl text-slate-100">How long it takes</h2>
               <p className="mt-4 text-sm leading-relaxed text-slate-400">
-                A Single CAPI Node typically ships in 7–10 days from the scoping sign-off.
+                A Single-Platform CAPI Setup typically ships in 7–10 days from the scoping sign-off.
                 Omnichannel stacks run 2–3 weeks. Larger and enterprise builds are scoped
                 individually, with the timeline written into the proposal before you pay.
               </p>

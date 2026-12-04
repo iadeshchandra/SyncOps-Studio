@@ -111,7 +111,7 @@ const CLUSTER_PLAN: {
   category: string | null;
   uncountedNote?: string;
 }[] = [
-  { name: 'CAPI Infrastructure', servicePath: '/services/capi', planned: 5, category: 'Tracking & CAPI' },
+  { name: 'Server-Side Tracking & CAPI Setup', servicePath: '/services/capi', planned: 5, category: 'Tracking & CAPI' },
   { name: 'Analytics & Pixel Setup', servicePath: '/services/analytics', planned: 5, category: 'Analytics & Pixels' },
   { name: 'AI App Builds', servicePath: '/services/appdev', planned: 5, category: 'AI-Built Apps' },
   {

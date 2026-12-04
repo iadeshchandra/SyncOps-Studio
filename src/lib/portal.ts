@@ -211,7 +211,7 @@ export const DEMO_ORDER: Order = {
   clientEmail: 'demo@syncops.studio',
   brandUrl: 'demo-brand.com',
   packageId: 'omnichannel-stack',
-  packageName: 'Omnichannel Server Stack',
+  packageName: 'Omnichannel CAPI Setup',
   status: 'In Progress',
   stageIndex: 2,
   adSpend: 120_000,

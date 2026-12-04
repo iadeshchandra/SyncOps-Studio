@@ -26,7 +26,7 @@ export default function WorkStrip() {
         <h2 className="h-display text-3xl sm:text-4xl">Our products</h2>
         <p className="mt-4 max-w-3xl text-lg leading-relaxed text-slate-400">
           We&apos;re a technology studio — we build and operate digital products, and we
-          sell the infrastructure expertise behind them.
+          sell the server-side tracking expertise behind them.
         </p>
 
         <div className="mt-10 grid gap-6 md:grid-cols-3">

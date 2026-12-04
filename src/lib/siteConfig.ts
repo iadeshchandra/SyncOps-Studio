@@ -110,11 +110,11 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     '240+ BUSINESSES SERVED',
     '4.9/5 CLIENT RATING',
   ],
-  heroEyebrow: 'First-Party Data Infrastructure',
+  heroEyebrow: 'Server-side tracking, done for you',
   heroTitle: 'Reclaim the 30% of ad signal Safari, iOS and ad blockers steal.',
   heroHighlight: '30%',
   heroSubtitle:
-    'SyncOps Studio builds server-side tracking for growing stores and brands — the infrastructure that carries your sales past Safari, iOS and ad blockers to Meta, Google and TikTok, matched to real people at 9.0+ Event Match Quality, so your ads optimise on the truth.',
+    'SyncOps Studio builds server-side tracking for growing stores and brands — the server-side setup that carries your sales past Safari, iOS and ad blockers to Meta, Google and TikTok, matched to real people at 9.0+ Event Match Quality, so your ads optimise on the truth.',
   pipelineSteps: null,
   proofStats: null,
   faqs: null,

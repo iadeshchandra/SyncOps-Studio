@@ -416,7 +416,7 @@ export default function ServicesTab() {
             <Field label="Name">
               <input
                 className="input-dark"
-                placeholder="CAPI Infrastructure"
+                placeholder="Server-Side Tracking & CAPI Setup"
                 value={line.name}
                 onChange={(e) => patchLine(li, { name: e.target.value })}
               />
@@ -531,7 +531,7 @@ export default function ServicesTab() {
                 <Field label="Name">
                   <input
                     className="input-dark"
-                    placeholder="Single CAPI Node"
+                    placeholder="Single-Platform CAPI Setup"
                     value={pkg.name}
                     onChange={(e) => patchPackage(li, pi, { name: e.target.value })}
                   />

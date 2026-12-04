@@ -105,7 +105,7 @@ export default function SignalLeakageEstimator() {
     ],
     scopeNote: LEAKAGE_HONEST_COPY,
     ctaLine:
-      'Want the real number measured on your own accounts? A Deep Test verifies what your platforms actually receive — and CAPI Infrastructure is the fix: syncopsstudio.web.app/services/deep-test · syncopsstudio.web.app/services/capi',
+      'Want the real number measured on your own accounts? A Deep Test verifies what your platforms actually receive — and Server-Side Tracking & CAPI Setup is the fix: syncopsstudio.web.app/services/deep-test · syncopsstudio.web.app/services/capi',
   });
 
   const gatedPdf = async () => {
@@ -404,7 +404,7 @@ export default function SignalLeakageEstimator() {
           ]}
         />
 
-        <ToolCta servicePath="/services/capi" serviceLabel="See CAPI Infrastructure" />
+        <ToolCta servicePath="/services/capi" serviceLabel="See Server-Side Tracking & CAPI Setup" />
       </main>
       <Footer />
     </div>

@@ -225,18 +225,25 @@ async function fetchText(url: string, timeoutMs = 12000): Promise<string | null>
 const looksLikePage = (text: string) =>
   text.length > 200 && (text.includes('<') || /GTM-[A-Z0-9]{4,}/.test(text) || text.includes('googletagmanager'));
 
-/** Homepage HTML via direct fetch, then the free proxy chain. */
+/** Homepage HTML via direct fetch, then the free proxy chain. Each
+ *  hop gets its own timeout; if the whole chain fails, the first relay
+ *  is retried once before the honest couldn't-read result — the free
+ *  relays are intermittently slow, and one transient failure used to
+ *  end the scan even when the same relay answered seconds later. */
 export async function fetchHomepage(url: string): Promise<{ text: string; via: string } | null> {
-  const attempts: Array<{ via: string; href: string }> = [
-    { via: 'directly from the site', href: url },
-    { via: 'a public relay (allOrigins)', href: `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}` },
-    { via: 'a public relay (codetabs)', href: `https://api.codetabs.com/v1/proxy?quest=${url}` },
-    { via: 'a public reader (Jina)', href: `https://r.jina.ai/${url}` },
+  const attempts: Array<{ via: string; href: string; timeoutMs: number }> = [
+    { via: 'directly from the site', href: url, timeoutMs: 10000 },
+    { via: 'a public relay (allOrigins)', href: `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`, timeoutMs: 15000 },
+    { via: 'a public relay (codetabs)', href: `https://api.codetabs.com/v1/proxy?quest=${url}`, timeoutMs: 15000 },
+    { via: 'a public reader (Jina)', href: `https://r.jina.ai/${url}`, timeoutMs: 15000 },
   ];
   for (const a of attempts) {
-    const text = await fetchText(a.href);
+    const text = await fetchText(a.href, a.timeoutMs);
     if (text && looksLikePage(text)) return { text, via: a.via };
   }
+  const firstRelay = attempts[1];
+  const retry = await fetchText(firstRelay.href, firstRelay.timeoutMs);
+  if (retry && looksLikePage(retry)) return { text: retry, via: firstRelay.via };
   return null;
 }
 

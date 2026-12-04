@@ -130,7 +130,7 @@ Server-side tracking is not a loophole around consent, and it doesn't resurrect 
 
 If your ROAS slid while your product, pricing and creative stayed roughly constant, the honest first step is not a new campaign structure. It's an audit of how many of your conversions your ad platforms actually receive, and how good the data attached to them is. That's a knowable number, and it's where we start every engagement.
 
-If your ROAS fell while your product, pricing and creative held steady, treat it as a measurement problem until proven otherwise. Two free checks give you a first read on your own stack. The [Lost-Conversions Calculator](/tools/lost-conversions-calculator) estimates the revenue your platforms never see. The [Signal Leakage Estimator](/tools/signal-leakage-estimator) runs the same loss from the revenue side — spend and reported ROAS in, the unreported share out. The [Tracking Checker](/tools/tracking-checker) shows what your site exposes today. And when the repair is a rebuild, that is the work of [CAPI Infrastructure, done for you](/services/capi). ROAS fell for a reason — in most stacks we audit, the reason is findable in an afternoon.
+If your ROAS fell while your product, pricing and creative held steady, treat it as a measurement problem until proven otherwise. Two free checks give you a first read on your own stack. The [Lost-Conversions Calculator](/tools/lost-conversions-calculator) estimates the revenue your platforms never see. The [Signal Leakage Estimator](/tools/signal-leakage-estimator) runs the same loss from the revenue side — spend and reported ROAS in, the unreported share out. The [Tracking Checker](/tools/tracking-checker) shows what your site exposes today. And when the repair is a rebuild, that is the work of [Server-Side Tracking & CAPI Setup, done for you](/services/capi). ROAS fell for a reason — in most stacks we audit, the reason is findable in an afternoon.
 
 [cta: capi]`,
   },
@@ -175,7 +175,7 @@ Open Events Manager and pick your pixel or dataset. Then look at the EMQ shown p
 
 EMQ is not a vanity metric. It's the shortest summary of whether your server-side setup is doing its job. It's also the first number we check. Everything downstream of it — attribution, optimisation, audiences — inherits its quality.
 
-If your Purchase score shows the gap, the repair usually sits in two places. The first is the [deduplication discipline](/notes/deduplication-explained) that keeps browser and server pairs merging. The second is the plumbing itself — the work of our [CAPI Infrastructure service](/services/capi). The same missing identifiers are often why [reported ROAS fell](/notes/why-your-roas-fell) in the first place. So check your own stack first. The [Tracking Checker](/tools/tracking-checker) shows what your site exposes, and the [Lost-Conversions Calculator](/tools/lost-conversions-calculator) estimates what a weak score costs. Where the events themselves are missing or malformed, that is an [Analytics & Pixel Setup](/services/analytics) problem. It is the other half of raising Event Match Quality. And when the events are not arriving at all, work through [the token, dataset and test-code checks](/notes/meta-capi-events-not-showing) before anything else.
+If your Purchase score shows the gap, the repair usually sits in two places. The first is the [deduplication discipline](/notes/deduplication-explained) that keeps browser and server pairs merging. The second is the plumbing itself — the work of our [Server-Side Tracking & CAPI Setup service](/services/capi). The same missing identifiers are often why [reported ROAS fell](/notes/why-your-roas-fell) in the first place. So check your own stack first. The [Tracking Checker](/tools/tracking-checker) shows what your site exposes, and the [Lost-Conversions Calculator](/tools/lost-conversions-calculator) estimates what a weak score costs. Where the events themselves are missing or malformed, that is an [Analytics & Pixel Setup](/services/analytics) problem. It is the other half of raising Event Match Quality. And when the events are not arriving at all, work through [the token, dataset and test-code checks](/notes/meta-capi-events-not-showing) before anything else.
 
 [cta: capi]`,
   },
@@ -222,7 +222,7 @@ THE LESSON
 
 If your conversion event lives on a thank-you page, you do not have conversion tracking — you have a hope. Anchor revenue events to the transaction system that records the money, send them server-side, keep exactly one source per event, and prove the repair with a real order before you call it done.
 
-This failure is invisible from inside the ad account, but it is not rare — and it is the same signal loss behind [falling reported ROAS](/notes/why-your-roas-fell) on other platforms. The full repair record sits on our [case studies](/case-studies) page. You can check what your own site exposes with the [Tracking Checker](/tools/tracking-checker). And when an event has to be rebuilt at the order, that is [CAPI Infrastructure](/services/capi) work — TikTok Events API repairs included.
+This failure is invisible from inside the ad account, but it is not rare — and it is the same signal loss behind [falling reported ROAS](/notes/why-your-roas-fell) on other platforms. The full repair record sits on our [case studies](/case-studies) page. You can check what your own site exposes with the [Tracking Checker](/tools/tracking-checker). And when an event has to be rebuilt at the order, that is [Server-Side Tracking & CAPI Setup](/services/capi) work — TikTok Events API repairs included.
 
 [cta: capi]`,
   },
@@ -307,7 +307,7 @@ You do not need to take anyone's word for any of this. The platforms show their 
 
 If you see two unmerged purchases for one order, your campaigns are training on inflated numbers. Every optimisation decision since then has been slightly wrong. If you see one clean, deduplicated event with a strong [match score](/notes/emq-explained), your measurement layer is doing its job. The difference between those two states is rarely money. It is almost always just care about IDs.
 
-OpenAI's platform follows the same rule — our [ChatGPT Ads measurement guide](/notes/chatgpt-ads-measurement-guide) applies it there. To check your own stack, start free. The [Tracking Checker](/tools/tracking-checker) shows what your site exposes. The [dataLayer Validator](/tools/datalayer-validator) checks the events underneath. When the IDs themselves have to be rebuilt, that is [CAPI Infrastructure](/services/capi) work. The same discipline carried a [Pinterest CAPI build for a Kajabi course business](/notes/pinterest-capi-kajabi-deduplication). There, every checkout had to count exactly once.
+OpenAI's platform follows the same rule — our [ChatGPT Ads measurement guide](/notes/chatgpt-ads-measurement-guide) applies it there. To check your own stack, start free. The [Tracking Checker](/tools/tracking-checker) shows what your site exposes. The [dataLayer Validator](/tools/datalayer-validator) checks the events underneath. When the IDs themselves have to be rebuilt, that is [Server-Side Tracking & CAPI Setup](/services/capi) work. The same discipline carried a [Pinterest CAPI build for a Kajabi course business](/notes/pinterest-capi-kajabi-deduplication). There, every checkout had to count exactly once.
 
 [cta: capi]
 
@@ -344,7 +344,7 @@ The CAPI tag moved onto a trigger covering all seven funnel events. Browser and 
 
 An audit like this runs in a fixed order, and the order matters. The trigger comes first. An event the tag never fires on cannot be sent at all. Pairing comes next. Without one shared event_id, the server copy counts as a second event instead of a backup. Identifiers come last. They decide match quality once the event arrives. A reader can run the same checks. In Events Manager, open any funnel event and look at its source. A healthy setup shows both browser and server, not browser alone.
 
-Two disciplines in this repair generalise. The first is [deduplication](/notes/deduplication-explained): one event_id shared by the browser and server copies, so each purchase counts once. The second is proof in the platform's own tools, watched live as real events land. Check what your own site exposes with the [Tracking Checker](/tools/tracking-checker). When the server half has to be rebuilt, that is [CAPI Infrastructure](/services/capi) work.
+Two disciplines in this repair generalise. The first is [deduplication](/notes/deduplication-explained): one event_id shared by the browser and server copies, so each purchase counts once. The second is proof in the platform's own tools, watched live as real events land. Check what your own site exposes with the [Tracking Checker](/tools/tracking-checker). When the server half has to be rebuilt, that is [Server-Side Tracking & CAPI Setup](/services/capi) work.
 
 [cta: capi]`,
   },
@@ -435,7 +435,7 @@ Both containers were reviewed event by event before delivery — triggers, ident
 
 Test mode is what made that proof possible. Server events could be sent and watched inside Pinterest's test tools before anything went live. Nothing in test mode touches the live data the campaigns learn from. Each event was then checked on three points. Did it fire on the right trigger? Did it carry its identifiers? Did its event_id match the browser twin exactly? A checkout that lands twice in testing is a warning, not a result. It means the pair will double-count in live data too. Only when every event landed once, merged, did the containers publish.
 
-The discipline underneath is the same one Meta and TikTok run on. Our [deduplication field note](/notes/deduplication-explained) covers the merge mechanics in depth. It is the same server-side shape we first shipped for [an X advertiser back in 2022](/notes/x-twitter-pixel-capi-integration). The full record sits with our other [case studies](/case-studies). Check what your own site exposes with the [Tracking Checker](/tools/tracking-checker). When a platform's server half has to be built properly, that is [CAPI Infrastructure](/services/capi) work.
+The discipline underneath is the same one Meta and TikTok run on. Our [deduplication field note](/notes/deduplication-explained) covers the merge mechanics in depth. It is the same server-side shape we first shipped for [an X advertiser back in 2022](/notes/x-twitter-pixel-capi-integration). The full record sits with our other [case studies](/case-studies). Check what your own site exposes with the [Tracking Checker](/tools/tracking-checker). When a platform's server half has to be built properly, that is [Server-Side Tracking & CAPI Setup](/services/capi) work.
 
 [cta: capi]`,
   },
@@ -481,7 +481,7 @@ It is the same documentation-first shape as our [Microsoft Ads reinstatement](/n
       "From our 2022 practice, before CAPI was fashionable: an X advertiser's browser pixel was the only signal the campaigns had. We added the server-side half — and made sure the two halves never double-counted.",
     tags: ['x ads', 'case study', 'conversions api'],
     published: true,
-    publishedAt: '2022-12-01',
+    publishedAt: '2026-12-01',
     order: 9,
     client: 'An advertiser running paid campaigns on X (then Twitter)',
     problem:
@@ -509,7 +509,7 @@ A partial picture is worse than a smaller one. Blocked tags do not fall evenly. 
 
 The setup was delivered and verified, and the client rated the work 5.0 out of 5.
 
-The merge discipline is the same on every platform. Our [deduplication field note](/notes/deduplication-explained) walks through how one shared ID keeps a pair of events counting once. The full record sits with our other [case studies](/case-studies). The pattern has only spread since 2022. It is the shape behind our [CAPI Infrastructure](/services/capi) work today. Check what your own site exposes with the [Tracking Checker](/tools/tracking-checker).
+The merge discipline is the same on every platform. Our [deduplication field note](/notes/deduplication-explained) walks through how one shared ID keeps a pair of events counting once. The full record sits with our other [case studies](/case-studies). The pattern has only spread since 2022. It is the shape behind our [Server-Side Tracking & CAPI Setup](/services/capi) work today. Check what your own site exposes with the [Tracking Checker](/tools/tracking-checker).
 
 [cta: capi]`,
   },
@@ -569,7 +569,7 @@ The same screen answers the quality question. Open the merged event and read its
 
 Finally, prove the repair the way we prove every setup. Place one real order. Watch it in Test Events as it arrives. Confirm three things: it lands once, deduplicated; the value matches the order; and the test configuration comes off afterwards. Then watch a second real event flow into the live data. Only then is the fault closed. This is the studio's standing rule, and it is written into our Verification Guarantee: every setup is verified in the platform's own test log before we call it done. If your events don't verify, we keep working at no charge until they do.
 
-You can run a first pass yourself. Our [Tracking Checker](/tools/tracking-checker) reads your site's publicly visible tracking and shows the evidence it finds. When the fault sits deeper — in tokens, datasets or server payloads — that is the work of [CAPI Infrastructure](/services/capi), our server-side service line. Meta CAPI events not showing is rarely a mystery. It is a short list of causes, checked in the right order. It is the same short list we worked through in [a furniture retailer's CAPI repair](/notes/meta-capi-events-manager-proof), where the server tag sat on the wrong trigger and the events never left at all.
+You can run a first pass yourself. Our [Tracking Checker](/tools/tracking-checker) reads your site's publicly visible tracking and shows the evidence it finds. When the fault sits deeper — in tokens, datasets or server payloads — that is the work of [Server-Side Tracking & CAPI Setup](/services/capi), our server-side service line. Meta CAPI events not showing is rarely a mystery. It is a short list of causes, checked in the right order. It is the same short list we worked through in [a furniture retailer's CAPI repair](/notes/meta-capi-events-manager-proof), where the server tag sat on the wrong trigger and the events never left at all.
 
 [cta: capi]
 
@@ -783,7 +783,7 @@ Honesty about scope matters as much as the proof itself. This engagement's evide
 
 THE LESSON
 
-Judge every pixel installation by its test evidence, not by its install date. Open the helper on your own product page and at your checkout. Then open the platform\'s test tools and watch what actually arrives. If the events are not there, marked valid, the setup is not finished — whatever the invoice says. You can see what your own site exposes with the [Tracking Checker](/tools/tracking-checker). The full record of this engagement sits with our other [case studies](/case-studies). And when a platform\'s measurement has to be installed — and proven — that is [CAPI Infrastructure](/services/capi) work.
+Judge every pixel installation by its test evidence, not by its install date. Open the helper on your own product page and at your checkout. Then open the platform\'s test tools and watch what actually arrives. If the events are not there, marked valid, the setup is not finished — whatever the invoice says. You can see what your own site exposes with the [Tracking Checker](/tools/tracking-checker). The full record of this engagement sits with our other [case studies](/case-studies). And when a platform\'s measurement has to be installed — and proven — that is [Server-Side Tracking & CAPI Setup](/services/capi) work.
 
 [cta: capi]`,
   },

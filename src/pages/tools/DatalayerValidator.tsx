@@ -47,7 +47,7 @@ function buildValidatorReport(result: NonNullable<ReturnType<typeof validateData
   return {
     tool: 'datalayer-validator',
     title: 'GA4 dataLayer Validation Report',
-    subtitle: `Verdict: ${verdictText} — ${result.events.length} event(s) checked · ${result.errors} errors · ${result.warnings} warnings · ${result.notes} notes`,
+    subtitle: `Verdict: ${verdictText} — ${result.events.length} event(s) checked · ${result.errors} errors · ${result.warnings} warnings · ${result.notes} note${result.notes === 1 ? '' : 's'}`,
     sections: result.events.map((ev) => ({
       heading: `Event: ${ev.name}`,
       table: {
@@ -165,7 +165,7 @@ export default function DatalayerValidator() {
                 </p>
                 <p className="text-sm text-slate-400">
                   {result.events.length} event{result.events.length === 1 ? '' : 's'} checked · {result.errors} errors ·{' '}
-                  {result.warnings} warnings · {result.notes} notes
+                  {result.warnings} warnings · {result.notes} note{result.notes === 1 ? '' : 's'}
                 </p>
               </div>
 

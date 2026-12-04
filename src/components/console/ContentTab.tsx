@@ -227,7 +227,7 @@ export default function ContentTab() {
             className="input-dark"
             value={heroEyebrow}
             onChange={(e) => setHeroEyebrow(e.target.value)}
-            placeholder="First-Party Data Infrastructure"
+            placeholder="Server-side tracking, done for you"
           />
         </Field>
         <Field label="Headline">

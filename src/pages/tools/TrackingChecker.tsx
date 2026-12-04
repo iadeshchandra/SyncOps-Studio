@@ -202,7 +202,7 @@ export default function TrackingChecker() {
       ],
       scopeNote: CHECKER_HONEST_COPY,
       ctaLine:
-        'Want the full picture — checkout events, server-side delivery and deduplication verified? That is SyncOps Studio’s CAPI Infrastructure work — syncopsstudio.web.app/services/capi',
+        'Want the full picture — checkout events, server-side delivery and deduplication verified? That is SyncOps Studio’s Server-Side Tracking & CAPI Setup work — syncopsstudio.web.app/services/capi',
     };
   };
 
@@ -556,7 +556,7 @@ export default function TrackingChecker() {
           ]}
         />
 
-        <ToolCta servicePath="/services/capi" serviceLabel="See CAPI Infrastructure" />
+        <ToolCta servicePath="/services/capi" serviceLabel="See Server-Side Tracking & CAPI Setup" />
       </main>
       <Footer />
     </div>

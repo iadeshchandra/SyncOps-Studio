@@ -193,7 +193,7 @@ export default function VaultPanel({ order }: { order: Order }) {
           <p className="text-sm leading-relaxed text-slate-400">
             Nothing here yet. Your container exports, DNS guide and credentials are issued into
             this vault by your architect as your build reaches the Server Provisioning and
-            Handover stages — real artifacts, generated from your actual infrastructure, never
+            Handover stages — real artifacts, generated from your actual setup, never
             placeholders.
           </p>
         </div>

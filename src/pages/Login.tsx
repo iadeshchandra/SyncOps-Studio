@@ -5,6 +5,8 @@ import {
   ShieldCheck,
   Lock,
   Activity,
+  BadgeCheck,
+  Tag,
   Chrome,
   Zap,
   AlertTriangle,
@@ -38,6 +40,8 @@ const BADGES = [
   { icon: ShieldCheck, label: 'Zero-trust auth' },
   { icon: Lock, label: 'Encrypted channel' },
   { icon: Activity, label: '4.9/5 client rating' },
+  { icon: BadgeCheck, label: 'Verification Guarantee' },
+  { icon: Tag, label: 'Fixed-scope pricing' },
 ];
 
 export default function Login() {
@@ -172,7 +176,7 @@ export default function Login() {
         <div className="relative max-w-xl">
           <p className="eyebrow mb-4">client_portal</p>
           <h1 className="h-display text-4xl leading-tight xl:text-5xl">
-            Your tracking infrastructure, engineered live.
+            Your tracking setup, engineered live.
           </h1>
           <p className="mt-4 text-base leading-relaxed text-slate-400">
             Watch every milestone land in real time — provisioning, QA, deduplication — and talk
@@ -205,7 +209,7 @@ export default function Login() {
               </span>
             ))}
           </div>
-          <p className="telemetry mt-4">uptime: 99.99% target · nodes: 6/6 · demonstration telemetry</p>
+          <p className="telemetry mt-4">every setup verified in the platform&rsquo;s own test log · demonstration telemetry</p>
         </div>
       </div>
 

@@ -21,7 +21,7 @@ export default function Pricing() {
         <h1 className="h-display mt-2 text-3xl sm:text-4xl">Every package, every price</h1>
         <p className="mt-4 max-w-2xl leading-relaxed text-slate-400">
           One-time engineering fees — no hourly billing, no retainers, no percentage of ad
-          spend. You pay once for the build; the infrastructure is yours, and its running
+          spend. You pay once for the build; the setup is yours, and its running
           cost (typically $20–100/month in cloud fees, paid by you to the cloud provider)
           is the only recurring number. Optional care plans exist if you want us watching
           it afterwards.
@@ -83,7 +83,7 @@ export default function Pricing() {
                 {VERIFICATION_GUARANTEE}
               </p>
               <p className="mt-3 max-w-3xl text-sm leading-relaxed text-slate-400">
-                It covers every measurement package — CAPI Infrastructure, Analytics &amp;
+                It covers every measurement package — Server-Side Tracking & CAPI Setup, Analytics &amp;
                 Pixel Setup and ChatGPT Ads Measurement — and Deep Test + Fix &amp; Verify.
                 It is a promise about our workmanship: whether the events verify. What your
                 ads earn is never something an honest studio can promise, so we never do.

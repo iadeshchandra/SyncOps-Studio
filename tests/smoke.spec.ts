@@ -60,9 +60,9 @@ test('homepage renders: hero, proof, and the deferred auditor on scroll', async 
 test('pricing page shows the real packages and prices', async ({ page }) => {
   const done = watchForPageErrors(page);
   await page.goto('/pricing');
-  await expect(page.getByRole('heading', { name: 'Single CAPI Node' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Single-Platform CAPI Setup' })).toBeVisible();
   await expect(page.getByText('$2,400').first()).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Omnichannel Server Stack' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Omnichannel CAPI Setup' })).toBeVisible();
   done();
 });
 

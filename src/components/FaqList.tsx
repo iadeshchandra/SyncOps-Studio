@@ -27,7 +27,7 @@ export const FAQS: FaqItem[] = [
   },
   {
     q: 'How long does an engagement take?',
-    a: 'A Single CAPI Node typically ships in 7–10 days from the scoping sign-off. Omnichannel stacks run 2–3 weeks. Enterprise deployments are scoped individually. Your project portal shows the live milestone timeline from day one.',
+    a: 'A Single-Platform CAPI Setup typically ships in 7–10 days from the scoping sign-off. Omnichannel stacks run 2–3 weeks. Enterprise deployments are scoped individually. Your project portal shows the live milestone timeline from day one.',
   },
   {
     q: 'I already have pixels running. Do you migrate?',
@@ -58,7 +58,7 @@ export const EXTRA_FAQS: FaqItem[] = [
   },
   {
     q: 'What if it doesn\u2019t work?',
-    a: `${VERIFICATION_GUARANTEE} That is the Verification Guarantee. It covers every measurement package (CAPI Infrastructure, Analytics & Pixel Setup, ChatGPT Ads Measurement) and Deep Test + Fix & Verify, and every delivery includes a verification pack — the recorded test-log checks — so you can re-check each event in the platform\u2019s own test tools yourself. The guarantee is about our workmanship: whether the events verify. It is never a promise about ad performance or revenue — no honest studio can promise those, and we won\u2019t pretend to.`,
+    a: `${VERIFICATION_GUARANTEE} That is the Verification Guarantee. It covers every measurement package (Server-Side Tracking & CAPI Setup, Analytics & Pixel Setup, ChatGPT Ads Measurement) and Deep Test + Fix & Verify, and every delivery includes a verification pack — the recorded test-log checks — so you can re-check each event in the platform\u2019s own test tools yourself. The guarantee is about our workmanship: whether the events verify. It is never a promise about ad performance or revenue — no honest studio can promise those, and we won\u2019t pretend to.`,
   },
   {
     q: 'What happens if a pixel or API breaks after launch?',

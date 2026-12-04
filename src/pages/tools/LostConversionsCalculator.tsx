@@ -262,7 +262,7 @@ export default function LostConversionsCalculator() {
           ]}
         />
 
-        <ToolCta servicePath="/services/capi" serviceLabel="See CAPI Infrastructure" />
+        <ToolCta servicePath="/services/capi" serviceLabel="See Server-Side Tracking & CAPI Setup" />
       </main>
       <Footer />
     </div>

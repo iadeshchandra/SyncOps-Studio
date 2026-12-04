@@ -87,7 +87,7 @@ export function openInvoice(order: Order, agreed: number, settings?: PaymentSett
     <div>
       <p class="muted" style="margin:0 0 4px">Service</p>
       <p style="margin:0">${esc(order.packageName || order.packageId)}<br/>
-      Server-side tracking &amp; Conversions API infrastructure</p>
+      Server-side tracking &amp; Conversions API setup</p>
     </div>
   </div>
 

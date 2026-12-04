@@ -24,27 +24,27 @@
   "services": [
     {
       "id": "capi",
-      "name": "CAPI Infrastructure",
+      "name": "Server-Side Tracking & CAPI Setup",
       "url": "https://syncopsstudio.web.app/services/capi",
       "tagline": "Server-side tracking that survives signal loss",
-      "description": "Server-side tagging and Conversions API infrastructure for 7–9 figure e-commerce brands. Deterministic deduplication, first-party data pipelines, and SLA-backed handovers.",
+      "description": "Server-side tagging and Conversions API setup for 7–9 figure e-commerce brands. Deterministic deduplication, first-party data pipelines, and SLA-backed handovers.",
       "startingPriceUsd": 2400,
       "packages": [
         {
           "id": "single-capi-node",
-          "name": "Single CAPI Node",
+          "name": "Single-Platform CAPI Setup",
           "priceUsd": 2400,
           "priceLabel": "$2,400"
         },
         {
           "id": "omnichannel-stack",
-          "name": "Omnichannel Server Stack",
+          "name": "Omnichannel CAPI Setup",
           "priceUsd": 5800,
           "priceLabel": "$5,800"
         },
         {
           "id": "enterprise-cloud-run",
-          "name": "Enterprise Cloud Run",
+          "name": "Enterprise Tracking Build",
           "priceUsd": 12000,
           "priceLabel": "$12,000"
         }
@@ -128,25 +128,25 @@
       "name": "Meta Pixel & Conversions API Setup",
       "url": "https://syncopsstudio.web.app/services/meta-tracking",
       "tagline": "Meta, measured on both sides — pixel and server, counted once",
-      "description": "A platform service page, delivered under the CAPI Infrastructure packages (there is no separate Meta price): Meta Pixel installation and verification through GTM, server-side Conversions API on the correct trigger for every funnel event, browser and server events paired on one event_id, click IDs (fbc/fbp) and customer identifiers forwarded for advanced matching, Event Match Quality measured on live traffic, and verification in Meta Events Manager before anything is called done. Browser-pixel-only scope is delivered under Analytics & Pixel Setup, from $590.",
+      "description": "A platform service page, delivered under the Server-Side Tracking & CAPI Setup packages (there is no separate Meta price): Meta Pixel installation and verification through GTM, server-side Conversions API on the correct trigger for every funnel event, browser and server events paired on one event_id, click IDs (fbc/fbp) and customer identifiers forwarded for advanced matching, Event Match Quality measured on live traffic, and verification in Meta Events Manager before anything is called done. Browser-pixel-only scope is delivered under Analytics & Pixel Setup, from $590.",
       "startingPriceUsd": 2400,
       "deliveredUnderServiceId": "capi",
       "packages": [
         {
           "id": "single-capi-node",
-          "name": "Single CAPI Node (CAPI Infrastructure)",
+          "name": "Single-Platform CAPI Setup (Server-Side Tracking & CAPI Setup)",
           "priceUsd": 2400,
           "priceLabel": "$2,400"
         },
         {
           "id": "omnichannel-stack",
-          "name": "Omnichannel Server Stack (CAPI Infrastructure)",
+          "name": "Omnichannel CAPI Setup (Server-Side Tracking & CAPI Setup)",
           "priceUsd": 5800,
           "priceLabel": "$5,800"
         },
         {
           "id": "enterprise-cloud-run",
-          "name": "Enterprise Cloud Run (CAPI Infrastructure)",
+          "name": "Enterprise Tracking Build (Server-Side Tracking & CAPI Setup)",
           "priceUsd": 12000,
           "priceLabel": "$12,000"
         }
@@ -154,7 +154,7 @@
       "outcomes": [
         "Meta receives the conversions iOS and ad blockers strip from the browser pixel alone",
         "Browser and server events deduplicated — every purchase counted once",
-        "Event Match Quality measured on live traffic; 9.0+ guaranteed on CAPI Infrastructure work",
+        "Event Match Quality measured on live traffic; 9.0+ guaranteed on Server-Side Tracking & CAPI Setup work",
         "Documented repair: match quality rose from 4.4 to 5.0 on live traffic after the CAPI rebuild"
       ]
     },
@@ -163,25 +163,25 @@
       "name": "TikTok Pixel & Events API Setup",
       "url": "https://syncopsstudio.web.app/services/tiktok-tracking",
       "tagline": "TikTok, measured on both sides — a purchase recorded when a payment completes",
-      "description": "A platform service page, delivered under the CAPI Infrastructure packages (there is no separate TikTok price): TikTok pixel installation and verification through GTM, server-side TikTok Events API so the Purchase event fires from the completed order itself with its real value and identifiers, browser and server events paired on one event_id, and every event proven in TikTok's own test tools before anything is called done.",
+      "description": "A platform service page, delivered under the Server-Side Tracking & CAPI Setup packages (there is no separate TikTok price): TikTok pixel installation and verification through GTM, server-side TikTok Events API so the Purchase event fires from the completed order itself with its real value and identifiers, browser and server events paired on one event_id, and every event proven in TikTok's own test tools before anything is called done.",
       "startingPriceUsd": 2400,
       "deliveredUnderServiceId": "capi",
       "packages": [
         {
           "id": "single-capi-node",
-          "name": "Single CAPI Node (CAPI Infrastructure)",
+          "name": "Single-Platform CAPI Setup (Server-Side Tracking & CAPI Setup)",
           "priceUsd": 2400,
           "priceLabel": "$2,400"
         },
         {
           "id": "omnichannel-stack",
-          "name": "Omnichannel Server Stack (CAPI Infrastructure)",
+          "name": "Omnichannel CAPI Setup (Server-Side Tracking & CAPI Setup)",
           "priceUsd": 5800,
           "priceLabel": "$5,800"
         },
         {
           "id": "enterprise-cloud-run",
-          "name": "Enterprise Cloud Run (CAPI Infrastructure)",
+          "name": "Enterprise Tracking Build (Server-Side Tracking & CAPI Setup)",
           "priceUsd": 12000,
           "priceLabel": "$12,000"
         }
@@ -197,25 +197,25 @@
       "name": "Snapchat Pixel & Conversions API Setup",
       "url": "https://syncopsstudio.web.app/services/snapchat-tracking",
       "tagline": "Snapchat, measured on both sides — pixel and server, counted once",
-      "description": "A platform service page, delivered under the CAPI Infrastructure packages (there is no separate Snapchat price): Snap Pixel installation and verification through GTM, server-side Snapchat Conversions API in a server GTM container, one shared event_id so pixel and server events deduplicate, and every event verified in Snapchat's own test tools before anything is called done. A Snapchat Pixel installation is documented in the studio's case notes, verified in Snapchat's own Test Events.",
+      "description": "A platform service page, delivered under the Server-Side Tracking & CAPI Setup packages (there is no separate Snapchat price): Snap Pixel installation and verification through GTM, server-side Snapchat Conversions API in a server GTM container, one shared event_id so pixel and server events deduplicate, and every event verified in Snapchat's own test tools before anything is called done. A Snapchat Pixel installation is documented in the studio's case notes, verified in Snapchat's own Test Events.",
       "startingPriceUsd": 2400,
       "deliveredUnderServiceId": "capi",
       "packages": [
         {
           "id": "single-capi-node",
-          "name": "Single CAPI Node (CAPI Infrastructure)",
+          "name": "Single-Platform CAPI Setup (Server-Side Tracking & CAPI Setup)",
           "priceUsd": 2400,
           "priceLabel": "$2,400"
         },
         {
           "id": "omnichannel-stack",
-          "name": "Omnichannel Server Stack (CAPI Infrastructure)",
+          "name": "Omnichannel CAPI Setup (Server-Side Tracking & CAPI Setup)",
           "priceUsd": 5800,
           "priceLabel": "$5,800"
         },
         {
           "id": "enterprise-cloud-run",
-          "name": "Enterprise Cloud Run (CAPI Infrastructure)",
+          "name": "Enterprise Tracking Build (Server-Side Tracking & CAPI Setup)",
           "priceUsd": 12000,
           "priceLabel": "$12,000"
         }
@@ -231,7 +231,7 @@
       "name": "Google Ads & GA4 Tracking Setup",
       "url": "https://syncopsstudio.web.app/services/google-tracking",
       "tagline": "Google, measured against the ground truth — your real orders",
-      "description": "A platform service page, delivered under the Analytics & Pixel Setup packages (there is no separate Google price): GA4 and Google Ads conversion tracking through GTM with counting rules set deliberately, Enhanced Conversions sending SHA-256 hashed customer identifiers, Consent Mode v2 wiring, conversion totals reconciled against real orders, and Merchant Center product data checked against landing pages. Server-side depth (a GA4 Measurement Protocol validation node) is delivered under CAPI Infrastructure.",
+      "description": "A platform service page, delivered under the Analytics & Pixel Setup packages (there is no separate Google price): GA4 and Google Ads conversion tracking through GTM with counting rules set deliberately, Enhanced Conversions sending SHA-256 hashed customer identifiers, Consent Mode v2 wiring, conversion totals reconciled against real orders, and Merchant Center product data checked against landing pages. Server-side depth (a GA4 Measurement Protocol validation setup) is delivered under Server-Side Tracking & CAPI Setup.",
       "startingPriceUsd": 590,
       "deliveredUnderServiceId": "analytics",
       "packages": [
@@ -298,25 +298,25 @@
       "name": "X (Twitter) Pixel & Conversions API Setup",
       "url": "https://syncopsstudio.web.app/services/x-tracking",
       "tagline": "X, measured on both sides — pixel and server, counted once since 2022",
-      "description": "A platform service page, delivered under the CAPI Infrastructure packages (there is no separate X price): X pixel installation and verification across the funnel, server-side Conversions API events for the same conversions, browser and server events sharing the same event identifiers so X merges the pair into one conversion, and each server event matched against its browser twin in verification.",
+      "description": "A platform service page, delivered under the Server-Side Tracking & CAPI Setup packages (there is no separate X price): X pixel installation and verification across the funnel, server-side Conversions API events for the same conversions, browser and server events sharing the same event identifiers so X merges the pair into one conversion, and each server event matched against its browser twin in verification.",
       "startingPriceUsd": 2400,
       "deliveredUnderServiceId": "capi",
       "packages": [
         {
           "id": "single-capi-node",
-          "name": "Single CAPI Node (CAPI Infrastructure)",
+          "name": "Single-Platform CAPI Setup (Server-Side Tracking & CAPI Setup)",
           "priceUsd": 2400,
           "priceLabel": "$2,400"
         },
         {
           "id": "omnichannel-stack",
-          "name": "Omnichannel Server Stack (CAPI Infrastructure)",
+          "name": "Omnichannel CAPI Setup (Server-Side Tracking & CAPI Setup)",
           "priceUsd": 5800,
           "priceLabel": "$5,800"
         },
         {
           "id": "enterprise-cloud-run",
-          "name": "Enterprise Cloud Run (CAPI Infrastructure)",
+          "name": "Enterprise Tracking Build (Server-Side Tracking & CAPI Setup)",
           "priceUsd": 12000,
           "priceLabel": "$12,000"
         }
@@ -332,25 +332,25 @@
       "name": "Reddit Pixel & Conversions API Setup",
       "url": "https://syncopsstudio.web.app/services/reddit-tracking",
       "tagline": "Reddit, measured on both sides — pixel and server, counted once",
-      "description": "A platform service page, delivered under the CAPI Infrastructure packages (there is no separate Reddit price): Reddit Pixel installation and verification through GTM, server-side Reddit Conversions API in a server GTM container, one shared event_id so pixel and server events deduplicate, and every event verified in Reddit's own test tools before anything is called done. The studio has not published a Reddit case note, and the page says so.",
+      "description": "A platform service page, delivered under the Server-Side Tracking & CAPI Setup packages (there is no separate Reddit price): Reddit Pixel installation and verification through GTM, server-side Reddit Conversions API in a server GTM container, one shared event_id so pixel and server events deduplicate, and every event verified in Reddit's own test tools before anything is called done. The studio has not published a Reddit case note, and the page says so.",
       "startingPriceUsd": 2400,
       "deliveredUnderServiceId": "capi",
       "packages": [
         {
           "id": "single-capi-node",
-          "name": "Single CAPI Node (CAPI Infrastructure)",
+          "name": "Single-Platform CAPI Setup (Server-Side Tracking & CAPI Setup)",
           "priceUsd": 2400,
           "priceLabel": "$2,400"
         },
         {
           "id": "omnichannel-stack",
-          "name": "Omnichannel Server Stack (CAPI Infrastructure)",
+          "name": "Omnichannel CAPI Setup (Server-Side Tracking & CAPI Setup)",
           "priceUsd": 5800,
           "priceLabel": "$5,800"
         },
         {
           "id": "enterprise-cloud-run",
-          "name": "Enterprise Cloud Run (CAPI Infrastructure)",
+          "name": "Enterprise Tracking Build (Server-Side Tracking & CAPI Setup)",
           "priceUsd": 12000,
           "priceLabel": "$12,000"
         }

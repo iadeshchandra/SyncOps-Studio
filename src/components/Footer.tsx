@@ -56,7 +56,7 @@ export default function Footer() {
         <div>
           <p className="eyebrow mb-4">Services</p>
           <Link to="/services/capi" className="block py-1 text-sm text-slate-400 transition-colors hover:text-slate-100">
-            CAPI Infrastructure
+            Server-Side Tracking & CAPI Setup
           </Link>
           <Link to="/services/analytics" className="block py-1 text-sm text-slate-400 transition-colors hover:text-slate-100">
             Analytics &amp; Pixel Setup
@@ -76,7 +76,7 @@ export default function Footer() {
           <Link to="/quote" className="block py-1 text-sm text-slate-400 transition-colors hover:text-slate-100">
             Get a Quote
           </Link>
-          <JumpLink to="#pricing">Single CAPI Node</JumpLink>
+          <JumpLink to="#pricing">Single-Platform CAPI Setup</JumpLink>
           <JumpLink to="#auditor">Tracking audit</JumpLink>
           <JumpLink to="#calculator">ROAS hemorrhage calculator</JumpLink>
         </div>

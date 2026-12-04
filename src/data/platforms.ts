@@ -158,7 +158,7 @@ export const PLATFORM_PAGES: PlatformPageData[] = [
     name: 'Meta Pixel & Conversions API Setup',
     serviceType: 'Meta Pixel and Conversions API setup',
     schemaDescription:
-      'Meta Pixel installation plus server-side Conversions API, deduplicated on one shared event_id and verified in Meta Events Manager. Delivered under the CAPI Infrastructure packages.',
+      'Meta Pixel installation plus server-side Conversions API, deduplicated on one shared event_id and verified in Meta Events Manager. Delivered under the Server-Side Tracking & CAPI Setup packages.',
     shortName: 'Meta',
     idsChip: 'fbq · Conversions API',
     lead: 'Meta, measured on both sides — the browser pixel and the server API behind it, deduplicated on one event_id, and proven in Events Manager before anything goes live.',
@@ -188,7 +188,7 @@ export const PLATFORM_PAGES: PlatformPageData[] = [
       'Server-side Conversions API in your server GTM container, on the correct trigger for every funnel event',
       'Browser and server events paired on the same event_id, so Meta deduplicates instead of double-counting',
       'Click IDs (fbc/fbp) and customer identifiers forwarded from the web container, with the full advanced-matching set sent wherever the shopper’s identity exists',
-      'Event Match Quality measured on live traffic — 9.0+ guaranteed on CAPI Infrastructure work',
+      'Event Match Quality measured on live traffic — 9.0+ guaranteed on Server-Side Tracking & CAPI Setup work',
       'Test event logs and a QA verification pass before anything is called done, with both containers handed over',
     ],
     lineId: 'capi',
@@ -211,7 +211,7 @@ export const PLATFORM_PAGES: PlatformPageData[] = [
       },
       {
         q: 'What is Event Match Quality — and what score will I get?',
-        a: 'Event Match Quality is Meta’s 0–10 grade for how well your server events carry the identifiers Meta matches on. In the documented repair it sat at 4.4 and rose to 5.0 on live traffic once click IDs and customer identifiers were forwarded properly. The Single CAPI Node package carries a 9.0+ Event Match Quality guarantee — the score is measured on your live traffic, not promised from a screenshot.',
+        a: 'Event Match Quality is Meta’s 0–10 grade for how well your server events carry the identifiers Meta matches on. In the documented repair it sat at 4.4 and rose to 5.0 on live traffic once click IDs and customer identifiers were forwarded properly. The Single-Platform CAPI Setup package carries a 9.0+ Event Match Quality guarantee — the score is measured on your live traffic, not promised from a screenshot.',
       },
       {
         q: 'Will running both double-count my conversions?',
@@ -219,7 +219,7 @@ export const PLATFORM_PAGES: PlatformPageData[] = [
       },
       {
         q: 'How much does Meta setup cost?',
-        a: 'There is no separate Meta price, and we are not inventing one here. The full pixel + Conversions API build is delivered under our published CAPI Infrastructure packages — Single CAPI Node at $2,400, Omnichannel Server Stack at $5,800, Enterprise Cloud Run at $12,000. Browser-pixel-only scope sits under Analytics & Pixel Setup, from $590. The free audit exists to answer which fits honestly, including when the answer is none of them.',
+        a: 'There is no separate Meta price, and we are not inventing one here. The full pixel + Conversions API build is delivered under our published Server-Side Tracking & CAPI Setup packages — Single-Platform CAPI Setup at $2,400, Omnichannel CAPI Setup at $5,800, Enterprise Tracking Build at $12,000. Browser-pixel-only scope sits under Analytics & Pixel Setup, from $590. The free audit exists to answer which fits honestly, including when the answer is none of them.',
       },
       {
         q: 'How is the work verified?',
@@ -237,7 +237,7 @@ export const PLATFORM_PAGES: PlatformPageData[] = [
     name: 'TikTok Pixel & Events API Setup',
     serviceType: 'TikTok Pixel and Events API setup',
     schemaDescription:
-      'TikTok pixel installation plus server-side Events API — the Purchase event fired from the completed order, deduplicated and verified in TikTok’s own test tools. Delivered under the CAPI Infrastructure packages.',
+      'TikTok pixel installation plus server-side Events API — the Purchase event fired from the completed order, deduplicated and verified in TikTok’s own test tools. Delivered under the Server-Side Tracking & CAPI Setup packages.',
     shortName: 'TikTok',
     idsChip: 'ttq · Events API',
     lead: 'TikTok, measured on both sides — the browser pixel and the Events API behind it, so a purchase is recorded when a payment completes, not when a page happens to load.',
@@ -296,7 +296,7 @@ export const PLATFORM_PAGES: PlatformPageData[] = [
       },
       {
         q: 'How much does TikTok setup cost?',
-        a: 'There is no separate TikTok price, and we are not inventing one here. TikTok pixel + Events API work is delivered under our published CAPI Infrastructure packages — Single CAPI Node at $2,400, Omnichannel Server Stack at $5,800, Enterprise Cloud Run at $12,000. The free audit exists to answer which fits honestly, including when the answer is none of them.',
+        a: 'There is no separate TikTok price, and we are not inventing one here. TikTok pixel + Events API work is delivered under our published Server-Side Tracking & CAPI Setup packages — Single-Platform CAPI Setup at $2,400, Omnichannel CAPI Setup at $5,800, Enterprise Tracking Build at $12,000. The free audit exists to answer which fits honestly, including when the answer is none of them.',
       },
       {
         q: 'How is the work verified?',
@@ -318,7 +318,7 @@ export const PLATFORM_PAGES: PlatformPageData[] = [
     name: 'Snapchat Pixel & Conversions API Setup',
     serviceType: 'Snapchat Pixel and Conversions API setup',
     schemaDescription:
-      'Snap Pixel installation plus server-side Conversions API, deduplicated on one shared event_id and verified in Snapchat’s own test tools. Delivered under the CAPI Infrastructure packages.',
+      'Snap Pixel installation plus server-side Conversions API, deduplicated on one shared event_id and verified in Snapchat’s own test tools. Delivered under the Server-Side Tracking & CAPI Setup packages.',
     shortName: 'Snapchat',
     idsChip: 'snaptr · Conversions API',
     lead: 'Snapchat, measured on both sides — the Snap Pixel and the server-side Conversions API behind it, deduplicated on one event_id, and proven in Snapchat’s own test tools before anything goes live.',
@@ -373,7 +373,7 @@ export const PLATFORM_PAGES: PlatformPageData[] = [
       },
       {
         q: 'How much does Snapchat setup cost?',
-        a: 'There is no separate Snapchat price, and we are not inventing one here. Snapchat pixel + Conversions API work is delivered under our published CAPI Infrastructure packages — Single CAPI Node at $2,400, Omnichannel Server Stack at $5,800, Enterprise Cloud Run at $12,000. The free audit exists to answer which fits honestly, including when the answer is none of them.',
+        a: 'There is no separate Snapchat price, and we are not inventing one here. Snapchat pixel + Conversions API work is delivered under our published Server-Side Tracking & CAPI Setup packages — Single-Platform CAPI Setup at $2,400, Omnichannel CAPI Setup at $5,800, Enterprise Tracking Build at $12,000. The free audit exists to answer which fits honestly, including when the answer is none of them.',
       },
       {
         q: 'How is the work verified?',
@@ -430,7 +430,7 @@ export const PLATFORM_PAGES: PlatformPageData[] = [
     ],
     lineId: 'analytics',
     lineNote:
-      'Need the server side at full strength — a GA4 Measurement Protocol validation node and Enhanced Conversions inside a server container? That is the Omnichannel Server Stack under CAPI Infrastructure, from $2,400.',
+      'Need the server side at full strength — a GA4 Measurement Protocol validation setup and Enhanced Conversions inside a server container? That is the Omnichannel CAPI Setup under Server-Side Tracking & CAPI Setup, from $2,400.',
     proofSlugs: ['ga4-google-ads-conversions-dont-match', 'gmc-misrepresentation-recovery'],
     proofMax: 3,
     proofNote: [
@@ -461,7 +461,7 @@ export const PLATFORM_PAGES: PlatformPageData[] = [
       },
       {
         q: 'How much does Google tracking setup cost?',
-        a: 'There is no separate Google price, and we are not inventing one here. GA4 + Google Ads setup is delivered under our published Analytics & Pixel Setup packages — Pixel Foundation at $590, Full-Funnel Tracking at $1,490, Measurement Partner at $2,900. Server-side depth (a GA4 Measurement Protocol validation node inside a server container) sits under CAPI Infrastructure. The free audit exists to answer which fits honestly, including when the answer is none of them.',
+        a: 'There is no separate Google price, and we are not inventing one here. GA4 + Google Ads setup is delivered under our published Analytics & Pixel Setup packages — Pixel Foundation at $590, Full-Funnel Tracking at $1,490, Measurement Partner at $2,900. Server-side depth (a GA4 Measurement Protocol validation setup inside a server container) sits under Server-Side Tracking & CAPI Setup. The free audit exists to answer which fits honestly, including when the answer is none of them.',
       },
       {
         q: 'How is the work verified?',
@@ -560,7 +560,7 @@ export const PLATFORM_PAGES: PlatformPageData[] = [
     name: 'X (Twitter) Pixel & Conversions API Setup',
     serviceType: 'X (Twitter) Pixel and Conversions API setup',
     schemaDescription:
-      'X pixel installation plus server-side Conversions API on shared event identifiers — each conversion counted once, delivered and verified. Delivered under the CAPI Infrastructure packages.',
+      'X pixel installation plus server-side Conversions API on shared event identifiers — each conversion counted once, delivered and verified. Delivered under the Server-Side Tracking & CAPI Setup packages.',
     shortName: 'X',
     idsChip: 'twq · Conversions API',
     lead: 'X, measured on both sides — the browser pixel and the server-side Conversions API behind it, sharing the same event identifiers, so each conversion is counted once.',
@@ -619,7 +619,7 @@ export const PLATFORM_PAGES: PlatformPageData[] = [
       },
       {
         q: 'How much does X setup cost?',
-        a: 'There is no separate X price, and we are not inventing one here. X pixel + Conversions API work is delivered under our published CAPI Infrastructure packages — Single CAPI Node at $2,400, Omnichannel Server Stack at $5,800, Enterprise Cloud Run at $12,000. The free audit exists to answer which fits honestly, including when the answer is none of them.',
+        a: 'There is no separate X price, and we are not inventing one here. X pixel + Conversions API work is delivered under our published Server-Side Tracking & CAPI Setup packages — Single-Platform CAPI Setup at $2,400, Omnichannel CAPI Setup at $5,800, Enterprise Tracking Build at $12,000. The free audit exists to answer which fits honestly, including when the answer is none of them.',
       },
       {
         q: 'How is the work verified?',
@@ -637,7 +637,7 @@ export const PLATFORM_PAGES: PlatformPageData[] = [
     name: 'Reddit Pixel & Conversions API Setup',
     serviceType: 'Reddit Pixel and Conversions API setup',
     schemaDescription:
-      'Reddit Pixel installation plus server-side Conversions API, deduplicated on one shared event_id and verified in Reddit’s own test tools. Delivered under the CAPI Infrastructure packages.',
+      'Reddit Pixel installation plus server-side Conversions API, deduplicated on one shared event_id and verified in Reddit’s own test tools. Delivered under the Server-Side Tracking & CAPI Setup packages.',
     shortName: 'Reddit',
     idsChip: 'rdt · Conversions API',
     lead: 'Reddit, measured on both sides — the Reddit Pixel and the server-side Conversions API behind it, deduplicated on one event_id, and proven in Reddit’s own test tools before anything goes live.',
@@ -682,7 +682,7 @@ export const PLATFORM_PAGES: PlatformPageData[] = [
       },
       {
         q: 'How much does Reddit setup cost?',
-        a: 'There is no separate Reddit price, and we are not inventing one here. Reddit pixel + Conversions API work is delivered under our published CAPI Infrastructure packages — Single CAPI Node at $2,400, Omnichannel Server Stack at $5,800, Enterprise Cloud Run at $12,000. The free audit exists to answer which fits honestly, including when the answer is none of them.',
+        a: 'There is no separate Reddit price, and we are not inventing one here. Reddit pixel + Conversions API work is delivered under our published Server-Side Tracking & CAPI Setup packages — Single-Platform CAPI Setup at $2,400, Omnichannel CAPI Setup at $5,800, Enterprise Tracking Build at $12,000. The free audit exists to answer which fits honestly, including when the answer is none of them.',
       },
       {
         q: 'How is the work verified?',

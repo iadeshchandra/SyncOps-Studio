@@ -69,7 +69,7 @@ export default function About() {
             stores that could not understand why their ad platforms disagreed with their
             order books. Then the ground moved: iOS privacy changes, ad blockers and browser
             cookie limits quietly broke browser-side tracking, and the work became what it
-            is now — server-side infrastructure. Conversions APIs, deduplication, consent
+            is now — server-side tracking. Conversions APIs, deduplication, consent
             wiring, match quality. The questions clients ask have not changed since 2019,
             though: <em className="text-slate-300">where did my sales actually come from, and why do the numbers not match?</em>
           </p>

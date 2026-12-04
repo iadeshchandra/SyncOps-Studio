@@ -67,30 +67,30 @@ export function displayPrice(pkg: ServicePackage): string {
 export const SERVICE_LINES: ServiceLine[] = [
   {
     id: 'capi',
-    name: 'CAPI Infrastructure',
+    name: 'Server-Side Tracking & CAPI Setup',
     tagline: 'Server-side tracking that survives signal loss',
     description:
-      'Server-side tagging and Conversions API infrastructure for 7–9 figure e-commerce brands. ' +
+      'Server-side tagging and Conversions API setup for 7–9 figure e-commerce brands. ' +
       'Deterministic deduplication, first-party data pipelines, and SLA-backed handovers — ' +
       'attribution your media buying can finally trust.',
     icon: 'Satellite',
     proof: {
-      text: '4.9/5 from 320+ Fiverr reviews · 240+ businesses tracked since 2019',
+      text: '4.9/5 from 323 Fiverr reviews · 240+ businesses tracked since 2019',
       url: 'https://www.fiverr.com/adesh_chandra',
       urlLabel: 'Read the reviews',
     },
     migrationNote:
-      'On Stape, PixelFly or plain GTM? We migrate your tracking to done-for-you infrastructure — free with any package.',
+      'On Stape, PixelFly or plain GTM? We migrate your tracking to a done-for-you server-side setup — free with any package.',
     guarantee: VERIFICATION_GUARANTEE,
     packages: [
       {
         id: 'single-capi-node',
-        name: 'Single CAPI Node',
+        name: 'Single-Platform CAPI Setup',
         price: '$2,400',
         priceUsd: 2400,
         blurb: 'One network, fully server-side. The fastest path to honest attribution.',
         features: [
-          'Meta CAPI on Cloud Run / Stape container',
+          'Meta CAPI configured in your own server container (Cloud Run or Stape)',
           'Deterministic event_id deduplication core',
           'SHA-256 advanced matching for all PII fields',
           '9.0+ Event Match Quality guarantee',
@@ -102,14 +102,14 @@ export const SERVICE_LINES: ServiceLine[] = [
       },
       {
         id: 'omnichannel-stack',
-        name: 'Omnichannel Server Stack',
+        name: 'Omnichannel CAPI Setup',
         price: '$5,800',
         priceUsd: 5800,
         blurb: 'Every network, one dedup core. Built for brands spending $50k+/mo.',
         features: [
-          'Everything in Single CAPI Node',
+          'Everything in Single-Platform CAPI Setup',
           'TikTok Events API + Pinterest CAPI relays',
-          'GA4 Measurement Protocol validation node',
+          'GA4 Measurement Protocol validation setup',
           'Google Ads Enhanced Conversions',
           'Multi-destination deduplication engine',
           'Consent Mode v2 wiring (ad_storage / ad_user_data)',
@@ -119,16 +119,16 @@ export const SERVICE_LINES: ServiceLine[] = [
       },
       {
         id: 'enterprise-cloud-run',
-        name: 'Enterprise Cloud Run',
+        name: 'Enterprise Tracking Build',
         price: '$12,000',
         priceUsd: 12000,
-        blurb: 'Dedicated infrastructure for 8–9 figure portfolios and agencies.',
+        blurb: 'Our most complete tracking build for 8–9 figure portfolios and agencies.',
         features: [
-          'Everything in Omnichannel Server Stack',
-          'Dedicated regional Cloud Run cluster',
+          'Everything in Omnichannel CAPI Setup',
+          'Dedicated regional server-container setup in your own cloud account',
           'Multi-brand / multi-pixel architecture',
           'Custom data warehouse event export',
-          '99.99% uptime SLA with live status page',
+          'Live status page with uptime monitoring for your setup',
           'Dedicated Lead Architect line',
           'Quarterly EMQ + signal health audits',
           'White-glove migration from existing stack',
@@ -146,7 +146,7 @@ export const SERVICE_LINES: ServiceLine[] = [
       'spend is measured once, correctly, everywhere.',
     icon: 'Radar',
     proof: {
-      text: '4.9/5 from 320+ Fiverr reviews · the same hands that set up 240+ businesses',
+      text: '4.9/5 from 323 Fiverr reviews · the same hands that set up 240+ businesses',
       url: 'https://www.fiverr.com/adesh_chandra',
       urlLabel: 'Read the reviews',
     },
@@ -260,7 +260,7 @@ export const SERVICE_LINES: ServiceLine[] = [
       'conversions that actually happened, counted once. Built by the same hands as our Meta CAPI work.',
     icon: 'Bot',
     proof: {
-      text: '4.9/5 from 320+ Fiverr reviews · 240+ businesses tracked since 2019',
+      text: '4.9/5 from 323 Fiverr reviews · 240+ businesses tracked since 2019',
       url: 'https://www.fiverr.com/adesh_chandra',
       urlLabel: 'Read the reviews',
     },
@@ -324,7 +324,7 @@ export const SERVICE_LINES: ServiceLine[] = [
       'patterns; this test looks for exactly those patterns.',
     icon: 'ScanSearch',
     proof: {
-      text: '4.9/5 from 320+ Fiverr reviews · 240+ businesses served since 2019',
+      text: '4.9/5 from 323 Fiverr reviews · 240+ businesses served since 2019',
       url: 'https://www.fiverr.com/adesh_chandra',
       urlLabel: 'Read the reviews',
     },

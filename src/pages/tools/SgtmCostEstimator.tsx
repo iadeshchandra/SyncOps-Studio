@@ -62,7 +62,7 @@ export default function SgtmCostEstimator() {
       { heading: 'Verdict', lines: [verdict] },
     ],
     scopeNote: SGTM_PRICING_SOURCE,
-    ctaLine: 'Want server-side tagging set up and run properly? See CAPI Infrastructure at syncopsstudio.web.app/services/capi',
+    ctaLine: 'Want server-side tagging set up and run properly? See Server-Side Tracking & CAPI Setup at syncopsstudio.web.app/services/capi',
   };
 
   return (
@@ -252,7 +252,7 @@ export default function SgtmCostEstimator() {
           </p>
         </div>
 
-        <ToolCta servicePath="/services/capi" serviceLabel="See CAPI Infrastructure" />
+        <ToolCta servicePath="/services/capi" serviceLabel="See Server-Side Tracking & CAPI Setup" />
       </main>
       <Footer />
     </div>

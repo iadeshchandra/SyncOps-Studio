@@ -13,12 +13,12 @@ export interface Package {
 export const PACKAGES: Package[] = [
   {
     id: 'single-capi-node',
-    name: 'Single CAPI Node',
+    name: 'Single-Platform CAPI Setup',
     tagline: 'One network, fully server-side. The fastest path to honest attribution.',
     price: 2400,
     priceNote: 'One-time · per brand',
     features: [
-      'Meta CAPI on Cloud Run / Stape container',
+      'Meta CAPI configured in your own server container (Cloud Run or Stape)',
       'Deterministic event_id deduplication core',
       'SHA-256 advanced matching for all PII fields',
       '9.0+ Event Match Quality guarantee',
@@ -27,43 +27,43 @@ export const PACKAGES: Package[] = [
       'Test event logs + QA verification pass',
       '7-day architecture handover SLA',
     ],
-    cta: 'Deploy Single Node',
+    cta: 'Start with Single-Platform',
   },
   {
     id: 'omnichannel-stack',
-    name: 'Omnichannel Server Stack',
+    name: 'Omnichannel CAPI Setup',
     tagline: 'Every network, one dedup core. Built for brands spending $50k+/mo.',
     price: 5800,
     priceNote: 'One-time · per brand',
     features: [
-      'Everything in Single CAPI Node',
+      'Everything in Single-Platform CAPI Setup',
       'TikTok Events API + Pinterest CAPI relays',
-      'GA4 Measurement Protocol validation node',
+      'GA4 Measurement Protocol validation setup',
       'Google Ads Enhanced Conversions',
       'Multi-destination deduplication engine',
       'Consent Mode v2 wiring (ad_storage / ad_user_data)',
       '30-day post-handover monitoring',
       'Priority Lead Architect channel',
     ],
-    cta: 'Deploy This Stack',
+    cta: 'Start with Omnichannel',
   },
   {
     id: 'enterprise-cloud-run',
-    name: 'Enterprise Cloud Run',
-    tagline: 'Dedicated infrastructure for 8–9 figure portfolios and agencies.',
+    name: 'Enterprise Tracking Build',
+    tagline: 'Our most complete tracking build for 8–9 figure portfolios and agencies.',
     price: 12000,
     priceNote: 'One-time · per organization',
     features: [
-      'Everything in Omnichannel Server Stack',
-      'Dedicated regional Cloud Run cluster',
+      'Everything in Omnichannel CAPI Setup',
+      'Dedicated regional server-container setup in your own cloud account',
       'Multi-brand / multi-pixel architecture',
       'Custom data warehouse event export',
-      '99.99% uptime target with live status page',
+      'Live status page with uptime monitoring for your setup',
       'Dedicated Lead Architect line',
       'Quarterly EMQ + signal health audits',
       'White-glove migration from existing stack',
     ],
-    cta: 'Talk to Architecture',
+    cta: 'Talk to the Architect',
   },
 ];
 
@@ -89,7 +89,7 @@ export const PAGE_WORDS: Record<PageWordsKey, PageWords> = {
     eyebrow: 'about_the_studio',
     title: 'A one-architect studio with a six-year paper trail',
     intro:
-      'SyncOps Studio is the studio practice of Adesh Chandra, a tracking and measurement specialist working since December 2019. It exists for one reason: to do this work at the standard it deserves — fixed scope, verified delivery, and infrastructure the client actually owns.',
+      'SyncOps Studio is the studio practice of Adesh Chandra, a tracking and measurement specialist working since December 2019. It exists for one reason: to do this work at the standard it deserves — fixed scope, verified delivery, and a setup the client actually owns.',
   },
   process: {
     eyebrow: 'how_we_work',
@@ -105,7 +105,7 @@ export const PAGE_WORDS: Record<PageWordsKey, PageWords> = {
   },
   contact: {
     eyebrow: 'contact',
-    title: 'Talk to the studio',
+    title: 'Start with a short message.',
     intro:
       'No ticket queue, no sales team, no contact form that vanishes into a CRM. Every channel below reaches the architect personally.',
   },
@@ -125,12 +125,12 @@ export type SeoKey =
  */
 export const PAGE_SEO: Record<SeoKey, { title: string; description: string }> = {
   home: {
-    title: 'SyncOps Studio — First-Party Data Infrastructure & Server-Side Tagging',
-    description: 'SyncOps Studio — elite first-party data infrastructure, server-side tagging and Conversion API architecture for 7-to-9 figure e-commerce brands.',
+    title: 'SyncOps Studio — Server-Side Tracking & CAPI Setup, Done For You',
+    description: 'SyncOps Studio — elite server-side tracking and Conversions API setup for 7-to-9 figure e-commerce brands, built and verified for you.',
   },
   about: {
     title: 'About — SyncOps Studio',
-    description: 'SyncOps Studio is a one-architect measurement studio: server-side tracking and CAPI infrastructure, practised since 2019, 320+ Fiverr reviews at 4.9/5, 240+ businesses tracked.',
+    description: 'SyncOps Studio is a one-architect measurement studio: server-side tracking and CAPI setup, practised since 2019, 323 Fiverr reviews at 4.9/5, 240+ businesses tracked.',
   },
   process: {
     title: 'How We Work — SyncOps Studio',
@@ -150,7 +150,7 @@ export const PAGE_SEO: Record<SeoKey, { title: string; description: string }> = 
   },
   pricing: {
     title: 'Pricing — SyncOps Studio',
-    description: 'Every SyncOps Studio package and price, in one place: fixed-scope, one-time engineering fees across CAPI infrastructure, analytics setup, app builds and ChatGPT Ads measurement.',
+    description: 'Every SyncOps Studio package and price, in one place: fixed-scope, one-time engineering fees across server-side CAPI setup, analytics setup, app builds and ChatGPT Ads measurement.',
   },
   quote: {
     title: 'Get a Fixed Quote — SyncOps Studio',
@@ -158,7 +158,7 @@ export const PAGE_SEO: Record<SeoKey, { title: string; description: string }> = 
   },
   reviews: {
     title: 'Reviews — SyncOps Studio',
-    description: 'What clients say about SyncOps Studio: a public 4.9/5 record across 320+ Fiverr reviews, plus reviews from completed studio engagements.',
+    description: 'What clients say about SyncOps Studio: a public 4.9/5 record across 323 Fiverr reviews, plus reviews from completed studio engagements.',
   },
   'case-studies': {
     title: 'Case Studies — SyncOps Studio',
@@ -182,7 +182,7 @@ export const PAGE_SEO: Record<SeoKey, { title: string; description: string }> = 
   },
   status: {
     title: 'System Status — SyncOps Studio',
-    description: 'SyncOps Studio infrastructure: uptime design targets, the telemetry model, an edge-stream demonstration and incident-response drills.',
+    description: 'SyncOps Studio service status: uptime design targets, the telemetry model, an edge-stream demonstration and incident-response drills.',
   },
   terms: {
     title: 'Terms & Refunds — SyncOps Studio',
@@ -238,15 +238,15 @@ export const PAGE_SEO: Record<SeoKey, { title: string; description: string }> = 
   },
   serviceMeta: {
     title: 'Meta Pixel & Conversions API Setup — SyncOps Studio',
-    description: 'Meta Pixel plus server-side Conversions API, deduplicated on one shared event_id and verified in Events Manager. Delivered under the published CAPI Infrastructure packages, from $2,400.',
+    description: 'Meta Pixel plus server-side Conversions API, deduplicated on one shared event_id and verified in Events Manager. Delivered under the published Server-Side Tracking & CAPI Setup packages, from $2,400.',
   },
   serviceTiktok: {
     title: 'TikTok Pixel & Events API Setup — SyncOps Studio',
-    description: 'TikTok pixel plus server-side Events API — the Purchase event fired from the completed order, deduplicated and verified in TikTok’s own test tools. Delivered under the published CAPI Infrastructure packages, from $2,400.',
+    description: 'TikTok pixel plus server-side Events API — the Purchase event fired from the completed order, deduplicated and verified in TikTok’s own test tools. Delivered under the published Server-Side Tracking & CAPI Setup packages, from $2,400.',
   },
   serviceSnapchat: {
     title: 'Snapchat Pixel & Conversions API Setup — SyncOps Studio',
-    description: 'Snap Pixel plus server-side Conversions API, deduplicated on one shared event_id and verified in Snapchat’s own test tools. Delivered under the published CAPI Infrastructure packages, from $2,400.',
+    description: 'Snap Pixel plus server-side Conversions API, deduplicated on one shared event_id and verified in Snapchat’s own test tools. Delivered under the published Server-Side Tracking & CAPI Setup packages, from $2,400.',
   },
   serviceGoogle: {
     title: 'Google Ads & GA4 Tracking Setup — SyncOps Studio',
@@ -258,11 +258,11 @@ export const PAGE_SEO: Record<SeoKey, { title: string; description: string }> = 
   },
   serviceX: {
     title: 'X (Twitter) Pixel & Conversions API Setup — SyncOps Studio',
-    description: 'X pixel plus server-side Conversions API on shared event identifiers — each conversion counted once, delivered and verified. Delivered under the published CAPI Infrastructure packages, from $2,400.',
+    description: 'X pixel plus server-side Conversions API on shared event identifiers — each conversion counted once, delivered and verified. Delivered under the published Server-Side Tracking & CAPI Setup packages, from $2,400.',
   },
   serviceReddit: {
     title: 'Reddit Pixel & Conversions API Setup — SyncOps Studio',
-    description: 'Reddit Pixel plus server-side Conversions API, deduplicated on one shared event_id and verified in Reddit’s own test tools. Delivered under the published CAPI Infrastructure packages, from $2,400.',
+    description: 'Reddit Pixel plus server-side Conversions API, deduplicated on one shared event_id and verified in Reddit’s own test tools. Delivered under the published Server-Side Tracking & CAPI Setup packages, from $2,400.',
   },
 };
 

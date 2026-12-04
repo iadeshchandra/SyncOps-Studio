@@ -82,7 +82,7 @@ export default function Status() {
           <div className="pointer-events-none absolute -top-24 right-0 h-64 w-64 rounded-full bg-emerald-500/10 blur-3xl" />
           <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
             <div>
-              <p className="eyebrow">Infrastructure telemetry — demonstration</p>
+              <p className="eyebrow">Tracking telemetry — demonstration</p>
               <div className="mt-3 flex items-end gap-4">
                 <span className="h-display text-5xl sm:text-6xl">99.99%</span>
                 <div className="pb-1.5">

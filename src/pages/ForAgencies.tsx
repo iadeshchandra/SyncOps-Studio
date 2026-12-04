@@ -22,12 +22,12 @@ const MODEL: { icon: typeof Building2; title: string; body: string }[] = [
   {
     icon: Building2,
     title: 'Built in the client\u2019s accounts',
-    body: 'Containers, cloud projects and pixels are created under the end client\u2019s own accounts, exactly as our direct builds are. When the engagement ends, your client keeps working infrastructure — and you keep a client whose tracking finally works.',
+    body: 'Containers, cloud projects and pixels are created under the end client\u2019s own accounts, exactly as our direct builds are. When the engagement ends, your client keeps a working tracking setup — and you keep a client whose tracking finally works.',
   },
   {
     icon: MessagesSquare,
     title: 'One specialist, on the record',
-    body: 'You deal with the architect who does the work — the same practitioner behind 320+ public reviews. Project progress lives in a portal record you can inspect any time, so reporting up to your client is never guesswork.',
+    body: 'You deal with the architect who does the work — the same practitioner behind 323 public reviews. Project progress lives in a portal record you can inspect any time, so reporting up to your client is never guesswork.',
   },
 ];
 

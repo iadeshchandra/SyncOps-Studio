@@ -22,6 +22,19 @@ import Footer from '../components/Footer';
 import { useHireModal } from '../components/HireModal';
 import { useConfigPageMeta } from '../lib/meta';
 import { cx } from '../lib/format';
+import { displayPrice, getServiceLine, packagePriceUsd } from '../data/services';
+
+/** The cheapest priced package on a book line, for "from" figures —
+ *  read from the book so this page can never drift from the prices
+ *  the service pages themselves publish. */
+function bookFloor(id: string): { name: string; price: string } {
+  const line = getServiceLine(id);
+  const priced = line.packages.filter((p) => packagePriceUsd(p) > 0);
+  const cheapest = priced.reduce((a, b) => (packagePriceUsd(a) <= packagePriceUsd(b) ? a : b));
+  return { name: line.name, price: displayPrice(cheapest) };
+}
+const ANALYTICS_FLOOR = bookFloor('analytics');
+const CAPI_FLOOR = bookFloor('capi');
 
 /* ------------------------------------------------------------------ */
 /* Data — honest, sourced from public pages (Oct 2026). Studio        */
@@ -82,7 +95,7 @@ const ROWS: Row[] = [
   {
     label: 'Starting price',
     icon: Tag,
-    studio: { text: 'Project packages from $590 (Analytics & Pixel Setup) and $2,400 (CAPI Infrastructure). One-time — no platform subscription after handover.' },
+    studio: { text: `Project packages from ${ANALYTICS_FLOOR.price} (${ANALYTICS_FLOOR.name}) and ${CAPI_FLOOR.price} (${CAPI_FLOOR.name}). One-time — no platform subscription after handover.` },
     stape: {
       text: 'Monthly per-container subscription, priced by event volume.',
       linkLabel: 'Check current pricing',
@@ -194,7 +207,7 @@ export default function Compare() {
             className="mt-5 inline-flex items-center gap-2 rounded-md border border-amber-700/40 bg-amber-950/30 px-3 py-2 text-xs text-amber-200/90 transition-colors hover:border-amber-600/60"
           >
             <Star className="h-3.5 w-3.5 shrink-0 fill-amber-400 text-amber-400" />
-            Studio proof: 4.9/5 from 320+ Fiverr reviews · 240+ businesses tracked since 2019
+            Studio proof: 4.9/5 from 323 Fiverr reviews · 240+ businesses tracked since 2019
             <ArrowUpRight className="h-3.5 w-3.5" />
           </a>
         </section>

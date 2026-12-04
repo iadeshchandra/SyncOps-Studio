@@ -117,6 +117,24 @@ function writeJSON(key: string, value: unknown): void {
   }
 }
 
+/** Normalise a stored createdAt to ms epoch: live docs written since
+ *  the rules hardening carry a server Timestamp (the create rule binds
+ *  createdAt == request.time); older docs and the demo store carry a
+ *  plain number. A just-written serverTimestamp can read back null
+ *  until the server acknowledges it — "now" is the honest estimate. */
+function createdAtMs(value: unknown): number {
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  const maybe = value as { toMillis?: () => number } | null;
+  if (maybe && typeof maybe.toMillis === 'function') {
+    try {
+      return maybe.toMillis();
+    } catch {
+      /* fall through to now */
+    }
+  }
+  return Date.now();
+}
+
 /** Save a lead from a public capture form (Auditor / Tracking Checker / Quote). Never throws;
  *  resolves true only when the lead was actually persisted. */
 export async function saveLead(input: Omit<Lead, 'id' | 'createdAt'>): Promise<boolean> {
@@ -129,16 +147,18 @@ export async function saveLead(input: Omit<Lead, 'id' | 'createdAt'>): Promise<b
     const stamped = {
       ...input,
       ...(entryPage ? { entryPage } : {}),
-      createdAt: Date.now(),
     };
     const liveDb = await getDb();
     if (!isDemoMode && liveDb) {
-      const { addDoc, collection } = await firestoreSdk();
-      await addDoc(collection(liveDb, 'leads'), stamped);
+      const { addDoc, collection, serverTimestamp } = await firestoreSdk();
+      // The create rule binds createdAt == request.time, so the live
+      // write must carry a server timestamp, never a client clock.
+      await addDoc(collection(liveDb, 'leads'), { ...stamped, createdAt: serverTimestamp() });
     } else {
       const leads = readJSON<Lead[]>(LOCAL_KEY, []);
       leads.unshift({
         ...stamped,
+        createdAt: Date.now(),
         id: `lead_${Date.now().toString(36)}`,
       });
       writeJSON(LOCAL_KEY, leads);
@@ -158,7 +178,10 @@ export async function listLeads(): Promise<Lead[]> {
     const { collection, getDocs, orderBy, query } = await firestoreSdk();
     const q = query(collection(liveDb, 'leads'), orderBy('createdAt', 'desc'));
     const snap = await getDocs(q);
-    return snap.docs.map((s) => ({ id: s.id, ...(s.data() as Omit<Lead, 'id'>) }));
+    return snap.docs.map((s) => {
+      const d = s.data() as Omit<Lead, 'id'>;
+      return { ...d, id: s.id, createdAt: createdAtMs(d.createdAt) };
+    });
   }
   return readJSON<Lead[]>(LOCAL_KEY, []).sort((a, b) => b.createdAt - a.createdAt);
 }

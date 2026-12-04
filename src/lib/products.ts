@@ -106,9 +106,21 @@ export async function loadAllProducts(): Promise<Product[]> {
     const liveDb = await getDb();
     if (liveDb) {
       try {
-        const { collection, getDocs } = await firestoreSdk();
-        const snap = await getDocs(collection(liveDb, COLLECTION));
-        firestoreDocs = snap.docs.map((d) => ({ ...(d.data() as Product), id: d.id }));
+        const { collection, getDocs, query, where } = await firestoreSdk();
+        try {
+          const snap = await getDocs(collection(liveDb, COLLECTION));
+          firestoreDocs = snap.docs.map((d) => ({ ...(d.data() as Product), id: d.id }));
+        } catch {
+          // The rules limit non-owner list reads to published docs, so
+          // a public visitor's unfiltered list is denied by design
+          // (SEC-1). Fall back to the published-only query the rules
+          // are written to prove; the owner session above keeps the
+          // full shelf, drafts included, for the console.
+          const snap = await getDocs(
+            query(collection(liveDb, COLLECTION), where('published', '==', true)),
+          );
+          firestoreDocs = snap.docs.map((d) => ({ ...(d.data() as Product), id: d.id }));
+        }
       } catch {
         /* offline or permission-denied — fall through to local/defaults */
       }

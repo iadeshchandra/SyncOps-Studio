@@ -30,6 +30,8 @@ const registryBlock = slice('match /phoneRegistry/{phone}', '// Client roster re
 const clientErrorsBlock = slice('match /clientErrors/{errorId}', '// Client roster records');
 const leadsBlock = slice('match /leads/{leadId}', 'match /comments/{commentId}');
 const commentsBlock = slice('match /comments/{commentId}', '\n  }\n}');
+const productsBlock = slice('match /platformConfig/products/items', '// Field-notes CMS');
+const articlesBlock = slice('match /platformConfig/articles/items', '// Client projects');
 
 const checks = [
   [
@@ -245,6 +247,35 @@ const checks = [
   [
     'Comment delete is owner-only',
     () => commentsBlock.includes('allow delete: if isOwner();'),
+  ],
+  [
+    'Article items are public only once published (never world-readable raw)',
+    () =>
+      articlesBlock.includes('resource.data.published == true') &&
+      !articlesBlock.includes('allow read: if true'),
+  ],
+  [
+    'Product items are public only once published (never world-readable raw)',
+    () =>
+      productsBlock.includes('resource.data.published == true') &&
+      !productsBlock.includes('allow read: if true'),
+  ],
+  [
+    'Article/product writes stay owner-only behind the published gate',
+    () =>
+      articlesBlock.includes('allow write: if isOwner();') &&
+      productsBlock.includes('allow write: if isOwner();'),
+  ],
+  [
+    'Lead create requires the full core shape (hasAll email/domain/score/grade/createdAt)',
+    () =>
+      leadsBlock.includes(
+        "hasAll(['email', 'domain', 'score', 'grade', 'createdAt'])",
+      ),
+  ],
+  [
+    'Lead createdAt is server time (== request.time)',
+    () => leadsBlock.includes('request.resource.data.createdAt == request.time'),
   ],
 ];
 

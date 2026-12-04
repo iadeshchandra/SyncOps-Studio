@@ -120,7 +120,7 @@ export default function ServicesSection() {
             <p className="eyebrow mb-3 !text-[10px] !text-emerald-400">Done-for-you · SyncOps Studio</p>
             <ul className="space-y-2.5 text-sm text-slate-300">
               <li className="flex gap-2.5"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />Architected for your stack by a 4.9★ practitioner</li>
-              <li className="flex gap-2.5"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />One fixed price — you own the infrastructure after handover</li>
+              <li className="flex gap-2.5"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />One fixed price — you own the setup after handover</li>
               <li className="flex gap-2.5"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />Live project portal, EMQ verification and SLA-backed handover</li>
             </ul>
           </div>

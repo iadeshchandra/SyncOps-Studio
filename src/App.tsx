@@ -50,6 +50,7 @@ const About = lazy(() => import('./pages/About'));
 const Contact = lazy(() => import('./pages/Contact'));
 const CaseStudiesPage = lazy(() => import('./pages/CaseStudiesPage'));
 const ServiceDetail = lazy(() => import('./pages/ServiceDetail'));
+const ServicesIndex = lazy(() => import('./pages/ServicesIndex'));
 const PinterestTracking = lazy(() => import('./pages/PinterestTracking'));
 const PlatformTracking = lazy(() => import('./pages/PlatformTracking'));
 const FaqPage = lazy(() => import('./pages/FaqPage'));
@@ -148,6 +149,7 @@ export default function App() {
               <Route path="/services/microsoft-tracking" element={<PlatformTracking platformId="microsoft" />} />
               <Route path="/services/x-tracking" element={<PlatformTracking platformId="x" />} />
               <Route path="/services/reddit-tracking" element={<PlatformTracking platformId="reddit" />} />
+              <Route path="/services" element={<ServicesIndex />} />
               <Route path="/services/:lineId" element={<ServiceDetail />} />
               <Route path="/faq" element={<FaqPage />} />
               <Route path="/process" element={<Process />} />
@@ -169,6 +171,7 @@ export default function App() {
               <Route path="/notes/:slug" element={<NoteDetail />} />
               <Route path="/login" element={<Login />} />
               <Route path="/auth/action" element={<AuthAction />} />
+              <Route path="/client" element={<Navigate to="/client/login" replace />} />
               <Route path="/client/login" element={<Login />} />
               <Route
                 path="/client/dashboard"

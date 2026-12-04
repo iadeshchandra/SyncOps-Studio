@@ -33,9 +33,9 @@ function makeLine(tick: number): TermLine {
 const TICKER = [
   'SERVER-SIDE TAGGING & CAPI',
   'META · TIKTOK · GOOGLE · SNAP',
-  '4.9/5 ACROSS 320+ FIVERR REVIEWS',
+  '4.9/5 ACROSS 323 FIVERR REVIEWS',
   '240+ BUSINESSES SINCE 2019',
-  'FIRST-PARTY DATA INFRASTRUCTURE',
+  'SERVER-SIDE TRACKING, DONE FOR YOU',
 ];
 
 function TerminalVisualizer() {
@@ -139,7 +139,7 @@ export default function Hero() {
       <div className="relative mx-auto max-w-7xl px-4 pb-16 pt-20 sm:px-6 lg:pt-28">
         <div className="grid items-center gap-12 lg:grid-cols-2">
           <div>
-            <p className="eyebrow mb-5">{config.heroEyebrow ?? 'First-Party Data Infrastructure'}</p>
+            <p className="eyebrow mb-5">{config.heroEyebrow ?? 'Server-side tracking, done for you'}</p>
             <h1 className="h-display text-4xl leading-[1.05] sm:text-5xl lg:text-6xl">
               {hlAt >= 0 ? (
                 <>
@@ -155,7 +155,7 @@ export default function Hero() {
             </h1>
             <p className="mt-6 max-w-xl text-base leading-relaxed text-slate-400 sm:text-lg">
               {config.heroSubtitle ??
-                'SyncOps Studio engineers first-party data infrastructure for 7–9 figure brands — server-side tagging and Conversion API architecture that defeats Safari ITP, iOS 14.5+ and ad blockers with 9.0+ Event Match Quality.'}
+                'SyncOps Studio builds server-side tracking for 7–9 figure brands — server-side tagging and Conversions API setup that defeats Safari ITP, iOS 14.5+ and ad blockers with 9.0+ Event Match Quality.'}
             </p>
             <form onSubmit={startAudit} className="mt-8">
               <div className="flex flex-col gap-3 sm:flex-row">
