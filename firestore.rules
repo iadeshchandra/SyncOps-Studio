@@ -455,5 +455,41 @@ service cloud.firestore {
 
       allow delete: if isOwner();
     }
+
+    // Extension monetization & licensing (CONSOLE-SYSTEM-SPEC §1) —
+    // fully separate from services data. Plans + registry docs carry
+    // nothing private (the same content the public config JSON
+    // publishes), so single-doc reads are public; listing and all
+    // writes are the owner's alone.
+    match /ext_plans/{slug} {
+      allow get: if true;
+      allow list, write: if isOwner();
+    }
+    match /ext_features/{slug} {
+      allow get: if true;
+      allow list, write: if isOwner();
+    }
+
+    // License keys: the document ID is the SHA-256 hash of the key
+    // itself and only the hash is ever stored — so presenting a key
+    // is what unlocks a single-doc read of its own entitlement (the
+    // verify pattern). The one non-owner write is the verify
+    // endpoint's counter stamp: it may touch ONLY lastVerifiedAt and
+    // verifyCount, and reaching the doc at all requires knowing the
+    // hash, which requires the key.
+    match /ext_licenses/{keyHash} {
+      allow get: if true;
+      allow list, write: if isOwner();
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastVerifiedAt', 'verifyCount']);
+    }
+
+    // Append-only monetization audit log. The owner writes every
+    // mutation; the verify endpoint (unauthenticated, via the relay
+    // Worker) may append ONLY verify / verify-fail entries in the
+    // exact shape below. Reads and edits are the owner's alone.
+    match /ext_events/{eventId} {
+      allow read, update, delete: if isOwner();
+      allow create: if isOwner() || (request.resource.data.keys().hasOnly(['type','extensionSlug','at','detail']) && request.resource.data.type in ['verify','verify-fail'] && request.resource.data.extensionSlug is string && request.resource.data.extensionSlug.size() <= 80);
+    }
   }
 }

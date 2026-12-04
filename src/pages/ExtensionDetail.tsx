@@ -10,6 +10,7 @@ import {
   Puzzle,
   ShieldCheck,
   Store,
+  Tag,
   X,
 } from 'lucide-react';
 import Header from '../components/Header';
@@ -21,6 +22,7 @@ import ExtensionCard, {
 } from '../components/ExtensionCard';
 import { useJsonLd, usePageMeta } from '../lib/meta';
 import { usePublicExtensions } from '../lib/extensions';
+import { usePublicExtMonetization } from '../lib/extMonetization';
 import { saveLead } from '../lib/leads';
 import { pingLeadAlert } from '../lib/leadAlert';
 import { cx } from '../lib/format';
@@ -173,6 +175,7 @@ export default function ExtensionDetail() {
   const { slug } = useParams<{ slug: string }>();
   const { extensions, loading } = usePublicExtensions();
   const rec = extensions.find((e) => e.identity.slug === slug) ?? null;
+  const { plans: extPlans, features: extFeatures } = usePublicExtMonetization(rec?.identity.slug);
   const [desktopChrome] = useState<boolean>(detectDesktopChrome);
   const [lightbox, setLightbox] = useState<ExtensionScreenshot | null>(null);
   const heroRef = useRef<HTMLDivElement>(null);
@@ -634,6 +637,73 @@ export default function ExtensionDetail() {
                 </div>
               )}
             </section>
+
+            {/* Pricing — rendered only when the owner publishes plans
+                for this extension (console → Extensions → Monetization
+                → Plans). The data lives in ext_plans / ext_features,
+                fully separate from this record: plan names, prices and
+                feature lists are the owner's console words, and the
+                section vanishes the moment publishing is switched off. */}
+            {extPlans.plansPublished &&
+              extPlans.plans.some((plan) => plan.active) && (
+                <section aria-label="Pricing" className="mt-16">
+                  <h2 className="flex items-center gap-2 text-xl font-bold text-white">
+                    <Tag className="h-5 w-5 text-emerald-300" /> Pricing
+                  </h2>
+                  <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {extPlans.plans.map((plan) =>
+                      plan.active ? (
+                        <div
+                          key={plan.id}
+                          className="flex flex-col rounded-xl border border-slate-800 bg-slate-900/60 p-5"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <h3 className="font-semibold text-white">{plan.name}</h3>
+                            {extPlans.defaultPlanId === plan.id && (
+                              <span className="rounded-full bg-emerald-400/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
+                                Default plan
+                              </span>
+                            )}
+                          </div>
+                          <p className="mt-3 text-2xl font-bold text-white">
+                            {plan.price > 0 ? `${plan.currency} ${plan.price}` : 'Free'}
+                            {plan.price > 0 && (
+                              <span className="ml-1 text-sm font-medium text-slate-400">
+                                {plan.period === 'monthly'
+                                  ? '/ month'
+                                  : plan.period === 'yearly'
+                                    ? '/ year'
+                                    : 'one-time'}
+                              </span>
+                            )}
+                          </p>
+                          <ul className="mt-4 flex-1 space-y-2">
+                            {(extPlans.featureMatrix[plan.id] ?? []).map((fid) => (
+                              <li
+                                key={fid}
+                                className="flex gap-2 text-sm text-slate-300"
+                              >
+                                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
+                                {extFeatures.features.find((f) => f.id === fid)?.label ?? fid}
+                              </li>
+                            ))}
+                          </ul>
+                          {plan.checkoutUrl && (
+                            <a
+                              href={plan.checkoutUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="btn-primary mt-5 w-full text-center"
+                            >
+                              Get {plan.name}
+                            </a>
+                          )}
+                        </div>
+                      ) : null,
+                    )}
+                  </div>
+                </section>
+              )}
 
             {/* What's new */}
             <section aria-label="What's new and version history" className="mt-16">

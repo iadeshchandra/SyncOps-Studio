@@ -64,7 +64,7 @@ const escAttr = (s) => esc(s).replace(/"/g, '&quot;');
 const srcUrl = (p) => new URL(`../src/${p}`, import.meta.url);
 const ts = createRequire(import.meta.url)('typescript');
 const dataDir = mkdtempSync(join(tmpdir(), 'syncops-prerender-data-'));
-for (const name of ['content', 'services', 'articles', 'tools', 'products', 'platforms', 'extensions']) {
+for (const name of ['content', 'services', 'articles', 'tools', 'products', 'platforms', 'extensions', 'extMonetization']) {
   const source = readFileSync(srcUrl(`data/${name}.ts`), 'utf8');
   const { outputText } = ts.transpileModule(source, {
     fileName: `${name}.ts`,
@@ -83,6 +83,7 @@ const toolsData = await dataImport('tools');
 const productsData = await dataImport('products');
 const platformsData = await dataImport('platforms');
 const extensionsData = await dataImport('extensions');
+const extMonetizationData = await dataImport('extMonetization');
 rmSync(dataDir, { recursive: true, force: true });
 
 const { PAGE_WORDS, PIPELINE_STEPS, PROOF_STATS, PROOF_QUOTES } = contentData;
@@ -92,6 +93,7 @@ const { TOOLS, PIXEL_AUDITOR_COVERAGE, PIXEL_AUDITOR_SIGNATURE_COUNT } = toolsDa
 const { DEFAULT_PRODUCTS } = productsData;
 const { PLATFORM_PAGES } = platformsData;
 const { DEFAULT_EXTENSIONS } = extensionsData;
+const { DEFAULT_EXT_PLANS, DEFAULT_EXT_FEATURES, buildExtConfig } = extMonetizationData;
 
 /** Unescape a single-quoted TS string literal captured from source. */
 const unesc = (s) => s
@@ -322,6 +324,13 @@ function bodyFor(route) {
       section('Install it', pTag(storeLine) + pTag(zipLine) +
         rec.pageContent.installSteps.map((s) => `<h3>${esc(clean(s.title))}</h3>${pTag(s.body)}`).join('')),
       section('Use it', rec.pageContent.useSteps.map((s) => `<h3>${esc(clean(s.title))}</h3>${pTag(s.body)}`).join('')),
+      ...(DEFAULT_EXT_PLANS.plansPublished && DEFAULT_EXT_PLANS.plans.some((pl) => pl.active)
+        ? [section('Pricing', DEFAULT_EXT_PLANS.plans.map((pl) => pl.active
+            ? `<h3>${esc(clean(pl.name))}${DEFAULT_EXT_PLANS.defaultPlanId === pl.id ? ' (default plan)' : ''}</h3>` +
+              pTag(pl.price > 0 ? `${esc(clean(pl.currency))} ${pl.price} ${pl.period === 'monthly' ? 'per month' : pl.period === 'yearly' ? 'per year' : 'one-time'}` : 'Free') +
+              listOf((DEFAULT_EXT_PLANS.featureMatrix[pl.id] ?? []).map((fid) => esc(clean((DEFAULT_EXT_FEATURES[rec.identity.slug]?.features ?? []).find((f) => f.id === fid)?.label ?? fid))))
+            : '').join(''))]
+        : []),
       section('What it cannot see — stated plainly', listOf(rec.pageContent.honesty.limits.map((l) => esc(clean(l)))) + listOf(rec.pageContent.honesty.privacy.map((l) => esc(clean(l))))),
       section(rec.pageContent.orderDoor.headline, pTag(rec.pageContent.orderDoor.body) + linkList([[rec.pageContent.orderDoor.url, rec.pageContent.orderDoor.ctaLabel, '']])),
       faqSection(rec.seo.faq.slice(0, 3), 'Questions'),
@@ -626,6 +635,29 @@ for (const [slug, title, description, date] of notes) {
 }
 
 for (const r of routes) render(r);
+
+/* Public monetization config per live extension (CONSOLE-SYSTEM-SPEC
+ * §1), at the fixed URL the extension reads when a gated feature is
+ * used or a key is activated: /api/ext-config/<slug>.json. Built here
+ * from the CODE DEFAULTS (src/data/extMonetization.ts) — the shipped
+ * state: no plans, enforcement off. Once the owner saves plans in the
+ * console, Firestore holds the truth; the Cloudflare Worker
+ * (ext-api-worker.js) serves this same shape live from Firestore, and
+ * this static snapshot remains the build-time fallback. The shape
+ * carries plan names + feature IDs only — NO prices, ever. */
+for (const ext of DEFAULT_EXTENSIONS.filter(
+  (e) => e.visibility.visible && !e.visibility.archived,
+)) {
+  const config = buildExtConfig(
+    DEFAULT_EXT_PLANS,
+    DEFAULT_EXT_FEATURES[ext.identity.slug] ?? { features: [], registryVersion: '' },
+    ext.distribution.current_version,
+  );
+  const out = join(dist, 'api', 'ext-config', `${ext.identity.slug}.json`);
+  mkdirSync(dirname(out), { recursive: true });
+  writeFileSync(out, JSON.stringify(config, null, 2));
+  console.log(`ext config: /api/ext-config/${ext.identity.slug}.json`);
+}
 
 /* The homepage's route file is dist/index.html itself; its head meta
  * is already the homepage's own, so only the body snapshot is added. */

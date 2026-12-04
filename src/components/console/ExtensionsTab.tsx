@@ -23,6 +23,7 @@ import {
   saveExtension,
   useAllExtensions,
 } from '../../lib/extensions';
+import MonetizationView from './MonetizationView';
 import ExtensionCard, { storeChipLabel, storeChipStyle } from '../ExtensionCard';
 import {
   blankExtension,
@@ -187,6 +188,7 @@ export default function ExtensionsTab() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
   const [open, setOpen] = useState<Record<string, boolean>>({ identity: true });
+  const [view, setView] = useState<'records' | 'monetization'>('records');
   const [archiveArmed, setArchiveArmed] = useState(false);
   const [deleteText, setDeleteText] = useState('');
   const [shotBusy, setShotBusy] = useState<number | null>(null);
@@ -460,6 +462,34 @@ export default function ExtensionsTab() {
         </div>
       </div>
 
+      {/* View toggle — Records (the CMS) | Monetization (spec §2) */}
+      <div className="flex flex-wrap gap-2">
+        {(
+          [
+            { id: 'records', label: 'Records' },
+            { id: 'monetization', label: 'Monetization' },
+          ] as const
+        ).map((v) => (
+          <button
+            key={v.id}
+            type="button"
+            onClick={() => setView(v.id)}
+            className={cx(
+              'rounded-full px-4 py-1.5 text-sm font-medium transition-colors',
+              view === v.id
+                ? 'bg-emerald-400/15 text-emerald-300'
+                : 'bg-slate-800/60 text-slate-400 hover:text-slate-200',
+            )}
+          >
+            {v.label}
+          </button>
+        ))}
+      </div>
+
+      {view === 'monetization' ? (
+        <MonetizationView extensions={extensions} />
+      ) : (
+        <>
       <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
         {/* Record list */}
         <aside className="glass h-fit rounded-lg p-4">
@@ -2030,8 +2060,10 @@ export default function ExtensionsTab() {
               </Accordion>
             </div>
           )}
-        </div>
+         </div>
       </div>
+        </>
+      )}
     </div>
   );
 }
