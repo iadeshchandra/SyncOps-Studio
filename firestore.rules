@@ -56,17 +56,25 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
-    // Product showcase CMS — one doc per app. World-readable so /work
-    // renders without auth; writes are owner-only via the Studio Console.
+    // Product showcase CMS — one doc per app. Published products are
+    // world-readable so /work renders without auth; drafts are not —
+    // a non-owner read (get or list) must be provably limited to
+    // published docs, the same public-filter idiom as reviews and
+    // comments, so public loaders query published == true. Writes are
+    // owner-only via the Studio Console.
     match /platformConfig/products/items/{productId} {
-      allow read: if true;
+      allow read: if isOwner() || resource.data.published == true;
       allow write: if isOwner();
     }
 
-    // Field-notes CMS — one doc per article. World-readable so /notes
-    // renders without auth; writes are owner-only via the Studio Console.
+    // Field-notes CMS — one doc per article. Published articles are
+    // world-readable so /notes renders without auth; drafts are not —
+    // a non-owner read (get or list) must be provably limited to
+    // published docs, the same public-filter idiom as reviews and
+    // comments, so public loaders query published == true. Writes are
+    // owner-only via the Studio Console.
     match /platformConfig/articles/items/{articleId} {
-      allow read: if true;
+      allow read: if isOwner() || resource.data.published == true;
       allow write: if isOwner();
     }
 
@@ -345,6 +353,8 @@ service cloud.firestore {
     match /leads/{leadId} {
       allow read: if isOwner();
       allow create: if request.resource.data.keys().hasOnly(['email', 'domain', 'score', 'grade', 'createdAt', 'source', 'quote', 'entryPage'])
+        && request.resource.data.keys().hasAll(['email', 'domain', 'score', 'grade', 'createdAt'])
+        && request.resource.data.createdAt == request.time
         && request.resource.data.email is string
         && request.resource.data.email.size() > 3
         && request.resource.data.email.size() < 160
