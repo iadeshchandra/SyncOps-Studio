@@ -246,10 +246,12 @@ export function blankExtension(order = 0): ExtensionRecord {
  *    is embedded as a base64 data URI of that exact file's bytes
  *    (the repo's push channel cannot carry binary assets; the
  *    console can replace it with a hosted URL at any time).
- *  - distribution.zip_url / github_repo_url / store_url stay null:
- *    they are filled only after the live Release / repo / listing is
- *    verified — never constructed. While zip_url is null the page
- *    renders NO download button (a button to a 404 is worse than none).
+ *  - distribution.zip_url / github_repo_url were filled only after
+ *    the live Release / repo was verified (2026-12-04, extension
+ *    chat handoff, both URLs read back 200) — never constructed.
+ *    store_url stays null until the store listing is actually
+ *    public. While zip_url is null the page renders NO download
+ *    button (a button to a 404 is worse than none).
  *  - The seed's *_note annotation fields are integrator instructions,
  *    not record data; they live in SEED-RECORD-NOTES.md, not here.
  */
@@ -276,15 +278,16 @@ export const PIXEL_AUDITOR_EXTENSION: ExtensionRecord = {
     store_status: 'pre-store',
     store_url: null,
     current_version: '2.0.0',
-    zip_url: null,
-    github_repo_url: null,
+    zip_url:
+      'https://github.com/iadeshchandra/syncops-pixel-auditor/releases/download/v2.0.0/syncops-pixel-auditor-v2.0.0.zip',
+    github_repo_url: 'https://github.com/iadeshchandra/syncops-pixel-auditor',
     download_label: 'Download the extension (.zip)',
     store_chip_text: 'Store listing in preparation',
     store_status_changed_at: null,
     changelog: [
       {
         version: '2.0.0',
-        date: null,
+        date: '2026-12-04',
         notes:
           'First public release. 33-signature audit across six families with three-signal detection (page globals, loader scripts, page resource log), exact pixel and container IDs, duplicate and multiple-ID warnings, standard events observed, unidentified third-party scripts listed by hostname, and the funnel walk with its platforms × funnel-events coverage matrix. Browser-side only — cannot see server-side Conversions API, and says so on its face.',
       },
