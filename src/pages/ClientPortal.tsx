@@ -58,6 +58,7 @@ import { getReview, submitReview } from '../lib/reviews';
 import type { Review } from '../lib/reviews';
 import type { Order, RevisionRequest, Delivery } from '../lib/portal';
 import { orderRef } from '../lib/portal';
+import ExtensionsShelf from '../components/ExtensionsShelf';
 import MilestoneTracker from '../components/MilestoneTracker';
 import SlaTimer from '../components/SlaTimer';
 import RevisionModal from '../components/RevisionModal';
@@ -409,7 +410,7 @@ export default function ClientPortal() {
 
   if (noProjects) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-950 px-4">
+      <div className="flex min-h-screen flex-col items-center justify-center bg-slate-950 px-4 py-10">
         <div className="glass max-w-md rounded-lg p-8 text-center">
           <Package className="mx-auto h-10 w-10 text-emerald-300" />
           <h2 className="h-display mt-4 text-xl">No projects yet</h2>
@@ -426,6 +427,11 @@ export default function ClientPortal() {
               Sign out
             </button>
           </div>
+        </div>
+        {/* A buyer with extension licenses but no service project lands
+            here — their shelf must still be reachable. */}
+        <div className="w-full max-w-3xl">
+          <ExtensionsShelf uid={user?.uid ?? ''} />
         </div>
       </div>
     );
@@ -1209,6 +1215,8 @@ export default function ClientPortal() {
             )}
           </div>
         </div>
+
+        <ExtensionsShelf uid={user?.uid ?? ''} />
       </div>
 
       <RevisionModal

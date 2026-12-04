@@ -1,11 +1,14 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowRight,
   CheckCircle2,
+  CreditCard,
   Download,
   Github,
+  KeyRound,
   Loader2,
+  LogIn,
   Mail,
   Puzzle,
   ShieldCheck,
@@ -23,10 +26,21 @@ import ExtensionCard, {
 import { useJsonLd, usePageMeta } from '../lib/meta';
 import { usePublicExtensions } from '../lib/extensions';
 import { usePublicExtMonetization } from '../lib/extMonetization';
+import { useAuth } from '../lib/auth';
+import {
+  createPurchase,
+  myLicenses,
+  myPurchases,
+  submitClaim,
+  type ExtPurchase,
+} from '../lib/extCommerce';
+import { displayStatus, type ExtensionLicense } from '../lib/licenses';
+import { getPaymentSettings, type PaymentSettings } from '../lib/payments';
 import { saveLead } from '../lib/leads';
 import { pingLeadAlert } from '../lib/leadAlert';
 import { cx } from '../lib/format';
 import type { ExtensionRecord, ExtensionScreenshot } from '../data/extensions';
+import type { ExtPlan, ExtPlansDoc, ExtFeaturesDoc } from '../data/extMonetization';
 
 /**
  * The single public page for one extension — /extensions/<slug> —
@@ -164,6 +178,417 @@ function UpdatesCapture({ rec }: { rec: ExtensionRecord }) {
         no email at all.
       </p>
     </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Pricing + the built-in purchase flow.                               */
+/*                                                                     */
+/* A plan with a checkoutUrl keeps the external checkout — it always  */
+/* wins. Every other plan sells through the built-in flow (the ext    */
+/* universe only, lib/extCommerce): one account for services and      */
+/* extensions alike, so a signed-out visitor is sent to /login with   */
+/* a return path to this page and the flow resumes; a signed-in       */
+/* buyer starts a purchase at the PLAN RECORD's price (never a typed  */
+/* amount), pays the studio directly through the published payment   */
+/* methods, submits the transaction ID, and the owner verifies and    */
+/* approves from the console — approval issues the license, and the   */
+/* buyer generates their own key in their dashboard.                  */
+/* ------------------------------------------------------------------ */
+
+function PaymentInstructions({
+  settings,
+  amountLabel,
+}: {
+  settings: PaymentSettings | null;
+  amountLabel: string;
+}) {
+  if (!settings) {
+    return (
+      <p className="flex items-center gap-2 text-sm text-slate-400">
+        <Loader2 className="h-4 w-4 animate-spin" /> Loading the studio&apos;s payment details…
+      </p>
+    );
+  }
+  const methods = settings.methods.filter((m) => m.enabled);
+  return (
+    <div>
+      <p className="text-sm leading-relaxed text-slate-300">
+        Pay exactly <strong className="text-white">{amountLabel}</strong> using any method
+        below, then submit the transaction ID from your payment app. The studio verifies it
+        by hand — your license is issued the moment it is approved.
+      </p>
+      {methods.length === 0 && !settings.bkashNumber && (
+        <p className="mt-3 text-sm text-slate-400">
+          The studio has not published payment details here yet — email{' '}
+          <a href="mailto:iadeshchandra@gmail.com" className="text-emerald-300 underline-offset-4 hover:underline">
+            iadeshchandra@gmail.com
+          </a>{' '}
+          and we will send them.
+        </p>
+      )}
+      <div className="mt-4 space-y-4">
+        {methods.map((m) => (
+          <div key={m.id} className="rounded-md border border-slate-800 bg-slate-950/60 p-4">
+            <p className="text-sm font-semibold text-slate-100">{m.label}</p>
+            {m.number && (
+              <p className="mt-1 font-mono text-sm text-emerald-200">{m.number}</p>
+            )}
+            {m.details && (
+              <p className="mt-1 whitespace-pre-line text-sm text-slate-300">{m.details}</p>
+            )}
+            {m.qrDataUrl && (
+              <img
+                src={m.qrDataUrl}
+                alt={`${m.label} QR code`}
+                className="mt-3 w-44 rounded-md border border-slate-800 bg-white p-1.5"
+                loading="lazy"
+              />
+            )}
+            {m.link && (
+              <p className="mt-2">
+                <a
+                  href={m.link}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-300 underline-offset-4 hover:underline"
+                >
+                  Pay via link <ArrowRight className="h-3.5 w-3.5" />
+                </a>
+              </p>
+            )}
+            {m.instructions.length > 0 && (
+              <ol className="mt-2.5 list-decimal space-y-1 pl-5 text-sm text-slate-400">
+                {m.instructions.map((step, i) => (
+                  <li key={i}>{step}</li>
+                ))}
+              </ol>
+            )}
+          </div>
+        ))}
+        {methods.length === 0 && settings.bkashNumber && (
+          <div className="rounded-md border border-slate-800 bg-slate-950/60 p-4">
+            <p className="text-sm font-semibold text-slate-100">bKash (Send Money)</p>
+            <p className="mt-1 font-mono text-sm text-emerald-200">{settings.bkashNumber}</p>
+            {settings.bkashQrDataUrl && (
+              <img
+                src={settings.bkashQrDataUrl}
+                alt="bKash QR code"
+                className="mt-3 w-44 rounded-md border border-slate-800 bg-white p-1.5"
+                loading="lazy"
+              />
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ExtensionPricing({
+  rec,
+  plansDoc,
+  featuresDoc,
+}: {
+  rec: ExtensionRecord;
+  plansDoc: ExtPlansDoc;
+  featuresDoc: ExtFeaturesDoc;
+}) {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const slug = rec.identity.slug;
+  const [purchases, setPurchases] = useState<ExtPurchase[]>([]);
+  const [licenses, setLicenses] = useState<ExtensionLicense[]>([]);
+  const [settings, setSettings] = useState<PaymentSettings | null>(null);
+  const [openPlanId, setOpenPlanId] = useState<string | null>(null);
+  const [txn, setTxn] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const refresh = useCallback(async () => {
+    if (!user) {
+      setPurchases([]);
+      setLicenses([]);
+      return;
+    }
+    try {
+      const [p, l] = await Promise.all([myPurchases(user.uid), myLicenses(user.uid)]);
+      setPurchases(p.filter((x) => x.extensionSlug === slug));
+      setLicenses(l.filter((x) => x.extensionSlug === slug));
+    } catch {
+      /* keep whatever is already shown — the dashboard is the record */
+    }
+  }, [user, slug]);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  useEffect(() => {
+    let cancelled = false;
+    getPaymentSettings()
+      .then((s) => {
+        if (!cancelled) setSettings(s);
+      })
+      .catch(() => {
+        /* the panel explains the fallback when settings stay null */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const ownedFor = (planId: string): ExtensionLicense | null =>
+    licenses.find((l) => l.planId === planId && displayStatus(l) === 'active') ?? null;
+  // myPurchases returns newest first, so the first match is the live one.
+  const purchaseFor = (planId: string): ExtPurchase | null =>
+    purchases.find((p) => p.planId === planId) ?? null;
+
+  const startBuy = async (plan: ExtPlan) => {
+    if (!user) {
+      navigate('/login', { state: { from: `/extensions/${slug}` } });
+      return;
+    }
+    setError('');
+    setBusy(true);
+    try {
+      const purchase = await createPurchase({
+        slug,
+        plan,
+        buyerUid: user.uid,
+        buyerEmail: user.email,
+      });
+      setPurchases((prev) => [purchase, ...prev]);
+      setTxn('');
+      setOpenPlanId(plan.id);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'The purchase could not be started — try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const claim = async (purchase: ExtPurchase) => {
+    setError('');
+    setBusy(true);
+    try {
+      const updated = await submitClaim(purchase, txn);
+      setPurchases((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+      setTxn('');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'The claim could not be submitted — try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const priceLine = (plan: ExtPlan) => (
+    <>
+      {plan.price > 0 ? `${plan.currency} ${plan.price}` : 'Free'}
+      {plan.price > 0 && (
+        <span className="ml-1 text-sm font-medium text-slate-400">
+          {plan.period === 'monthly' ? '/ month' : plan.period === 'yearly' ? '/ year' : 'one-time'}
+        </span>
+      )}
+    </>
+  );
+
+  const openPlan = plansDoc.plans.find((p) => p.id === openPlanId) ?? null;
+  const openPurchase = openPlan ? purchaseFor(openPlan.id) : null;
+  const openOwned = openPlan ? ownedFor(openPlan.id) : null;
+
+  return (
+    <section aria-label="Pricing" className="mt-16">
+      <h2 className="flex items-center gap-2 text-xl font-bold text-white">
+        <Tag className="h-5 w-5 text-emerald-300" /> Pricing
+      </h2>
+      <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {plansDoc.plans.map((plan) => {
+          if (!plan.active) return null;
+          const owned = ownedFor(plan.id);
+          const purchase = purchaseFor(plan.id);
+          return (
+            <div
+              key={plan.id}
+              className="flex flex-col rounded-xl border border-slate-800 bg-slate-900/60 p-5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-semibold text-white">{plan.name}</h3>
+                {plansDoc.defaultPlanId === plan.id && (
+                  <span className="rounded-full bg-emerald-400/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
+                    Default plan
+                  </span>
+                )}
+              </div>
+              <p className="mt-3 text-2xl font-bold text-white">{priceLine(plan)}</p>
+              <ul className="mt-4 flex-1 space-y-2">
+                {(plansDoc.featureMatrix[plan.id] ?? []).map((fid) => (
+                  <li key={fid} className="flex gap-2 text-sm text-slate-300">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
+                    {featuresDoc.features.find((f) => f.id === fid)?.label ?? fid}
+                  </li>
+                ))}
+              </ul>
+              {plan.checkoutUrl ? (
+                <a
+                  href={plan.checkoutUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn-primary mt-5 w-full text-center"
+                >
+                  Get {plan.name}
+                </a>
+              ) : owned ? (
+                <div className="mt-5 rounded-md border border-emerald-800/60 bg-emerald-950/40 px-3.5 py-3">
+                  <p className="flex items-center gap-2 text-sm font-semibold text-emerald-300">
+                    <KeyRound className="h-4 w-4" /> You own this plan
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                    {owned.expiresAt
+                      ? `Active until ${owned.expiresAt}.`
+                      : 'Active — lifetime, no expiry.'}{' '}
+                    Your license and key live in{' '}
+                    <Link to="/client/dashboard" className="text-emerald-300 underline-offset-4 hover:underline">
+                      your dashboard
+                    </Link>
+                    .
+                  </p>
+                </div>
+              ) : purchase?.status === 'claim-submitted' ? (
+                <p className="mt-5 rounded-md border border-amber-700/50 bg-amber-950/30 px-3.5 py-3 text-sm leading-relaxed text-amber-200">
+                  Payment claimed — the studio is verifying your transaction ID. Your
+                  license appears in your dashboard the moment it is approved.
+                </p>
+              ) : purchase?.status === 'awaiting-payment' ? (
+                <button
+                  type="button"
+                  className="btn-primary mt-5 w-full"
+                  onClick={() => {
+                    setError('');
+                    setTxn('');
+                    setOpenPlanId(openPlanId === plan.id ? null : plan.id);
+                  }}
+                >
+                  <CreditCard className="h-4 w-4" /> Payment steps &amp; claim
+                </button>
+              ) : (
+                <>
+                  {purchase?.status === 'rejected' && (
+                    <p className="mt-5 rounded-md border border-rose-800/60 bg-rose-950/30 px-3.5 py-3 text-sm leading-relaxed text-rose-200">
+                      The last payment claim could not be verified.
+                      {purchase.decisionNote && <> Studio note: {purchase.decisionNote}</>}
+                    </p>
+                  )}
+                  <button
+                    type="button"
+                    className="btn-primary mt-5 w-full"
+                    disabled={busy}
+                    onClick={() => void startBuy(plan)}
+                  >
+                    {busy ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : user ? (
+                      <CreditCard className="h-4 w-4" />
+                    ) : (
+                      <LogIn className="h-4 w-4" />
+                    )}
+                    {user
+                      ? purchase?.status === 'rejected'
+                        ? `Buy ${plan.name} again`
+                        : `Buy ${plan.name}`
+                      : 'Sign in to buy'}
+                  </button>
+                  {!user && (
+                    <p className="mt-2 text-center text-xs text-slate-500">
+                      One account for services and extensions — sign in or create one
+                      and you land right back here.
+                    </p>
+                  )}
+                </>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {openPlan && !openPlan.checkoutUrl && (
+        <div className="mt-5 rounded-xl border border-slate-700/80 bg-slate-900/70 p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-semibold text-white">
+              {openPlan.name} — {openPurchase ? `${openPurchase.currency} ${openPurchase.price}` : priceLine(openPlan)}
+            </h3>
+            <button
+              type="button"
+              className="inline-flex items-center gap-1 text-xs font-medium text-slate-400 transition-colors hover:text-slate-200"
+              onClick={() => setOpenPlanId(null)}
+            >
+              <X className="h-3.5 w-3.5" /> Close
+            </button>
+          </div>
+          {error && <p className="mt-3 text-sm text-rose-300">{error}</p>}
+          {openOwned ? (
+            <p className="mt-3 flex items-start gap-2 text-sm leading-relaxed text-emerald-200">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+              Approved — you own this plan. Manage your license and generate your key in{' '}
+              <Link to="/client/dashboard" className="font-semibold underline underline-offset-4">
+                your dashboard
+              </Link>
+              .
+            </p>
+          ) : openPurchase?.status === 'awaiting-payment' ? (
+            <div className="mt-4">
+              <PaymentInstructions
+                settings={settings}
+                amountLabel={`${openPurchase.currency} ${openPurchase.price}`}
+              />
+              <form
+                className="mt-5 flex flex-col gap-2 sm:flex-row"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void claim(openPurchase);
+                }}
+              >
+                <label className="sr-only" htmlFor="ext-claim-txn">
+                  Transaction ID from your payment app
+                </label>
+                <input
+                  id="ext-claim-txn"
+                  className="input-dark flex-1"
+                  placeholder="Transaction ID (e.g. bKash TrxID)"
+                  value={txn}
+                  onChange={(e) => setTxn(e.target.value)}
+                />
+                <button type="submit" className="btn-primary whitespace-nowrap" disabled={busy || !txn.trim()}>
+                  {busy && <Loader2 className="h-4 w-4 animate-spin" />}
+                  I&apos;ve paid — submit claim
+                </button>
+              </form>
+              <p className="mt-2 text-xs text-slate-500">
+                Nothing is charged by this page — you pay the studio directly, and the
+                claim only tells the studio where to look.
+              </p>
+            </div>
+          ) : openPurchase?.status === 'claim-submitted' ? (
+            <p className="mt-3 text-sm leading-relaxed text-amber-200">
+              Claim submitted (transaction ID {openPurchase.txnId}). The studio verifies
+              payments by hand — when yours is approved, your license appears in your
+              dashboard and this card flips to “You own this plan”.
+            </p>
+          ) : openPurchase?.status === 'rejected' ? (
+            <p className="mt-3 text-sm leading-relaxed text-rose-200">
+              This claim could not be verified.
+              {openPurchase.decisionNote && <> Studio note: {openPurchase.decisionNote}</>}{' '}
+              You can start a fresh purchase from the plan card above.
+            </p>
+          ) : (
+            <p className="mt-3 text-sm text-slate-400">
+              Use the Buy button on the plan card to start — the payment steps appear here.
+            </p>
+          )}
+        </div>
+      )}
+      {error && !openPlan && <p className="mt-3 text-sm text-rose-300">{error}</p>}
+    </section>
   );
 }
 
@@ -643,67 +1068,12 @@ export default function ExtensionDetail() {
                 → Plans). The data lives in ext_plans / ext_features,
                 fully separate from this record: plan names, prices and
                 feature lists are the owner's console words, and the
-                section vanishes the moment publishing is switched off. */}
-            {extPlans.plansPublished &&
-              extPlans.plans.some((plan) => plan.active) && (
-                <section aria-label="Pricing" className="mt-16">
-                  <h2 className="flex items-center gap-2 text-xl font-bold text-white">
-                    <Tag className="h-5 w-5 text-emerald-300" /> Pricing
-                  </h2>
-                  <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    {extPlans.plans.map((plan) =>
-                      plan.active ? (
-                        <div
-                          key={plan.id}
-                          className="flex flex-col rounded-xl border border-slate-800 bg-slate-900/60 p-5"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <h3 className="font-semibold text-white">{plan.name}</h3>
-                            {extPlans.defaultPlanId === plan.id && (
-                              <span className="rounded-full bg-emerald-400/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
-                                Default plan
-                              </span>
-                            )}
-                          </div>
-                          <p className="mt-3 text-2xl font-bold text-white">
-                            {plan.price > 0 ? `${plan.currency} ${plan.price}` : 'Free'}
-                            {plan.price > 0 && (
-                              <span className="ml-1 text-sm font-medium text-slate-400">
-                                {plan.period === 'monthly'
-                                  ? '/ month'
-                                  : plan.period === 'yearly'
-                                    ? '/ year'
-                                    : 'one-time'}
-                              </span>
-                            )}
-                          </p>
-                          <ul className="mt-4 flex-1 space-y-2">
-                            {(extPlans.featureMatrix[plan.id] ?? []).map((fid) => (
-                              <li
-                                key={fid}
-                                className="flex gap-2 text-sm text-slate-300"
-                              >
-                                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
-                                {extFeatures.features.find((f) => f.id === fid)?.label ?? fid}
-                              </li>
-                            ))}
-                          </ul>
-                          {plan.checkoutUrl && (
-                            <a
-                              href={plan.checkoutUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="btn-primary mt-5 w-full text-center"
-                            >
-                              Get {plan.name}
-                            </a>
-                          )}
-                        </div>
-                      ) : null,
-                    )}
-                  </div>
-                </section>
-              )}
+                section vanishes the moment publishing is switched off.
+                Plans with a checkoutUrl keep the external checkout;
+                the rest sell through the built-in purchase flow. */}
+            {extPlans.plansPublished && extPlans.plans.some((plan) => plan.active) && (
+              <ExtensionPricing rec={rec} plansDoc={extPlans} featuresDoc={extFeatures} />
+            )}
 
             {/* What's new */}
             <section aria-label="What's new and version history" className="mt-16">

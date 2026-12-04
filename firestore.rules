@@ -470,26 +470,213 @@ service cloud.firestore {
       allow list, write: if isOwner();
     }
 
-    // License keys: the document ID is the SHA-256 hash of the key
-    // itself and only the hash is ever stored — so presenting a key
-    // is what unlocks a single-doc read of its own entitlement (the
-    // verify pattern). The one non-owner write is the verify
-    // endpoint's counter stamp: it may touch ONLY lastVerifiedAt and
-    // verifyCount, and reaching the doc at all requires knowing the
-    // hash, which requires the key.
-    match /ext_licenses/{keyHash} {
+    // License keys. For a MANUAL issue the document ID is the SHA-256
+    // hash of the key itself and only the hash is ever stored — so
+    // presenting a key is what unlocks a single-doc read of its own
+    // entitlement (the verify pattern). A SALE license is addressed
+    // by its purchase id instead: the buyer generates their own key
+    // on their own device and binds only the hash into the doc's
+    // keyHash field (the key ceremony, below).
+    match /ext_licenses/{licenseId} {
       allow get: if true;
-      allow list, write: if isOwner();
-      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastVerifiedAt', 'verifyCount']);
+      // The owner lists everything. A signed-in buyer lists only
+      // their own licenses — one account serves services and
+      // extensions alike, so buyerUid is the account uid. The .get()
+      // default keeps legacy docs (issued before buyerUid existed)
+      // from erroring the evaluation; '' never equals a real uid.
+      allow list: if isOwner()
+        || (isSignedIn() && resource.data.get('buyerUid', '') == request.auth.uid);
+      allow write: if isOwner();
+      // The verify/activate endpoints' counter stamp: it may touch
+      // ONLY lastVerifiedAt, verifyCount and deviceCount (the
+      // activation endpoint's device tally — the rules give the
+      // unauthenticated Worker no way to COUNT ext_devices, so the
+      // count rides here, next to the other counters), and reaching
+      // the doc at all requires knowing the hash, which requires
+      // the key.
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastVerifiedAt', 'verifyCount', 'deviceCount']);
+      // The key ceremony: a buyer binds (or re-binds) the key THEY
+      // generated — only keyHash/keyPrefix may change, only on their
+      // own license, and the hash stays a bounded string.
+      allow update: if isSignedIn()
+        && resource.data.get('buyerUid', '') == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['keyHash', 'keyPrefix'])
+        && request.resource.data.keyHash is string
+        && request.resource.data.keyHash.size() <= 64
+        && request.resource.data.keyPrefix is string
+        && request.resource.data.keyPrefix.size() <= 16;
     }
 
     // Append-only monetization audit log. The owner writes every
-    // mutation; the verify endpoint (unauthenticated, via the relay
-    // Worker) may append ONLY verify / verify-fail entries in the
-    // exact shape below. Reads and edits are the owner's alone.
+    // mutation; the verify/activate endpoints (unauthenticated, via
+    // the relay Worker) may append ONLY verify / verify-fail /
+    // device-alert entries in the exact shape below; a signed-in
+    // buyer may append their own 'purchase' entries (create / claim)
+    // in the same exact shape.
+    // Reads and edits are the owner's alone.
+    // Key-hash alias book: maps a key's SHA-256 hash to the license
+    // doc it unlocks, so the verify endpoint resolves ANY key —
+    // console-issued or buyer-generated — in one lookup. Knowing the
+    // hash requires the key itself, so a single-doc read is the
+    // capability; listing is the owner's alone. During the key
+    // ceremony the buyer named on the license (checked through the
+    // license doc itself) creates and removes their own aliases.
+    match /ext_license_keys/{keyHash} {
+      allow get: if true;
+      allow list, write: if isOwner();
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly(['licenseId', 'extensionSlug'])
+        && request.resource.data.licenseId is string
+        && request.resource.data.licenseId.size() <= 128
+        && request.resource.data.extensionSlug is string
+        && request.resource.data.extensionSlug.size() <= 80
+        && get(/databases/$(database)/documents/ext_licenses/$(request.resource.data.licenseId)).data.get('buyerUid', '') == request.auth.uid
+        && get(/databases/$(database)/documents/ext_licenses/$(request.resource.data.licenseId)).data.get('keyHash', '') == keyHash;
+      allow delete: if isSignedIn()
+        && resource.data.licenseId is string
+        && get(/databases/$(database)/documents/ext_licenses/$(resource.data.licenseId)).data.get('buyerUid', '') == request.auth.uid;
+    }
+
     match /ext_events/{eventId} {
       allow read, update, delete: if isOwner();
-      allow create: if isOwner() || (request.resource.data.keys().hasOnly(['type','extensionSlug','at','detail']) && request.resource.data.type in ['verify','verify-fail'] && request.resource.data.extensionSlug is string && request.resource.data.extensionSlug.size() <= 80);
+      allow create: if isOwner()
+        || (request.resource.data.keys().hasOnly(['type','extensionSlug','at','detail']) && request.resource.data.type in ['verify','verify-fail','device-alert'] && request.resource.data.extensionSlug is string && request.resource.data.extensionSlug.size() <= 80)
+        || (isSignedIn() && request.resource.data.keys().hasOnly(['type','extensionSlug','at','detail']) && request.resource.data.type == 'purchase' && request.resource.data.extensionSlug is string && request.resource.data.extensionSlug.size() <= 80 && request.resource.data.detail is string && request.resource.data.detail.size() <= 300);
+    }
+
+    // Extension purchases — the built-in checkout, in the ext
+    // universe only (never orders/leads). A purchase is born
+    // 'awaiting-payment' from the buyer's own account, with the
+    // amount copied from the plan record by the client; the owner
+    // verifies every claimed payment by hand before any license
+    // exists, so a tampered client-side price can never issue a key
+    // on its own. The buyer's one move is the claim:
+    // awaiting-payment -> claim-submitted, adding their transaction
+    // ID. Decisions (and deletes) are the owner's alone.
+    match /ext_purchases/{purchaseId} {
+      allow read: if isOwner()
+        || (isSignedIn() && resource.data.buyerUid == request.auth.uid);
+
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly([
+             'extensionSlug', 'planId', 'planName', 'price', 'currency',
+             'buyerUid', 'buyerEmail', 'status', 'txnId', 'createdAt',
+             'decidedAt', 'licenseKeyHash', 'decisionNote'
+           ])
+        && request.resource.data.keys().hasAll([
+             'extensionSlug', 'planId', 'planName', 'price', 'currency',
+             'buyerUid', 'buyerEmail', 'status', 'txnId', 'createdAt',
+             'decidedAt', 'licenseKeyHash'
+           ])
+        && request.resource.data.buyerUid == request.auth.uid
+        && request.resource.data.status == 'awaiting-payment'
+        && request.resource.data.txnId == ''
+        && request.resource.data.licenseKeyHash == ''
+        && request.resource.data.decidedAt == null
+        && (!('decisionNote' in request.resource.data)
+            || request.resource.data.decisionNote == '')
+        && request.resource.data.extensionSlug is string
+        && request.resource.data.extensionSlug.size() > 0
+        && request.resource.data.extensionSlug.size() <= 80
+        && request.resource.data.planId is string
+        && request.resource.data.planId.size() > 0
+        && request.resource.data.planId.size() <= 80
+        && request.resource.data.planName is string
+        && request.resource.data.planName.size() > 0
+        && request.resource.data.planName.size() <= 120
+        && request.resource.data.price is number
+        && request.resource.data.price >= 0
+        && request.resource.data.currency is string
+        && request.resource.data.currency.size() > 0
+        && request.resource.data.currency.size() <= 8
+        && request.resource.data.buyerEmail is string
+        && request.resource.data.buyerEmail.size() > 3
+        && request.resource.data.buyerEmail.size() < 160
+        && request.resource.data.createdAt is string
+        && request.resource.data.createdAt.size() <= 40;
+
+      // Owner decisions (approve / reject / annotate).
+      allow update: if isOwner();
+
+      // The buyer's one move: claim a payment they have made.
+      allow update: if isSignedIn()
+        && resource.data.buyerUid == request.auth.uid
+        && resource.data.status == 'awaiting-payment'
+        && request.resource.data.status == 'claim-submitted'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'txnId'])
+        && request.resource.data.txnId is string
+        && request.resource.data.txnId.size() > 0
+        && request.resource.data.txnId.size() <= 64;
+
+      allow delete: if isOwner();
+    }
+
+    // Device bindings (FRAUD-DEVICE-CONTROL-DESIGN) — one doc per
+    // browser profile bound to a license. The document ID is the
+    // SHA-256 hash of the extension install's random install ID; the
+    // raw install ID is never stored, so presenting it is the
+    // capability (the same discipline as license keys). Records are
+    // licensing data only: hashed ID, OS family, country-level,
+    // timestamps — never page URLs, audits or browsing data.
+    match /ext_devices/{installIdHash} {
+      // Single-doc reads are the capability read (the activation /
+      // validation path reaches a doc only by its hash).
+      allow get: if true;
+      // Listing is the owner's, plus a signed-in buyer listing the
+      // devices of a license that is theirs — scoped through the
+      // license doc's buyerUid, never by trusting a client field.
+      allow list: if isOwner()
+        || (isSignedIn()
+            && resource.data.licenseRef is string
+            && get(/databases/$(database)/documents/ext_licenses/$(resource.data.licenseRef)).data.get('buyerUid', '') == request.auth.uid);
+      // Creation happens exactly once per install, from the
+      // activation endpoint AFTER it has validated the license key:
+      // shape-locked, born active, and the doc's hash field must
+      // equal its own address.
+      allow create: if request.resource.data.keys().hasOnly([
+             'licenseRef', 'extensionSlug', 'installIdHash', 'platform',
+             'country', 'firstSeen', 'lastSeen', 'status'
+           ])
+        && request.resource.data.installIdHash == installIdHash
+        && request.resource.data.status == 'active'
+        && request.resource.data.licenseRef is string
+        && request.resource.data.licenseRef.size() > 0
+        && request.resource.data.licenseRef.size() <= 128
+        && request.resource.data.extensionSlug is string
+        && request.resource.data.extensionSlug.size() > 0
+        && request.resource.data.extensionSlug.size() <= 80
+        && request.resource.data.installIdHash is string
+        && request.resource.data.installIdHash.size() <= 128
+        && request.resource.data.platform is string
+        && request.resource.data.platform.size() <= 40
+        && request.resource.data.country is string
+        && request.resource.data.country.size() <= 2
+        && request.resource.data.firstSeen is string
+        && request.resource.data.firstSeen.size() <= 40
+        && request.resource.data.lastSeen is string
+        && request.resource.data.lastSeen.size() <= 40;
+      // Updates, four narrow doors:
+      //  - the owner: anything (deactivate, reset, repair);
+      //  - validation's heartbeat: lastSeen ONLY (the caller reached
+      //    the doc by its hash — possession is the credential);
+      //  - the buyer named on the license: status ONLY (their own
+      //    deactivate button in the dashboard);
+      //  - the deactivation endpoint: status ONLY and only TO
+      //    'deactivated' — the endpoint validated key + install ID
+      //    first; possession of both is the credential, and the only
+      //    reachable end state is the safe one.
+      allow update: if isOwner()
+        || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastSeen'])
+        || (isSignedIn()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+            && resource.data.licenseRef is string
+            && get(/databases/$(database)/documents/ext_licenses/$(resource.data.licenseRef)).data.get('buyerUid', '') == request.auth.uid)
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+            && request.resource.data.status == 'deactivated');
+      allow delete: if isOwner()
+        || (isSignedIn()
+            && resource.data.licenseRef is string
+            && get(/databases/$(database)/documents/ext_licenses/$(resource.data.licenseRef)).data.get('buyerUid', '') == request.auth.uid);
     }
   }
 }

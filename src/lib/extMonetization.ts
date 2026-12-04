@@ -55,6 +55,15 @@ function cleanPlan(raw: unknown): ExtPlan | null {
     period: raw.period === 'monthly' || raw.period === 'yearly' ? raw.period : 'once',
     checkoutUrl: typeof raw.checkoutUrl === 'string' ? raw.checkoutUrl : '',
     active: raw.active === true,
+    // Fraud-control plan fields: docs saved before they existed (or
+    // by hand) fall back to the sensible defaults — 3 devices, 7
+    // grace days — rather than breaking the plan.
+    deviceLimit:
+      typeof raw.deviceLimit === 'number' && Number.isFinite(raw.deviceLimit)
+        ? raw.deviceLimit
+        : 3,
+    graceDays:
+      typeof raw.graceDays === 'number' && Number.isFinite(raw.graceDays) ? raw.graceDays : 7,
   };
 }
 
@@ -220,6 +229,41 @@ export async function logExtEvent(
   } catch {
     /* audit is best-effort — never block the mutation it describes */
   }
+}
+
+export interface ExtEvent {
+  type: string;
+  extensionSlug: string;
+  /** ISO timestamp string (the log writes ISO, so string order is
+   *  chronological order). */
+  at: string;
+  detail: string;
+}
+
+/**
+ * Read the newest ext_events entries (owner context — the rules make
+ * the log owner-readable only). Powers the Proactive Brief's
+ * verify-fail spike watcher. Demo mode has no shared log: [].
+ */
+export async function loadExtEvents(max = 100): Promise<ExtEvent[]> {
+  if (isDemoMode) return [];
+  const liveDb = await getDb();
+  if (!liveDb) return [];
+  const { collection, getDocs, limit, orderBy, query } = await firestoreSdk();
+  const snap = await getDocs(
+    query(collection(liveDb, EVENTS_COLLECTION), orderBy('at', 'desc'), limit(max)),
+  );
+  const rows: ExtEvent[] = [];
+  snap.forEach((d) => {
+    const data = d.data() as Partial<ExtEvent>;
+    rows.push({
+      type: typeof data.type === 'string' ? data.type : '',
+      extensionSlug: typeof data.extensionSlug === 'string' ? data.extensionSlug : '',
+      at: typeof data.at === 'string' ? data.at : '',
+      detail: typeof data.detail === 'string' ? data.detail : '',
+    });
+  });
+  return rows;
 }
 
 /* ------------------------------ public hook ------------------------------ */

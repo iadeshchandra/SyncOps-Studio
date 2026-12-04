@@ -1,14 +1,25 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { KeyRound, Search } from 'lucide-react';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import { KeyRound, MonitorSmartphone, Search } from 'lucide-react';
+import SalesQueue from './SalesQueue';
 import {
   displayStatus,
   extendLicense,
   issueLicense,
+  licenseDocId,
   loadLicenses,
   moveLicensePlan,
   setLicenseStatus,
   type ExtensionLicense,
 } from '../../lib/licenses';
+import { logExtEvent } from '../../lib/extMonetization';
+import {
+  activeDeviceCount,
+  deactivateDevice,
+  loadDevicesForLicense,
+  loadDevicesForLicenses,
+  resetDevicesForLicense,
+  type ExtDevice,
+} from '../../lib/devices';
 import type { ExtPlan } from '../../data/extMonetization';
 
 /**
@@ -40,19 +51,86 @@ export default function LicensesManager({
   const [issuedKey, setIssuedKey] = useState('');
   const [copied, setCopied] = useState(false);
   const [busyHash, setBusyHash] = useState('');
+  const [devicesByLicense, setDevicesByLicense] = useState<Record<string, ExtDevice[]>>({});
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [deviceBusy, setDeviceBusy] = useState('');
+  const [resetArmed, setResetArmed] = useState<string | null>(null);
+
+  const refreshDevices = useCallback(
+    async (licenses: ExtensionLicense[]) => {
+      try {
+        const all = await loadDevicesForLicenses(licenses.map((l) => licenseDocId(l)));
+        const grouped: Record<string, ExtDevice[]> = {};
+        for (const d of all) {
+          (grouped[d.licenseRef] ??= []).push(d);
+        }
+        setDevicesByLicense(grouped);
+      } catch {
+        /* device lists are best-effort — the license table stands alone */
+      }
+    },
+    [],
+  );
 
   const refresh = useCallback(async () => {
     if (!slug) return;
     setLoading(true);
     setError('');
     try {
-      setRows(await loadLicenses(slug));
+      const licenses = await loadLicenses(slug);
+      setRows(licenses);
+      void refreshDevices(licenses);
     } catch {
       setError('The license list could not be loaded. Check the connection and reopen this tab.');
     } finally {
       setLoading(false);
     }
-  }, [slug]);
+  }, [slug, refreshDevices]);
+
+  const reloadDevicesFor = async (licenseRef: string) => {
+    const devices = await loadDevicesForLicense(licenseRef);
+    setDevicesByLicense((prev) => ({ ...prev, [licenseRef]: devices }));
+    return devices;
+  };
+
+  const onDeactivateDevice = async (r: ExtensionLicense, device: ExtDevice) => {
+    const docId = device.id ?? device.installIdHash;
+    setDeviceBusy(docId);
+    setError('');
+    try {
+      await deactivateDevice(docId);
+      const devices = await reloadDevicesFor(licenseDocId(r));
+      await logExtEvent(
+        'device',
+        slug,
+        `Device deactivated from the Licenses tab — ${activeDeviceCount(devices)} active device(s) remain on that license.`,
+      );
+    } catch {
+      setError('That device could not be deactivated — try again.');
+    } finally {
+      setDeviceBusy('');
+    }
+  };
+
+  const onResetDevices = async (r: ExtensionLicense) => {
+    const ref = licenseDocId(r);
+    setDeviceBusy(`reset:${ref}`);
+    setError('');
+    try {
+      const n = await resetDevicesForLicense(ref);
+      await reloadDevicesFor(ref);
+      setResetArmed(null);
+      await logExtEvent(
+        'device',
+        slug,
+        `All devices reset from the Licenses tab — ${n} device(s) deactivated; 0 active device(s) remain on that license.`,
+      );
+    } catch {
+      setError('The device reset could not be completed — try again.');
+    } finally {
+      setDeviceBusy('');
+    }
+  };
 
   useEffect(() => {
     void refresh();
@@ -139,6 +217,7 @@ export default function LicensesManager({
 
   return (
     <div>
+      <SalesQueue slug={slug} plans={plans} />
       <p className="flex items-center gap-2 text-sm font-semibold text-slate-100">
         <KeyRound className="h-4 w-4 text-emerald-300" /> Licenses — issue, revoke, extend
       </p>
@@ -284,12 +363,24 @@ export default function LicensesManager({
               <tbody>
                 {visible.map((r) => {
                   const status = displayStatus(r);
-                  const busy = busyHash === r.keyHash;
+                  const busy = busyHash === licenseDocId(r);
+                  const ref = licenseDocId(r);
+                  const devices = devicesByLicense[ref] ?? [];
+                  const activeCount = activeDeviceCount(devices);
+                  const planLimit = plans.find((p) => p.id === r.planId)?.deviceLimit;
+                  const expanded = expandedId === ref;
                   return (
-                    <tr key={r.keyHash} className="border-b border-slate-800/60 align-top">
+                    <Fragment key={ref}>
+                    <tr className="border-b border-slate-800/60 align-top">
                       <td className="py-2 pr-3 font-mono text-xs text-slate-300">
-                        SOPA-{r.keyPrefix}…
-                        <span className="mt-0.5 block text-[11px] text-slate-500">
+                        {r.keyPrefix ? (
+                          <>SOPA-{r.keyPrefix}…</>
+                        ) : (
+                          <span className="font-sans text-slate-400">
+                            No key yet — the buyer generates it in their dashboard
+                          </span>
+                        )}
+                        <span className="mt-0.5 block font-sans text-[11px] text-slate-500">
                           {r.verifyCount} verifications
                         </span>
                       </td>
@@ -310,7 +401,7 @@ export default function LicensesManager({
                             onChange={(e) => {
                               const next = plans.find((p) => p.id === e.target.value);
                               if (!next) return;
-                              void act(r.keyHash, () => moveLicensePlan(r, next.id, next.name));
+                              void act(licenseDocId(r), () => moveLicensePlan(r, next.id, next.name));
                             }}
                           >
                             {!plans.some((p) => p.id === r.planId) && (
@@ -344,8 +435,21 @@ export default function LicensesManager({
                           <button
                             type="button"
                             className="btn-ghost !px-2 !py-1 text-xs"
+                            aria-expanded={expanded}
+                            onClick={() => {
+                              setExpandedId(expanded ? null : ref);
+                              setResetArmed(null);
+                            }}
+                          >
+                            <MonitorSmartphone className="h-3.5 w-3.5" />
+                            Devices {activeCount}/{planLimit ?? 3}
+                            {devices.length > activeCount && ` (${devices.length} total)`}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-ghost !px-2 !py-1 text-xs"
                             disabled={busy}
-                            onClick={() => void act(r.keyHash, () => ext(r, 30))}
+                            onClick={() => void act(licenseDocId(r), () => ext(r, 30))}
                           >
                             +30 days
                           </button>
@@ -353,7 +457,7 @@ export default function LicensesManager({
                             type="button"
                             className="btn-ghost !px-2 !py-1 text-xs"
                             disabled={busy}
-                            onClick={() => void act(r.keyHash, () => ext(r, 365))}
+                            onClick={() => void act(licenseDocId(r), () => ext(r, 365))}
                           >
                             +1 year
                           </button>
@@ -361,7 +465,7 @@ export default function LicensesManager({
                             type="button"
                             className="btn-ghost !px-2 !py-1 text-xs"
                             disabled={busy}
-                            onClick={() => void act(r.keyHash, () => ext(r, 'lifetime'))}
+                            onClick={() => void act(licenseDocId(r), () => ext(r, 'lifetime'))}
                           >
                             Lifetime
                           </button>
@@ -370,7 +474,7 @@ export default function LicensesManager({
                             className="btn-ghost !px-2 !py-1 text-xs"
                             disabled={busy}
                             onClick={() =>
-                              void act(r.keyHash, () =>
+                              void act(licenseDocId(r), () =>
                                 setLicenseStatus(r, r.status === 'revoked' ? 'active' : 'revoked'),
                               )
                             }
@@ -380,6 +484,114 @@ export default function LicensesManager({
                         </div>
                       </td>
                     </tr>
+                    {expanded && (
+                      <tr className="border-b border-slate-800/60 bg-slate-950/40">
+                        <td colSpan={8} className="px-3 py-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                              Devices on this license — {activeCount} active
+                              {planLimit !== undefined
+                                ? ` of ${planLimit} allowed by the plan`
+                                : ' (plan removed — default limit 3)'}
+                            </p>
+                            {activeCount > 0 &&
+                              (resetArmed === ref ? (
+                                <span className="inline-flex flex-wrap items-center gap-2">
+                                  <span className="text-xs text-amber-200">
+                                    Deactivate all {activeCount} active device(s)? The buyer
+                                    re-activates each profile afterwards.
+                                  </span>
+                                  <button
+                                    type="button"
+                                    className="btn-ghost !px-2 !py-1 text-xs"
+                                    disabled={deviceBusy === `reset:${ref}`}
+                                    onClick={() => void onResetDevices(r)}
+                                  >
+                                    {deviceBusy === `reset:${ref}` ? 'Resetting…' : 'Yes — reset all'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="btn-ghost !px-2 !py-1 text-xs"
+                                    onClick={() => setResetArmed(null)}
+                                  >
+                                    Keep devices
+                                  </button>
+                                </span>
+                              ) : (
+                                <button
+                                  type="button"
+                                  className="btn-ghost !px-2 !py-1 text-xs"
+                                  onClick={() => setResetArmed(ref)}
+                                >
+                                  Reset all devices
+                                </button>
+                              ))}
+                          </div>
+                          {devices.length === 0 ? (
+                            <p className="mt-2 text-sm text-slate-500">
+                              No devices bound yet — devices appear when the buyer activates
+                              the extension (activation ships with the enforcement build).
+                            </p>
+                          ) : (
+                            <table className="mt-2 w-full border-collapse text-left text-sm">
+                              <thead>
+                                <tr className="border-b border-slate-800 text-slate-400">
+                                  <th className="py-1.5 pr-3 font-semibold">Platform</th>
+                                  <th className="py-1.5 pr-3 font-semibold">Country</th>
+                                  <th className="py-1.5 pr-3 font-semibold">First seen</th>
+                                  <th className="py-1.5 pr-3 font-semibold">Last seen</th>
+                                  <th className="py-1.5 pr-3 font-semibold">Status</th>
+                                  <th className="py-1.5" />
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {devices.map((d) => {
+                                  const dId = d.id ?? d.installIdHash;
+                                  return (
+                                    <tr key={dId} className="border-b border-slate-800/50 align-middle">
+                                      <td className="py-1.5 pr-3 text-slate-200">{d.platform || '—'}</td>
+                                      <td className="py-1.5 pr-3 text-slate-300">{d.country || '—'}</td>
+                                      <td className="py-1.5 pr-3 text-slate-300">
+                                        {d.firstSeen ? d.firstSeen.slice(0, 10) : '—'}
+                                      </td>
+                                      <td className="py-1.5 pr-3 text-slate-300">
+                                        {d.lastSeen ? d.lastSeen.slice(0, 10) : '—'}
+                                      </td>
+                                      <td className="py-1.5 pr-3">
+                                        <span
+                                          className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                                            d.status === 'active'
+                                              ? 'bg-emerald-400/10 text-emerald-300'
+                                              : 'bg-slate-400/10 text-slate-400'
+                                          }`}
+                                        >
+                                          {d.status}
+                                        </span>
+                                      </td>
+                                      <td className="py-1.5">
+                                        {d.status === 'active' && (
+                                          <div className="flex justify-end">
+                                            <button
+                                              type="button"
+                                              className="btn-ghost !px-2 !py-1 text-xs"
+                                              disabled={deviceBusy === dId}
+                                              onClick={() => void onDeactivateDevice(r, d)}
+                                            >
+                                              {deviceBusy === dId ? 'Deactivating…' : 'Deactivate'}
+                                            </button>
+                                          </div>
+                                        )}
+                                      </td>
+                                    </tr>
+                                  );
+                                })}
+                              </tbody>
+                            </table>
+                          )}
+                        </td>
+                      </tr>
+                    )}
+                    </Fragment>
                   );
                 })}
               </tbody>

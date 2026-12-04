@@ -59,9 +59,14 @@ export default function Login() {
   // Only known in-app destinations are honoured — never an arbitrary
   // URL. '/notes/…' is the field-note discussion's return path: a reader
   // sent here to sign in lands back on the note they were reading.
+  // '/extensions/…' is the plan-purchase return path: a buyer sent here
+  // mid-checkout lands back on the extension page and the flow resumes.
   const fromState = (location.state as { from?: string } | null)?.from;
   const destination =
-    fromState && (fromState.startsWith('/client/') || fromState.startsWith('/notes/'))
+    fromState &&
+    (fromState.startsWith('/client/') ||
+      fromState.startsWith('/notes/') ||
+      fromState.startsWith('/extensions/'))
       ? fromState
       : '/client/dashboard';
   const [tab, setTab] = useState<'signin' | 'signup'>('signin');

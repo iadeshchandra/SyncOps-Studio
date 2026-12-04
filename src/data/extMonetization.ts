@@ -20,6 +20,7 @@
  *   ext_plans/{slug}    — plans + matrix + enforcement + publish flag
  *   ext_features/{slug} — the registry mirror ([{id, label}] + version)
  *   ext_licenses/{hash} — issued keys (src/lib/licenses.ts)
+ *   ext_devices/{hash}  — device bindings per license (src/lib/devices.ts)
  *   ext_events/{auto}   — append-only audit log
  */
 
@@ -37,6 +38,14 @@ export interface ExtPlan {
   period: ExtPlanPeriod;
   checkoutUrl: string;
   active: boolean;
+  /** Device-binding limit for this plan (fraud control): how many
+   *  browser profiles one license may be activated on at once.
+   *  Owner-set in the console; default 3. */
+  deviceLimit: number;
+  /** Offline leeway, in days, after a validation's window lapses
+   *  before gated features lock (the plan's grace). Owner-set;
+   *  default 7. */
+  graceDays: number;
 }
 
 export interface ExtPlansDoc {
@@ -71,7 +80,10 @@ export interface ExtFeaturesDoc {
 export interface ExtPublicConfig {
   enforcement: boolean;
   defaultPlan: string | null;
-  plans: Record<string, { features: string[] }>;
+  /** Plan terms are public product facts (they also render on the
+   *  site page): feature IDs, device limit, grace days. Prices are
+   *  NOT terms for this purpose — still excluded, as above. */
+  plans: Record<string, { features: string[]; deviceLimit: number; graceDays: number }>;
   version: string;
 }
 
@@ -139,11 +151,19 @@ export function buildExtConfig(
   version: string,
 ): ExtPublicConfig {
   const known = new Set(featuresDoc.features.map((f) => f.id));
-  const plans: Record<string, { features: string[] }> = {};
+  const plans: Record<string, { features: string[]; deviceLimit: number; graceDays: number }> = {};
   for (const plan of plansDoc.plans) {
     const ids = plansDoc.featureMatrix[plan.id] ?? [];
     plans[plan.name] = {
       features: known.size > 0 ? ids.filter((id) => known.has(id)) : [...ids],
+      deviceLimit:
+        typeof plan.deviceLimit === 'number' && Number.isFinite(plan.deviceLimit)
+          ? plan.deviceLimit
+          : 3,
+      graceDays:
+        typeof plan.graceDays === 'number' && Number.isFinite(plan.graceDays)
+          ? plan.graceDays
+          : 7,
     };
   }
   const defaultPlan =

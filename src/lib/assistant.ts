@@ -19,6 +19,10 @@
 import { firestoreSdk, getDb, isDemoMode } from './firebase';
 import { listAttention, listOrders, orderRef, paidTotal, type Order } from './portal';
 import { listLeads } from './leads';
+import { loadAllExtensions } from './extensions';
+import { loadExtPlans } from './extMonetization';
+import { displayStatus, loadLicenses } from './licenses';
+import { loadPurchases } from './extCommerce';
 import { summarizeClients } from './clients';
 import { agreedUsdIn } from './pricing';
 import { fmtUSD } from './format';
@@ -225,6 +229,39 @@ export async function buildSnapshot(lines: ServiceLine[]): Promise<AssistantSnap
     sources.push('Page errors (unavailable)');
   }
 
+  // ---- Extensions & licensing (COUNTS ONLY — buyer emails and key
+  // material never enter the assistant's context; the ext universe is
+  // fully separate from services data) --------------------------------
+  try {
+    const records = await loadAllExtensions();
+    const allPurchases = await loadPurchases();
+    const todayIso = new Date(takenAt).toISOString().slice(0, 10);
+    const in30Iso = new Date(takenAt + 30 * 86_400_000).toISOString().slice(0, 10);
+    const extLines: string[] = [];
+    for (const rec of records) {
+      const slug = rec.identity.slug;
+      const plansDoc = await loadExtPlans(slug);
+      const licenses = await loadLicenses(slug);
+      const activeLicenses = licenses.filter((l) => displayStatus(l) === 'active');
+      const expiring = activeLicenses.filter(
+        (l) => l.expiresAt !== null && l.expiresAt >= todayIso && l.expiresAt <= in30Iso,
+      );
+      const pendingClaims = allPurchases.filter(
+        (p) => p.extensionSlug === slug && p.status === 'claim-submitted',
+      ).length;
+      extLines.push(
+        `- ${rec.identity.name} (${slug}): plans ${plansDoc.plans.length} (${plansDoc.plans.filter((p) => p.active).length} active), ${plansDoc.plansPublished ? 'PUBLISHED on the site page' : 'not published'}, enforcement ${plansDoc.enforcement ? 'ON' : 'off'} · licenses ${licenses.length} total, ${activeLicenses.length} active, ${expiring.length} expiring within 30 days · payment claims awaiting decision: ${pendingClaims}`,
+      );
+    }
+    sources.push(`Extensions (${records.length})`);
+    if (extLines.length) {
+      parts.push('EXTENSIONS & LICENSING (counts only):\n' + extLines.join('\n'));
+    }
+  } catch {
+    sources.push('Extensions (unavailable)');
+    parts.push('EXTENSIONS & LICENSING: unavailable — the extension data could not be read for this snapshot.');
+  }
+
   // ---- Services & pricing state ----------------------------------------------
   sources.push(`Services & pricing (${lines.length} lines)`);
   parts.push(
@@ -251,7 +288,7 @@ ACCURACY LAWS — these override everything else:
 4. A source marked "unavailable" could not be read — say so if the question depends on it.
 5. When drafting (a client reply, case-study text, page copy), use only facts from the data; where a needed fact is missing, leave a clear [placeholder] instead of inventing it.
 
-STYLE: plain words, brief unless detail is asked for. Use short lists where they help. You may explain how console tabs work (Overview = attention queue and totals; Orders = order pipeline and payments; Clients = per-client view and studio notes; Leads = tracking-checker leads; Projects = delivery board; Products/Services/Field Notes/Content = the site's CMS; API Keys = stored integration keys; Platform = site and payment settings; Audit = the change log).`;
+STYLE: plain words, brief unless detail is asked for. Use short lists where they help. You may explain how console tabs work (Overview = attention queue and totals; Orders = order pipeline and payments; Clients = per-client view and studio notes; Leads = tracking-checker leads; Projects = delivery board; Products/Services/Field Notes/Content = the site's CMS; Extensions = the browser extensions and, inside it, the Monetization view — plans, feature matrix, license keys, the Sales queue for plan purchases, and reports, all kept fully separate from services data; API Keys = stored integration keys; Platform = site and payment settings; Audit = the change log).`;
 
 export interface ChatTurn {
   role: 'user' | 'model';

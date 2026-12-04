@@ -5,6 +5,9 @@ import { listLeads, markLeadFollowUpSent, markLeadRead, type Lead } from './lead
 import { parseScanLabel } from './pixelScan';
 import { loadFollowUpTiming } from './followUpTiming';
 import { loadAllExtensions } from './extensions';
+import { loadPurchases } from './extCommerce';
+import { displayStatus, loadLicenses } from './licenses';
+import { loadExtEvents } from './extMonetization';
 import type { ServiceLine, ServicePackage } from '../data/services';
 import { displayPrice } from '../data/services';
 
@@ -859,6 +862,111 @@ export async function computeBrief(lines: ServiceLine[]): Promise<BriefResult> {
         provenance: `Extensions · ${rec.identity.slug} · store_status = in-review since ${changedAt}`,
         approveLabel: 'Open Extensions',
         action: { kind: 'openTab', tab: 'extensions' },
+      });
+    }
+  } catch {
+    /* watcher skips */
+  }
+
+  // — Money + Operations: extension commerce (the ext universe only —
+  // ext_purchases / ext_licenses / ext_events, never services data).
+  // COUNTS ONLY: buyer emails and key material never enter the brief,
+  // exactly as they never enter the assistant's context. The queues
+  // themselves live in Extensions → Monetization.
+  try {
+    const purchases = await loadPurchases();
+    const pendingClaims = purchases.filter((p) => p.status === 'claim-submitted');
+    if (pendingClaims.length) {
+      push({
+        id: 'ext:claims-pending',
+        hash: `${pendingClaims.length}:${pendingClaims.map((p) => p.id).join(',')}`,
+        watcher: 'money',
+        title: `${pendingClaims.length} extension payment claim${pendingClaims.length === 1 ? '' : 's'} awaiting your decision`,
+        detail:
+          'A buyer says they have paid for an extension plan and submitted a transaction ID. Verify it in your own payment app first — approving issues their license, and the brief never moves money itself.',
+        provenance: `Extensions · ext_purchases · ${pendingClaims.length} claim-submitted`,
+        prepared:
+          'Staged for you in Extensions → Monetization → Licenses (Sales queue): match the transaction ID against your payment app, then approve or reject there.',
+        approveLabel: 'Open Extensions',
+        action: { kind: 'openTab', tab: 'extensions' },
+      });
+    }
+    const licenses = await loadLicenses();
+    const todayIso = new Date(takenAt).toISOString().slice(0, 10);
+    const in7Iso = new Date(takenAt + 7 * DAY).toISOString().slice(0, 10);
+    const expiring = licenses.filter(
+      (l) =>
+        displayStatus(l) === 'active' &&
+        l.expiresAt !== null &&
+        l.expiresAt >= todayIso &&
+        l.expiresAt <= in7Iso,
+    );
+    if (expiring.length) {
+      const planNames = [...new Set(expiring.map((l) => l.planName))].join(', ');
+      push({
+        id: 'ext:licenses-expiring',
+        hash: `${expiring.length}:${expiring.map((l) => `${l.purchaseId || l.keyHash}:${l.expiresAt}`).join(',')}`,
+        watcher: 'operations',
+        title: `${expiring.length} extension license${expiring.length === 1 ? '' : 's'} expire within 7 days`,
+        detail: `Plans: ${planNames}. A buyer renews by buying the plan again, or you can extend a key from Extensions → Monetization → Licenses.`,
+        provenance: `Extensions · ext_licenses · ${expiring.length} expiring by ${in7Iso}`,
+        approveLabel: 'Open Extensions',
+        action: { kind: 'openTab', tab: 'extensions' },
+      });
+    }
+  } catch {
+    /* watcher skips */
+  }
+
+  // — Security: a verify-fail spike in the extension audit log. The
+  // verify endpoint answers generically and rate-limits, so a spike
+  // is surfaced as a count to review — never as key material (there
+  // is none to show: only hashes exist).
+  try {
+    const events = await loadExtEvents(100);
+    const fails = events.filter(
+      (e) => e.type === 'verify-fail' && Date.parse(e.at) >= takenAt - DAY,
+    );
+    if (fails.length >= 5) {
+      push({
+        id: 'ext:verify-fail-spike',
+        hash: `${fails.length}:${fails[0]?.at ?? ''}`,
+        watcher: 'security',
+        title: `${fails.length} failed extension key verifications in the last 24 hours`,
+        detail:
+          'The verify endpoint rejected at least five keys in a day. A spike can mean key guessing; the endpoint never reveals whether a key exists, and no key material is stored anywhere to leak.',
+        provenance: `Extensions · ext_events · verify-fail × ${fails.length} in 24h`,
+        approveLabel: 'Reviewed',
+        action: { kind: 'acknowledge' },
+      });
+    }
+  } catch {
+    /* watcher skips */
+  }
+
+  // — Security: device-control anomalies (fraud design). The
+  // activation endpoints append a 'device-alert' entry when a license
+  // hits its plan's device limit or one key fails activation
+  // repeatedly — the key-sharing signals. Surfaced as count +
+  // extension names only: no buyer, no key, no device data exists in
+  // the alert to show.
+  try {
+    const events = await loadExtEvents(100);
+    const alerts = events.filter(
+      (e) => e.type === 'device-alert' && Date.parse(e.at) >= takenAt - DAY,
+    );
+    if (alerts.length >= 1) {
+      const slugs = [...new Set(alerts.map((e) => e.extensionSlug).filter(Boolean))].join(', ');
+      push({
+        id: 'ext:device-alert',
+        hash: `${alerts.length}:${alerts[0]?.at ?? ''}`,
+        watcher: 'security',
+        title: `${alerts.length} extension device alert${alerts.length === 1 ? '' : 's'} in the last 24 hours`,
+        detail:
+          'The activation endpoints flagged device anomalies — a license reaching its plan’s device limit, or repeated failed activations for one key. That pattern is what key sharing looks like. Review the device lists in Extensions → Monetization → Licenses; deactivating devices or resetting a license’s devices is done there.',
+        provenance: `Extensions · ext_events · device-alert × ${alerts.length} in 24h${slugs ? ` · ${slugs}` : ''}`,
+        approveLabel: 'Reviewed',
+        action: { kind: 'acknowledge' },
       });
     }
   } catch {

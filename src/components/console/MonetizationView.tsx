@@ -1,16 +1,23 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Download, Loader2, Plus, Trash2 } from 'lucide-react';
+import { Download, Loader2, Plus, ShieldAlert, Trash2 } from 'lucide-react';
 import { cx } from '../../lib/format';
 import LicensesManager from './LicensesManager';
 import {
   buildExtConfig,
+  loadExtEvents,
   loadExtFeatures,
   loadExtPlans,
   logExtEvent,
   saveExtFeatures,
   saveExtPlans,
 } from '../../lib/extMonetization';
-import { displayStatus, loadLicenses, type ExtensionLicense } from '../../lib/licenses';
+import {
+  displayStatus,
+  licenseDocId,
+  loadLicenses,
+  type ExtensionLicense,
+} from '../../lib/licenses';
+import { loadPurchases, type ExtPurchase } from '../../lib/extCommerce';
 import type {
   ExtFeaturesDoc,
   ExtPlan,
@@ -32,8 +39,9 @@ import type { ExtensionRecord } from '../../data/extensions';
  * enforcement is off, everything is free for everyone.
  *
  * This system is fully separate from services data (spec §0): it
- * reads/writes only ext_plans, ext_features, ext_licenses and
- * ext_events — never orders, leads, quotes or clients.
+ * reads/writes only ext_plans, ext_features, ext_licenses,
+ * ext_devices and ext_events — never orders, leads, quotes or
+ * clients.
  */
 
 type TabId = 'plans' | 'features' | 'licenses' | 'reports' | 'config';
@@ -79,6 +87,30 @@ export default function MonetizationView({ extensions }: { extensions: Extension
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
+  const [deviceAlerts, setDeviceAlerts] = useState(0);
+
+  // Fraud-control anomaly badge: 'device-alert' audit entries (device
+  // limits hit, activation-failure spikes — written by the activation
+  // endpoints) across ALL extensions in the last 7 days. A security
+  // signal is never scoped away by the picker; hidden at zero.
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const events = await loadExtEvents(200);
+        const since = Date.now() - 7 * 24 * 60 * 60 * 1000;
+        const n = events.filter(
+          (e) => e.type === 'device-alert' && Date.parse(e.at) >= since,
+        ).length;
+        if (!cancelled) setDeviceAlerts(n);
+      } catch {
+        /* the badge is best-effort — the view stands without it */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (!slug && extensions.length > 0) setSlug(extensions[0].identity.slug);
@@ -142,6 +174,13 @@ export default function MonetizationView({ extensions }: { extensions: Extension
             Plans, feature control, license keys and reports for every extension — defined
             here, by you, never hardcoded. Fully separate from services data.
           </p>
+          {deviceAlerts > 0 && (
+            <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-red-400/10 px-2.5 py-1 text-xs font-medium text-red-300">
+              <ShieldAlert className="h-3.5 w-3.5" />
+              {deviceAlerts} device alert{deviceAlerts === 1 ? '' : 's'} in the last 7 days
+              — review the device lists in the Licenses tab.
+            </p>
+          )}
         </div>
         <Field label="Extension">
           <select
@@ -268,6 +307,8 @@ function PlansTab({
           period: 'monthly',
           checkoutUrl: '',
           active: true,
+          deviceLimit: 3,
+          graceDays: 7,
         },
       ],
     });
@@ -370,6 +411,30 @@ function PlansTab({
                   placeholder="https://…"
                   value={plan.checkoutUrl}
                   onChange={(e) => updatePlan(i, { checkoutUrl: e.target.value })}
+                />
+              </Field>
+              <Field label="Device limit — one device = one browser profile">
+                <input
+                  className="input-dark"
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={plan.deviceLimit}
+                  onChange={(e) =>
+                    updatePlan(i, { deviceLimit: Math.max(0, Math.floor(Number(e.target.value) || 0)) })
+                  }
+                />
+              </Field>
+              <Field label="Grace days — offline leeway after expiry of a validation">
+                <input
+                  className="input-dark"
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={plan.graceDays}
+                  onChange={(e) =>
+                    updatePlan(i, { graceDays: Math.max(0, Math.floor(Number(e.target.value) || 0)) })
+                  }
                 />
               </Field>
               <Field label="Active">
@@ -640,6 +705,7 @@ function ReportsTab({
 }) {
   const [scope, setScope] = useState<'current' | 'all'>('current');
   const [rows, setRows] = useState<ExtensionLicense[]>([]);
+  const [purchases, setPurchases] = useState<ExtPurchase[]>([]);
   const [plansBySlug, setPlansBySlug] = useState<Record<string, ExtPlansDoc>>({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -648,8 +714,9 @@ function ReportsTab({
     setLoading(true);
     setError('');
     try {
-      const [licenses, plansMap] = await Promise.all([
+      const [licenses, purchaseRows, plansMap] = await Promise.all([
         loadLicenses(scope === 'current' ? slug : undefined),
+        loadPurchases(scope === 'current' ? slug : undefined),
         (async () => {
           if (scope === 'current') return { [slug]: plansDoc };
           const entries = await Promise.all(
@@ -661,6 +728,7 @@ function ReportsTab({
         })(),
       ]);
       setRows(licenses);
+      setPurchases(purchaseRows);
       setPlansBySlug(plansMap);
     } catch {
       setError('Reports could not be loaded. Check the connection and try again.');
@@ -668,6 +736,17 @@ function ReportsTab({
       setLoading(false);
     }
   }, [scope, slug, plansDoc, extensions]);
+
+  const funnel = useMemo(() => {
+    const counts: Record<ExtPurchase['status'], number> = {
+      'awaiting-payment': 0,
+      'claim-submitted': 0,
+      approved: 0,
+      rejected: 0,
+    };
+    for (const p of purchases) counts[p.status] += 1;
+    return counts;
+  }, [purchases]);
 
   useEffect(() => {
     void load();
@@ -737,7 +816,7 @@ function ReportsTab({
     };
     const lines = rows.map((r) =>
       [
-        `SOPA-${r.keyPrefix}`,
+        r.keyPrefix ? `SOPA-${r.keyPrefix}` : '(no key yet)',
         r.extensionSlug,
         r.buyerEmail,
         r.planName,
@@ -774,8 +853,9 @@ function ReportsTab({
         <div className="max-w-xl">
           <h3 className="h-display text-base">Reports — licenses only, never services data</h3>
           <p className="mt-1 text-sm text-slate-400">
-            Everything below is computed from ext_licenses and ext_plans alone. No orders,
-            leads, quotes or clients appear here, ever.
+            Everything below is computed from the ext universe alone — ext_licenses,
+            ext_plans and ext_purchases. No orders, leads, quotes or clients appear here,
+            ever.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -805,6 +885,22 @@ function ReportsTab({
             {statCard('Active', stats.counts.active)}
             {statCard('Expired', stats.counts.expired)}
             {statCard('Revoked', stats.counts.revoked)}
+          </div>
+
+          <div className="mt-6">
+            <p className="text-sm font-semibold text-slate-100">
+              Purchase funnel — built-in checkout
+            </p>
+            <p className="text-xs text-slate-500">
+              From ext_purchases in this scope. Plans sold through an external checkout link
+              never enter this funnel — their sales live with the external provider.
+            </p>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {statCard('Awaiting payment', funnel['awaiting-payment'], 'purchase started, no claim yet')}
+              {statCard('Claim submitted', funnel['claim-submitted'], 'waiting on your verification')}
+              {statCard('Approved', funnel.approved, 'license issued')}
+              {statCard('Rejected', funnel.rejected, 'claim could not be verified')}
+            </div>
           </div>
 
           <div className="mt-6">
@@ -852,7 +948,7 @@ function ReportsTab({
               ) : (
                 <ul className="mt-2 space-y-1.5 text-sm text-slate-300">
                   {stats.expiring.map((r) => (
-                    <li key={r.keyHash} className="flex flex-wrap justify-between gap-2">
+                    <li key={licenseDocId(r)} className="flex flex-wrap justify-between gap-2">
                       <span>
                         {r.buyerEmail} · {r.planName}
                         {scope === 'all' && <span className="text-slate-500"> · {r.extensionSlug}</span>}
@@ -871,7 +967,7 @@ function ReportsTab({
               {stats.recentVerifications.length > 0 && (
                 <ul className="mt-2 space-y-1.5 text-sm text-slate-300">
                   {stats.recentVerifications.map((r) => (
-                    <li key={r.keyHash} className="flex flex-wrap justify-between gap-2">
+                    <li key={licenseDocId(r)} className="flex flex-wrap justify-between gap-2">
                       <span>
                         SOPA-{r.keyPrefix}… · {r.buyerEmail}
                       </span>
