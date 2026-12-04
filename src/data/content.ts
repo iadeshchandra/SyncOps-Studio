@@ -226,7 +226,7 @@ export const PAGE_SEO: Record<SeoKey, { title: string; description: string }> = 
   },
   toolPixelAuditor: {
     title: 'Pixel Auditor — SyncOps Studio',
-    description: 'A free Chrome extension that audits every pixel and tag on any page you visit — 33 signatures, fired events, duplicate warnings and a funnel-walk coverage matrix. Plus a quick source scan of your own site, right here.',
+    description: 'Scan your own site’s public source for the pixels and tags it runs — found vs missing across 33 known signatures, with the gaps in plain words and the fix one click away. Plus the free Chrome extension for the full in-browser audit.',
   },
   pixelAuditorPrivacy: {
     title: 'Pixel Auditor Privacy Policy — SyncOps Studio',

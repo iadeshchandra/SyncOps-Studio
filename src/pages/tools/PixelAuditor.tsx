@@ -2,23 +2,29 @@ import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
+  ArrowRight,
   BellRing,
   CheckCircle2,
   Chrome,
+  FileDown,
   HelpCircle,
   Loader2,
   Mail,
   Radar,
   Search,
   ShieldCheck,
+  Wrench,
   XCircle,
 } from 'lucide-react';
 import Header from '../../components/Header';
 import Footer from '../../components/Footer';
 import ToolCta from '../../components/ToolCta';
 import RelatedNotes from '../../components/RelatedNotes';
+import ExportButtons from '../../components/ExportButtons';
 import { useConfigPageMeta } from '../../lib/meta';
 import { trackEvent } from '../../lib/measurement';
+import { useHireModal } from '../../components/HireModal';
+import { usePublicServiceLines } from '../../lib/siteConfig';
 import {
   PIXEL_AUDITOR_COVERAGE,
   PIXEL_AUDITOR_EVENTS,
@@ -35,18 +41,40 @@ import {
   type ScanOutcome,
   type SignalFinding,
 } from '../../lib/trackingChecker';
+import {
+  coverageMatrix,
+  gapSummary,
+  recommendLine,
+  scanLeadLabel,
+  type CoverageEntryResult,
+  type FunnelLineId,
+} from '../../lib/pixelScan';
 import { saveLead } from '../../lib/leads';
 import { pingLeadAlert } from '../../lib/leadAlert';
 import { postLeadToBrevo } from '../../lib/brevo';
+import { copyText, downloadCsv, downloadPdf, plainSummary, reportFileStem, type ToolReport } from '../../lib/report';
 
 const TOOL = 'pixel-auditor';
 const LAUNCH_SOURCE = 'pixel-auditor-launch';
+const SCAN_SOURCE = 'pixel-auditor-scan';
 
 const STATE_META = {
   found: { icon: CheckCircle2, label: 'Found in source', cls: 'border-emerald-400/30 bg-emerald-400/10 text-emerald-200' },
   'not-found': { icon: XCircle, label: 'Not found in source', cls: 'border-amber-400/30 bg-amber-400/10 text-amber-200' },
   unknown: { icon: HelpCircle, label: "Couldn't check", cls: 'border-slate-500/30 bg-slate-400/10 text-slate-300' },
 } as const;
+
+const MATRIX_META = {
+  found: { icon: CheckCircle2, label: 'Found in source', cls: 'border-emerald-400/30 bg-emerald-400/10 text-emerald-200' },
+  partial: { icon: CheckCircle2, label: 'Partly found in source', cls: 'border-cyan-400/30 bg-cyan-400/10 text-cyan-200' },
+  'not-found': { icon: XCircle, label: 'Not found in source', cls: 'border-amber-400/30 bg-amber-400/10 text-amber-200' },
+  blind: { icon: HelpCircle, label: 'Source scan can’t see this', cls: 'border-slate-500/30 bg-slate-400/10 text-slate-300' },
+} as const;
+
+/** Engine findings that are not part of the 33-signature matrix (the
+ *  combined CMP check, Consent Mode keys, server-side signs) — shown
+ *  as themselves, under their own names. */
+const ALSO_CHECKED_IDS = ['consent-banner', 'consent-mode', 'server-signals'];
 
 function FindingRow({ f }: { f: SignalFinding }) {
   const meta = STATE_META[f.state];
@@ -71,8 +99,33 @@ function FindingRow({ f }: { f: SignalFinding }) {
   );
 }
 
+function MatrixRow({ e }: { e: CoverageEntryResult }) {
+  const meta = MATRIX_META[e.state];
+  const Icon = meta.icon;
+  return (
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-white/10 bg-white/[0.03] px-3.5 py-2.5">
+      <span className="text-sm font-semibold text-slate-100">{e.name}</span>
+      <code className="font-mono text-[11px] text-slate-500">{e.identifier}</code>
+      <span className={`ml-auto inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${meta.cls}`}>
+        <Icon className="h-3 w-3" /> {meta.label}
+      </span>
+      {e.ids.length > 0 && (
+        <span className="flex flex-wrap gap-1">
+          {e.ids.map((id) => (
+            <code key={id} className="rounded bg-white/5 px-1.5 py-0.5 font-mono text-[11px] text-cyan-200">{id}</code>
+          ))}
+        </span>
+      )}
+      {e.note && <p className="w-full text-xs leading-relaxed text-slate-500">{e.note}</p>}
+    </li>
+  );
+}
+
 export default function PixelAuditor() {
   useConfigPageMeta('toolPixelAuditor');
+  const { openHireModal } = useHireModal();
+  const serviceLines = usePublicServiceLines();
+  const lineName = (id: FunnelLineId) => serviceLines.find((l) => l.id === id)?.name ?? id;
 
   /* ---- quick source scan (the Tracking Checker's engine, URL mode) ---- */
   const [site, setSite] = useState('');
@@ -82,6 +135,14 @@ export default function PixelAuditor() {
   const [blocked, setBlocked] = useState(false);
   const [outcome, setOutcome] = useState<ScanOutcome | null>(null);
   const [target, setTarget] = useState('');
+
+  /* ---- scan-summary email gate (the PDF report) ---- */
+  const [scanEmail, setScanEmail] = useState('');
+  // Honeypot, same pattern as the other tools: a filled trap means a
+  // bot — the PDF still downloads, nothing is saved. Never stored.
+  const [scanTrap, setScanTrap] = useState('');
+  const [scanGateState, setScanGateState] = useState<'idle' | 'saving' | 'done'>('idle');
+  const [scanGateNote, setScanGateNote] = useState('');
 
   /* ---- launch list ---- */
   const [email, setEmail] = useState('');
@@ -111,6 +172,8 @@ export default function PixelAuditor() {
     setError(null);
     setBlocked(false);
     setOutcome(null);
+    setScanGateState('idle');
+    setScanGateNote('');
     setRunning(true);
     setStep(0);
     try {
@@ -192,7 +255,93 @@ export default function PixelAuditor() {
   const found = outcome?.findings.filter((f) => f.state === 'found') ?? [];
   const notFound = outcome?.findings.filter((f) => f.state === 'not-found') ?? [];
   const unknown = outcome?.findings.filter((f) => f.state === 'unknown') ?? [];
+  const matrix = outcome && !outcome.shellOnly ? coverageMatrix(outcome.findings) : null;
+  const gaps = outcome && !outcome.shellOnly ? gapSummary(outcome.findings, outcome.duplicates) : [];
+  const recommendation = outcome && !outcome.shellOnly ? recommendLine(outcome.findings, outcome.duplicates) : null;
+  const alsoChecked = outcome?.findings.filter((f) => ALSO_CHECKED_IDS.includes(f.id)) ?? [];
   const scanSteps = ['Reading the homepage source', 'Reading the published GTM container', 'Matching tracking signatures in the source'];
+
+  const buildScanReport = (): ToolReport | null => {
+    if (!outcome || !matrix || !recommendation) return null;
+    const names = (list: CoverageEntryResult[]) => list.map((e) => e.name + (e.ids.length ? ` (${e.ids.join(', ')})` : ''));
+    return {
+      tool: TOOL,
+      title: `Pixel Auditor source scan — ${target}`,
+      subtitle: `Found vs missing across the ${PIXEL_AUDITOR_SIGNATURE_COUNT} signatures the auditor knows. No score is given: a source read is not an audit.`,
+      sections: [
+        { heading: 'What was read', lines: [outcome.sourcesRead.join(' · ') || 'Nothing could be read.'] },
+        ...(matrix.entries.some((e) => e.state === 'found' || e.state === 'partial')
+          ? [{ heading: 'Found in the source', lines: names(matrix.entries.filter((e) => e.state === 'found' || e.state === 'partial')) }]
+          : []),
+        ...(matrix.entries.some((e) => e.state === 'not-found')
+          ? [{ heading: 'Not found in the source', lines: names(matrix.entries.filter((e) => e.state === 'not-found')) }]
+          : []),
+        ...(matrix.entries.some((e) => e.state === 'blind')
+          ? [{ heading: 'A source read cannot judge these', lines: names(matrix.entries.filter((e) => e.state === 'blind')) }]
+          : []),
+        ...(alsoChecked.length
+          ? [{
+              heading: 'Also checked',
+              lines: alsoChecked.map(
+                (f) => `${f.label}: ${f.state === 'found' ? 'found in source' : f.state === 'not-found' ? 'not found in source' : "couldn't check"} — ${f.evidence}`,
+              ),
+            }]
+          : []),
+        ...(outcome.duplicates.length ? [{ heading: 'Duplicates & multiples', lines: outcome.duplicates }] : []),
+        ...(gaps.length ? [{ heading: 'The gaps, in plain words', lines: gaps }] : []),
+        {
+          heading: 'Where the fix starts',
+          lines: [`${recommendation.reason} (${lineName(recommendation.lineId)} — syncopsstudio.web.app/services/${recommendation.lineId})`],
+        },
+      ],
+      scopeNote: `${SOURCE_SCAN_LABEL} ${PIXEL_AUDITOR_HONEST_COPY}`,
+      ctaLine:
+        'The full audit — every tag on the rendered page, the events that genuinely fire, duplicate warnings — runs in your own browser with the free SyncOps Pixel Auditor extension.',
+    };
+  };
+
+  const gatedScanPdf = async () => {
+    const rep = buildScanReport();
+    if (!rep || !outcome) return;
+    const em = scanEmail.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) {
+      setScanGateNote('Enter a valid email and the scan summary PDF is yours — it downloads straight away.');
+      return;
+    }
+    if (scanTrap.trim()) {
+      // Honeypot tripped: the PDF is the visitor's either way, but no
+      // lead is saved and nothing is posted anywhere.
+      await downloadPdf(rep);
+      trackEvent('report_exported', { tool: TOOL, format: 'pdf' });
+      setScanGateState('done');
+      setScanGateNote('Your scan summary is downloading. The studio may follow up once, personally, on what this scan flagged — no newsletter, no spam.');
+      return;
+    }
+    setScanGateState('saving');
+    const label = scanLeadLabel(target, outcome.findings);
+    const saved = await saveLead({
+      email: em,
+      domain: label,
+      score: 0,
+      grade: '—',
+      source: SCAN_SOURCE,
+    });
+    if (saved) trackEvent('lead_captured', { tool: TOOL, source: SCAN_SOURCE });
+    if (saved) pingLeadAlert('Pixel Auditor scan', label, 'Asked for the scan summary by email');
+    if (saved) postLeadToBrevo({ email: em, source: SCAN_SOURCE, domain: label, score: 0, grade: '—' });
+    await downloadPdf(rep);
+    trackEvent('report_exported', { tool: TOOL, format: 'pdf' });
+    setScanGateState('done');
+    setScanGateNote(
+      saved
+        ? 'Your scan summary is downloading. The studio may follow up once, personally, on what this scan flagged — no newsletter, no spam.'
+        : 'Your scan summary is downloading. (Your email could not be saved just now — the summary is yours regardless.)',
+    );
+  };
+
+  const orderDoors: FunnelLineId[] = recommendation
+    ? [recommendation.lineId, ...(['capi', 'analytics', 'deep-test'] as FunnelLineId[]).filter((id) => id !== recommendation.lineId)]
+    : [];
 
   return (
     <div className="min-h-screen bg-slate-950">
@@ -201,59 +350,23 @@ export default function PixelAuditor() {
         <p className="eyebrow">
           <Link to="/tools" className="hover:text-cyan-300">free studio tools</Link> · pixel auditor
         </p>
-        <h1 className="h-display mt-2 text-3xl sm:text-4xl">Every pixel and tag on a page — seen from inside the browser</h1>
+        <h1 className="h-display mt-2 text-3xl sm:text-4xl">Which pixels and tags is your site running — and which is it missing?</h1>
         <p className="mt-4 max-w-2xl leading-relaxed text-slate-400">
-          The SyncOps Pixel Auditor is a free Chrome extension that audits the page you are
-          looking at, in your own browser: which pixels and tags are really installed, the IDs
-          they carry, the events they fire, and the ones installed twice. No server reads your
-          site from outside and guesses — the audit happens where the tags actually run.
+          Enter your site and the quick source scan reads its publicly served code — the
+          homepage source and the published GTM container — then lines up what it finds
+          against the {PIXEL_AUDITOR_SIGNATURE_COUNT} tracking signatures the Pixel Auditor
+          knows: found, not found, and honestly marked where a source read cannot judge.
+          The gaps come back in plain words, and the fix is one click from the results.
+          The full audit — the free Chrome extension — does the same job inside your
+          browser, where runtime-injected tags are visible too.
         </p>
-        <p className="telemetry mt-3">Free · Chrome extension · Collects no data</p>
+        <p className="telemetry mt-3">Free · No sign-up · The scan is never scored</p>
 
-        {/* ---- the coverage panel ---- */}
-        <section className="glass mt-10 rounded-lg p-6" aria-label="What the auditor recognises">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="h-display text-lg">What the auditor recognises</h2>
-            <p className="telemetry">{PIXEL_AUDITOR_SIGNATURE_COUNT} signatures · six families</p>
-          </div>
+        {/* ---- the scan (the hero) ---- */}
+        <section className="glass mt-10 rounded-lg p-6" aria-label="Quick source scan">
+          <h2 className="h-display text-lg">Scan your site — the quick source scan</h2>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-400">
-            Detection combines three signals — the page globals a library sets, the script URLs
-            it loads from, and the requests visible in the page&apos;s own resource log — so a
-            pixel is caught even when a tag manager wraps its global. Every result shows which
-            signals proved it.
-          </p>
-          <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {PIXEL_AUDITOR_COVERAGE.map((group) => (
-              <div key={group.category} className="rounded-lg border border-slate-800 bg-slate-900/60 p-4">
-                <p className="telemetry">
-                  {group.category} · {group.category === 'Tag managers' ? 'containers + 1 signature' : `${group.signatureCount} signatures`}
-                </p>
-                <ul className="mt-3 space-y-1.5">
-                  {group.entries.map((e) => (
-                    <li key={e.name} className="flex items-baseline justify-between gap-2 text-sm">
-                      <span className="text-slate-200">{e.name}</span>
-                      <code className="font-mono text-[11px] text-cyan-200">{e.identifier}</code>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-          <p className="mt-4 text-xs leading-relaxed text-slate-500">
-            Google Tag Manager containers are detected as infrastructure (container IDs), not
-            counted among the {PIXEL_AUDITOR_SIGNATURE_COUNT} signatures. Anything a page loads
-            that matches no signature is still listed by hostname as an unidentified third-party
-            script — listed, never guessed at.
-          </p>
-        </section>
-
-        {/* ---- quick source scan ---- */}
-        <section className="glass mt-6 rounded-lg p-6" aria-label="Quick source scan">
-          <h2 className="h-display text-lg">Try it now — the quick source scan</h2>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-400">
-            Enter your site and this scan reads its publicly served code — the homepage source
-            and the published GTM container — for the pixel and tag IDs sitting in it. It is the
-            same engine as the studio&apos;s{' '}
+            It is the same engine as the studio&apos;s{' '}
             <Link to="/tools/tracking-checker" className="font-semibold text-cyan-300 hover:text-cyan-200">
               Tracking Checker
             </Link>
@@ -312,8 +425,14 @@ export default function PixelAuditor() {
             <div className="mt-5 rounded-lg border border-amber-400/30 bg-amber-400/10 p-4 text-sm leading-relaxed text-amber-100">
               <strong>We couldn&apos;t read that site just now.</strong> Some sites block outside
               readers, and the free relays this scan uses are sometimes busy — that is a limit of
-              a source read, not a verdict on your tracking. The full audit in your own browser
-              has no such limit, because nothing is read from outside.
+              a source read, not a verdict on your tracking. The same evidence can still be read
+              another way: the studio&apos;s{' '}
+              <Link to="/tools/tracking-checker" className="font-semibold underline">
+                Tracking Checker
+              </Link>{' '}
+              reads a published GTM container ID or pasted page source directly. And the full
+              audit in your own browser has no outside reader to block, because nothing is read
+              from outside.
             </div>
           )}
 
@@ -332,7 +451,7 @@ export default function PixelAuditor() {
             </div>
           )}
 
-          {outcome && !outcome.shellOnly && (
+          {outcome && !outcome.shellOnly && matrix && recommendation && (
             <div className="mt-6">
               <h3 className="h-display text-base">Source scan — {target}</h3>
               <p className="mt-1 text-xs text-slate-400">Read: {outcome.sourcesRead.join(' · ')}</p>
@@ -347,6 +466,184 @@ export default function PixelAuditor() {
                 </div>
               )}
 
+              {/* ---- found vs missing across the 33 ---- */}
+              <h4 className="h-display mt-8 text-sm">
+                Found vs missing — the {PIXEL_AUDITOR_SIGNATURE_COUNT} signatures the auditor knows
+              </h4>
+              <p className="mt-1.5 max-w-2xl text-xs leading-relaxed text-slate-400">
+                A source scan can judge {matrix.evaluable} of the {PIXEL_AUDITOR_SIGNATURE_COUNT}{' '}
+                signatures (plus Google Tag Manager containers, which are infrastructure, not a
+                signature) from served code. The rest leave no reliable trace in static source —
+                they are marked honestly, and checking them is the in-browser audit&apos;s job.
+              </p>
+              <div className="mt-4 grid gap-5 lg:grid-cols-2">
+                {PIXEL_AUDITOR_COVERAGE.map((group) => (
+                  <div key={group.category}>
+                    <p className="telemetry">{group.category}</p>
+                    <ul className="mt-2 space-y-1.5">
+                      {matrix.entries
+                        .filter((e) => e.category === group.category)
+                        .map((e) => (
+                          <MatrixRow key={e.name} e={e} />
+                        ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+
+              {alsoChecked.length > 0 && (
+                <div className="mt-6">
+                  <h4 className="h-display text-sm">Also checked by this scan</h4>
+                  <ul className="mt-3 space-y-2">
+                    {alsoChecked.map((f) => (
+                      <FindingRow key={f.id} f={f} />
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {/* ---- the gaps, in plain words ---- */}
+              {gaps.length > 0 && (
+                <div className="mt-8 rounded-lg border border-cyan-400/25 bg-cyan-400/[0.06] p-5">
+                  <h4 className="h-display text-base text-cyan-100">What this means, in plain words</h4>
+                  <div className="mt-3 space-y-3">
+                    {gaps.map((g) => (
+                      <p key={g.slice(0, 48)} className="text-sm leading-relaxed text-slate-200">{g}</p>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* ---- two exits ---- */}
+              <div className="mt-8 grid gap-5 lg:grid-cols-2">
+                <div className="rounded-lg border border-emerald-400/30 bg-emerald-400/[0.06] p-5">
+                  <p className="flex items-center gap-2 text-sm font-bold text-emerald-200">
+                    <Wrench className="h-4 w-4" /> Have it fixed for you
+                  </p>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-300">{recommendation.reason}</p>
+                  <button
+                    type="button"
+                    onClick={() => openHireModal({ serviceLine: recommendation.lineId })}
+                    className="btn-primary mt-4 inline-flex items-center gap-1.5"
+                  >
+                    Fix this for me — {lineName(recommendation.lineId)} <ArrowRight className="h-4 w-4" />
+                  </button>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {orderDoors.slice(1).map((id) => (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => openHireModal({ serviceLine: id })}
+                        className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-300 transition-colors hover:border-slate-500"
+                      >
+                        {id === 'deep-test' ? 'Not sure — test everything first' : `Or start with ${lineName(id)}`}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="rounded-lg border border-white/10 bg-white/[0.03] p-5">
+                  <p className="flex items-center gap-2 text-sm font-bold text-slate-100">
+                    <Chrome className="h-4 w-4" /> See it live, in your browser
+                  </p>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-400">
+                    This scan reads source. The free Pixel Auditor extension audits the rendered
+                    page — every signature above, the events that genuinely fire, and the
+                    duplicates — on any site you visit. It is in final testing; the launch list
+                    is the way in.
+                  </p>
+                  <a href="#get-extension" className="btn-ghost mt-4 inline-flex items-center gap-1.5">
+                    Get the extension <ArrowRight className="h-4 w-4" />
+                  </a>
+                </div>
+              </div>
+
+              {/* ---- the scan summary, by email (PDF) ---- */}
+              <div className="glass mt-6 rounded-lg p-6">
+                <h4 className="h-display text-base">This scan, as a PDF you can hand over</h4>
+                <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-400">
+                  The found-vs-missing picture, the plain-words gaps and where the fix starts —
+                  in one branded document for your developer, your boss or your own records. It
+                  downloads the moment you give an email; the email lets the studio follow up
+                  once, personally, on what the scan flagged.
+                </p>
+                {/* Honeypot — off-screen, aria-hidden, never stored. */}
+                <div aria-hidden="true" className="absolute -left-[9999px] top-0 h-px w-px overflow-hidden">
+                  <label>
+                    Leave this field empty
+                    <input
+                      type="text"
+                      name="website"
+                      tabIndex={-1}
+                      autoComplete="off"
+                      value={scanTrap}
+                      onChange={(e) => setScanTrap(e.target.value)}
+                    />
+                  </label>
+                </div>
+                <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+                  <label className="sr-only" htmlFor="pa-scan-email">Email for the scan summary</label>
+                  <input
+                    id="pa-scan-email"
+                    type="email"
+                    className="input-dark flex-1"
+                    placeholder="you@your-store.com"
+                    value={scanEmail}
+                    onChange={(e) => setScanEmail(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === 'Enter') void gatedScanPdf(); }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => void gatedScanPdf()}
+                    disabled={scanGateState === 'saving'}
+                    className="btn-primary inline-flex items-center justify-center gap-2 disabled:opacity-50"
+                  >
+                    {scanGateState === 'saving' ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />}
+                    {scanGateState === 'done' ? 'Download the summary again' : 'Email me this scan summary'}
+                  </button>
+                </div>
+                <p className="mt-3 text-xs leading-relaxed text-slate-500">
+                  One personal follow-up on this scan — and nothing else unless you ask. Reply
+                  &apos;stop&apos; to any email and we stop.
+                </p>
+                {scanGateNote && <p className="mt-3 text-sm leading-relaxed text-slate-300">{scanGateNote}</p>}
+              </div>
+
+              <ExportButtons
+                tool={TOOL}
+                onCsv={() => {
+                  downloadCsv(
+                    `${reportFileStem(TOOL)}-scan.csv`,
+                    ['signature', 'family', 'state', 'ids'],
+                    [
+                      ...matrix.entries.map(
+                        (e) => [e.name, e.category, MATRIX_META[e.state].label, e.ids.join(' ')] as string[],
+                      ),
+                      ...alsoChecked.map(
+                        (f) => [f.label, 'Also checked', STATE_META[f.state].label, f.ids.join(' ')] as string[],
+                      ),
+                    ],
+                  );
+                }}
+                onCopy={async () => {
+                  const rep = buildScanReport();
+                  if (!rep) return;
+                  await copyText(
+                    plainSummary(rep, [
+                      ...matrix.entries
+                        .filter((e) => e.state === 'found' || e.state === 'partial')
+                        .map((e) => `Found in source: ${e.name}${e.ids.length ? ` (${e.ids.join(', ')})` : ''}`),
+                      ...matrix.entries
+                        .filter((e) => e.state === 'not-found')
+                        .map((e) => `Not found in source: ${e.name}`),
+                      ...outcome.duplicates,
+                    ]),
+                  );
+                }}
+              />
+
+              {/* ---- the evidence ---- */}
+              <h4 className="h-display mt-10 text-sm">The evidence, finding by finding</h4>
               {[
                 ['Found in the source', found],
                 ['Not found in the source', notFound],
@@ -354,8 +651,8 @@ export default function PixelAuditor() {
               ].map(
                 ([title, list]) =>
                   (list as SignalFinding[]).length > 0 && (
-                    <div key={title as string} className="mt-6">
-                      <h4 className="h-display text-sm">{title as string}</h4>
+                    <div key={title as string} className="mt-5">
+                      <p className="telemetry">{title as string}</p>
                       <ul className="mt-3 space-y-2">
                         {(list as SignalFinding[]).map((f) => (
                           <FindingRow key={f.id} f={f} />
@@ -372,6 +669,43 @@ export default function PixelAuditor() {
               </p>
             </div>
           )}
+        </section>
+
+        {/* ---- the coverage panel ---- */}
+        <section className="glass mt-6 rounded-lg p-6" aria-label="What the auditor recognises">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="h-display text-lg">What the auditor recognises</h2>
+            <p className="telemetry">{PIXEL_AUDITOR_SIGNATURE_COUNT} signatures · six families</p>
+          </div>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-400">
+            Detection combines three signals — the page globals a library sets, the script URLs
+            it loads from, and the requests visible in the page&apos;s own resource log — so a
+            pixel is caught even when a tag manager wraps its global. Every result shows which
+            signals proved it.
+          </p>
+          <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {PIXEL_AUDITOR_COVERAGE.map((group) => (
+              <div key={group.category} className="rounded-lg border border-slate-800 bg-slate-900/60 p-4">
+                <p className="telemetry">
+                  {group.category} · {group.category === 'Tag managers' ? 'containers + 1 signature' : `${group.signatureCount} signatures`}
+                </p>
+                <ul className="mt-3 space-y-1.5">
+                  {group.entries.map((e) => (
+                    <li key={e.name} className="flex items-baseline justify-between gap-2 text-sm">
+                      <span className="text-slate-200">{e.name}</span>
+                      <code className="font-mono text-[11px] text-cyan-200">{e.identifier}</code>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+          <p className="mt-4 text-xs leading-relaxed text-slate-500">
+            Google Tag Manager containers are detected as infrastructure (container IDs), not
+            counted among the {PIXEL_AUDITOR_SIGNATURE_COUNT} signatures. Anything a page loads
+            that matches no signature is still listed by hostname as an unidentified third-party
+            script — listed, never guessed at.
+          </p>
         </section>
 
         {/* ---- the full audit ---- */}
@@ -474,7 +808,7 @@ export default function PixelAuditor() {
         </div>
 
         {/* ---- install / launch list ---- */}
-        <section className="glass mt-6 rounded-lg p-6" aria-label="Get the Pixel Auditor">
+        <section id="get-extension" className="glass mt-6 rounded-lg p-6" aria-label="Get the Pixel Auditor">
           <div className="flex flex-wrap items-center gap-3">
             <span className="icon-chip h-10 w-10">
               <Chrome className="h-5 w-5" />

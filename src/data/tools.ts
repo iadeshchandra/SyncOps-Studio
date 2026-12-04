@@ -7,7 +7,7 @@
  * studio — can see how fresh the assumptions are.
  */
 
-export const TOOLS_UPDATED = '2026-12-02';
+export const TOOLS_UPDATED = '2026-12-04';
 export const TOOLS_UPDATED_LABEL = 'December 2026';
 
 export interface ToolMeta {
@@ -85,7 +85,7 @@ export const TOOLS: ToolMeta[] = [
     slug: 'pixel-auditor',
     name: 'Pixel Auditor',
     blurb:
-      'A free Chrome extension that audits the pixels and tags on any site you visit — 33 known signatures, the events they fire, duplicate warnings, and a funnel-walk coverage matrix. Plus a quick source scan, right here.',
+      'Scan your own site’s public source for the pixels and tags it runs — found vs missing across the 33 signatures the Pixel Auditor knows, with the gaps in plain words. Plus the free Chrome extension that audits any page live, in your browser.',
     benefit: 'See every pixel and tag on a page — the real ones, in your own browser.',
     status: 'live',
     phase: 'Free · Chrome extension',

@@ -2,6 +2,7 @@ import { firestoreSdk, getDb, isDemoMode } from './firebase';
 import { logAudit } from './admin';
 import { listAttention, listOrders, orderRef } from './portal';
 import { listLeads, markLeadFollowUpSent, markLeadRead, type Lead } from './leads';
+import { parseScanLabel } from './pixelScan';
 import { loadFollowUpTiming } from './followUpTiming';
 import type { ServiceLine, ServicePackage } from '../data/services';
 import { displayPrice } from '../data/services';
@@ -192,6 +193,43 @@ function draftParts(
       ].join('\n'),
     };
   }
+  if (lead.source === 'pixel-auditor-scan') {
+    // A scan lead's `domain` is the scan label (host · counts · top
+    // missing), parsed back here. The scan is unscored by design, so
+    // no score or grade is ever quoted — the draft talks about what
+    // the source read could and could not see, in plain words. The
+    // offer follows the gap: no server-side signs → the CAPI entry;
+    // anything else → the analytics entry. Book prices only.
+    const scan = parseScanLabel(lead.domain);
+    const host = scan?.host ?? lead.domain;
+    const missing = scan?.missing ?? '';
+    const serverMissing = /Server-side tracking signals/.test(missing);
+    const capi = lines.find((l) => l.id === 'capi');
+    const offerLine = serverMissing ? capi : analytics;
+    const offerAnchor = offerLine?.packages?.[0];
+    return {
+      subject: `Following up — your Pixel Auditor scan for ${host}`,
+      body: [
+        'Hi there,',
+        '',
+        missing && missing !== 'none'
+          ? `You scanned ${host} with the free Pixel Auditor source scan on ${date} and asked for the summary by email. The headline: the scan could not see ${missing} in the site's public source.`
+          : `You scanned ${host} with the free Pixel Auditor source scan on ${date} and asked for the summary by email. The headline: everything the scan knows how to look for was visible in the site's public source.`,
+        '',
+        'One honest limit, stated on the page and here: a source read sees the code as served — not events firing at checkout, and not the server-side half at all. What it cannot see is exactly what a proper check inside each platform’s own test tools settles.',
+        '',
+        offerAnchor
+          ? `If you'd like the gaps closed for you, our ${offerLine?.name ?? 'tracking'} work starts with ${offerAnchor.name} at ${displayPrice(offerAnchor)} — a fixed scope, no open-ended billing.`
+          : 'If you would like the gaps closed for you, we work at a fixed scope and price.',
+        '',
+        'Happy to walk you through what the scan found, with no obligation.',
+        '',
+        ...CLOSING,
+        '',
+        STOP_LINE,
+      ].join('\n'),
+    };
+  }
   return {
     subject: `Following up on your tracking check for ${lead.domain}`,
     body: [
@@ -227,6 +265,22 @@ function decideFollowUp(lead: LeadFacts, lines: ServiceLine[]): string {
   }
   if (lead.source === 'auditor' && lead.reportSent) {
     return `The hand report is already with them — this follow-up checks it landed and carries one offer: ${offer(entry)}, the entry fix for the patterns the report flagged.`;
+  }
+  if (lead.source === 'pixel-auditor-scan') {
+    // Scan leads carry score 0 / grade '—' BY DESIGN (a source read is
+    // never scored) — the score thresholds below must never see them,
+    // or the brief would call a healthy site "cold". The strategy is
+    // read from the scan label instead: what the source could not see.
+    const scan = parseScanLabel(lead.domain);
+    const missing = scan?.missing ?? '';
+    if (/Server-side tracking signals/.test(missing)) {
+      const capiEntry = lines.find((l) => l.id === 'capi')?.packages?.[0];
+      return `Pixel Auditor scan lead — the browser pixels showed in the source but no server-side signs did, so the draft names that gap and offers ${offer(capiEntry)}: the missing half is the server-side setup. The scan is unscored by design, so no score is quoted.`;
+    }
+    if (missing && missing !== 'none') {
+      return `Pixel Auditor scan lead — the source scan could not see ${missing}. The draft names those gaps and offers ${offer(entry)}, the entry fix for the browser-side foundations. The scan is unscored by design, so no score is quoted.`;
+    }
+    return `Pixel Auditor scan lead — the scan found everything it can judge in the source, so the draft skips the basics and offers ${offer(entry)} for what a source read cannot settle: whether the events arrive and deduplicate. The scan is unscored by design, so no score is quoted.`;
   }
   if (lead.score < 50) {
     return `Cold signal — score ${lead.score} (grade ${lead.grade}) means core tracking is missing. The draft leads with the worst gap and offers the entry fix: ${offer(entry)}. Smallest step, biggest missing piece.`;
@@ -512,6 +566,8 @@ export async function computeBrief(lines: ServiceLine[]): Promise<BriefResult> {
               ? `${lead.email} ran the signal leakage estimator on ${leadDate} — ${lead.domain} — and asked for the estimate by email. It is a model, not a measurement; nobody has followed up yet.`
               : lead.source === 'pixel-auditor-launch'
                 ? `${lead.email} joined the Pixel Auditor launch list on ${leadDate} (${lead.domain}) and is owed exactly one email: the launch announcement when the extension reaches the Chrome Web Store. Not a report lead — do not send a tracking follow-up.`
+                : lead.source === 'pixel-auditor-scan'
+                  ? `${lead.email} ran the Pixel Auditor source scan on ${leadDate} — ${lead.domain} — and asked for the summary by email. The scan is a source read and is unscored by design (no score exists to quote). Nobody has followed up yet.`
                 : `${lead.email} ran a free tracking check on ${leadDate} and scored ${lead.score} (grade ${lead.grade}). Nobody has followed up yet.`;
 
       // Quote requests (Get a Quote): the visitor explicitly asked for

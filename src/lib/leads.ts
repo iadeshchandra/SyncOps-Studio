@@ -38,13 +38,20 @@ export interface Lead {
   /** Owner-set lifecycle stage; absent = 'new'. See LeadStage. */
   stage?: LeadStage;
   /** Which magnet captured this lead: 'auditor' | 'tracking-checker' |
-   *  'signal-leakage-estimator' | 'quote' | 'pixel-auditor-launch'.
+   *  'signal-leakage-estimator' | 'quote' | 'pixel-auditor-launch' |
+   *  'pixel-auditor-scan'.
    *  Absent on leads captured before source tracking (2026-11-30).
    *  Estimator leads follow the quote precedent: score 0 / grade '—'
    *  (a model is not an assessment), with `domain` carrying the inputs
    *  label. Launch-list leads follow it too: score 0 / grade '—' (no
    *  assessment was made), with `domain` carrying the visitor's site
-   *  when they gave one, else the launch-list label. */
+   *  when they gave one, else the launch-list label. Scan leads
+   *  ('pixel-auditor-scan') follow the same precedent — a source read
+   *  is never scored — with `domain` carrying the scan label built by
+   *  scanLeadLabel() in lib/pixelScan.ts (host · counts · top missing),
+   *  which the brief parses back into plain words. Unlike launch-list
+   *  leads, scan leads ARE ordinary sendable tool leads: the visitor
+   *  scanned their own site and asked for the summary by email. */
   source?: string;
   /** First path the visitor's browser session landed on (e.g.
    *  '/notes/deduplication-explained') — the entry-page attribution

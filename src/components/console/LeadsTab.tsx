@@ -19,6 +19,7 @@ function sourceLabel(l: Lead): string {
   if (l.source === 'tracking-checker') return 'Tracking Checker';
   if (l.source === 'signal-leakage-estimator') return 'Signal Leakage Estimator';
   if (l.source === 'pixel-auditor-launch') return 'Pixel Auditor launch list';
+  if (l.source === 'pixel-auditor-scan') return 'Pixel Auditor scan';
   if (l.source === 'quote') return 'Quote request';
   return 'Web (early)';
 }
@@ -128,6 +129,7 @@ function sourceKey(l: Lead): string {
     l.source === 'tracking-checker' ||
     l.source === 'signal-leakage-estimator' ||
     l.source === 'pixel-auditor-launch' ||
+    l.source === 'pixel-auditor-scan' ||
     l.source === 'quote'
     ? l.source
     : 'web-early';
@@ -342,6 +344,7 @@ export default function LeadsTab() {
                 <option value="tracking-checker">Tracking Checker</option>
                 <option value="signal-leakage-estimator">Signal Leakage Estimator</option>
                 <option value="pixel-auditor-launch">Pixel Auditor launch list</option>
+                <option value="pixel-auditor-scan">Pixel Auditor scan</option>
                 <option value="quote">Quote request</option>
                 <option value="web-early">Web (early)</option>
               </select>

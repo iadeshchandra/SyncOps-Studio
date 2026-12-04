@@ -87,7 +87,7 @@ rmSync(dataDir, { recursive: true, force: true });
 const { PAGE_WORDS, PIPELINE_STEPS, PROOF_STATS, PROOF_QUOTES } = contentData;
 const { SERVICE_LINES, VERIFICATION_GUARANTEE } = servicesData;
 const { DEFAULT_ARTICLES } = articlesData;
-const { TOOLS } = toolsData;
+const { TOOLS, PIXEL_AUDITOR_COVERAGE, PIXEL_AUDITOR_SIGNATURE_COUNT } = toolsData;
 const { DEFAULT_PRODUCTS } = productsData;
 const { PLATFORM_PAGES } = platformsData;
 
@@ -212,7 +212,7 @@ const TOOL_HEADS = {
   'consent-mode-checker': ['Consent Mode v2 Checker & Generator', 'Since March 2024, Google requires four consent signals for ads features in the EEA — and the two new ones (ad_user_data and ad_personalization) are missing from most snippets we audit. Paste yours to check it, or generate a correct one.'],
   'sgtm-cost-estimator': ['Server-Side GTM Cost Estimator', '“How much does server-side tagging cost to run?” has two honest answers — a managed host that charges per request, or Google Cloud servers you run yourself at a mostly fixed cost. Put your traffic in and see both, with the assumptions printed.'],
   'signal-leakage-estimator': ['How much revenue are your pixels failing to report?', 'Your ad platforms only optimise on the conversions they receive — and browser pixels lose a share of them to Safari and Firefox tracking prevention, iOS privacy rules and ad blockers. Two numbers you already know — your ad spend and your reported ROAS — are enough to model what that missing share is worth. It is a model with its assumptions printed below, not a measurement of your store.'],
-  'pixel-auditor': ['Every pixel and tag on a page — seen from inside the browser', 'The SyncOps Pixel Auditor is a free Chrome extension that audits the page you are looking at, in your own browser: which pixels and tags are really installed, the IDs they carry, the events they fire, and the ones installed twice. No server reads your site from outside and guesses — the audit happens where the tags actually run.'],
+  'pixel-auditor': ['Which pixels and tags is your site running — and which is it missing?', 'Enter your site and the quick source scan reads its publicly served code — the homepage source and the published GTM container — then lines it up against the 33 tracking signatures the Pixel Auditor knows: found, not found, and honestly marked where a source read cannot judge. The gaps come back in plain words, and the fix is one click from the results. The full audit — the free Chrome extension — does the same job inside your browser, where runtime-injected tags are visible too.'],
 };
 
 function bodyFor(route) {
@@ -248,6 +248,27 @@ function bodyFor(route) {
     return bodyBlock(article.title, article.excerpt, [
       ...articleBodySections(article),
       section('More field notes', linkList([['/notes', 'Field Notes', 'repairs and guides from real engagements'], ['/case-studies', 'Case studies', 'documented repairs with the proof attached']])),
+    ]);
+  }
+
+  if (path === '/tools/pixel-auditor') {
+    // The funnel page gets a hand-shaped snapshot: the scan first,
+    // what it returns, and the two exits — generated from the same
+    // code data (TOOLS, the coverage table, SERVICE_LINES) the app
+    // renders, like every other snapshot here.
+    const [h1, intro] = TOOL_HEADS['pixel-auditor'];
+    return bodyBlock(h1, intro, [
+      section('Scan your own site first', pTag('The quick source scan reads your homepage source and your published GTM container — the same public code every visitor’s browser downloads — and checks it against the signatures below. It reads the page’s code as served: tags injected at runtime and the events a page fires are only visible to the full audit in your browser. The scan is never scored — a source read is not an audit.')),
+      section('Found vs missing, and the gaps in plain words', pTag('Results come back as found in the source, not found in the source, or honestly marked where a source read cannot judge — followed by a plain-words summary of what the gaps cost: the platforms that are optimising on partial data, the server-side half no source can see, and the consent signals that may be missing.')),
+      section('Two ways forward from the results', linkList([
+        ['/services/capi', 'Server-Side Tracking & CAPI Setup', 'the fix when the pixels are installed but the server half is missing'],
+        ['/services/analytics', 'Analytics & Pixel Setup', 'the fix when the browser basics themselves are missing'],
+        ['/services/deep-test', 'Deep Test for AI-Built Apps', 'not sure — have everything verified in the platforms’ own test tools'],
+      ]) + pTag('Or take the free Pixel Auditor Chrome extension: the full audit runs in your own browser, on any page you visit. It is in final testing — the launch list on the page is the way in, with one announcement email when it reaches the Chrome Web Store.')),
+      section(`What the auditor recognises — ${PIXEL_AUDITOR_SIGNATURE_COUNT} signatures`, PIXEL_AUDITOR_COVERAGE.map((g) =>
+        `<h3>${esc(clean(g.category))}</h3>${listOf(g.entries.map((e) => esc(clean(e.name))))}`,
+      ).join('')),
+      section('All free tools', linkList(TOOLS.map((t) => [`/tools/${t.slug}`, t.name, t.blurb]))),
     ]);
   }
 
@@ -490,7 +511,7 @@ const routes = [
   P('/tools/consent-mode-checker', 'Consent Mode v2 Checker & Generator — SyncOps Studio', 'Paste your consent snippet and check all four Consent Mode v2 signals — ad_storage, analytics_storage, ad_user_data, ad_personalization — or generate a correct default snippet. Free, in your browser.'),
   P('/tools/sgtm-cost-estimator', 'Server-Side GTM Cost Estimator — SyncOps Studio', 'What would server-side GTM hosting really cost you? Sessions in, an honest Stape vs Google Cloud Run comparison out — assumptions and sources printed. Free, no sign-up.'),
   P('/tools/signal-leakage-estimator', 'Signal Leakage Estimator — SyncOps Studio', 'Ad spend and reported ROAS in — an estimate of the revenue your ad platforms never report because browser pixels miss conversions to ITP, iOS privacy and ad blockers. The model is printed on the page. Free, no sign-up.'),
-  P('/tools/pixel-auditor', 'Pixel Auditor — SyncOps Studio', 'A free Chrome extension that audits every pixel and tag on any page you visit — 33 signatures, fired events, duplicate warnings and a funnel-walk coverage matrix. Plus a quick source scan of your own site, right here.'),
+  P('/tools/pixel-auditor', 'Pixel Auditor — SyncOps Studio', 'Scan your own site’s public source for the pixels and tags it runs — found vs missing across 33 known signatures, with the gaps in plain words and the fix one click away. Plus the free Chrome extension for the full in-browser audit.'),
   P('/privacy/pixel-auditor', 'Pixel Auditor Privacy Policy — SyncOps Studio', 'The SyncOps Pixel Auditor Chrome extension collects no data, makes no network calls, and keeps funnel-walk recordings only in your browser’s session storage. Its full privacy policy.'),
   P('/reviews', 'Reviews — SyncOps Studio', 'What clients say about SyncOps Studio: a public 4.9/5 record across 323 Fiverr reviews, plus reviews from completed studio engagements.'),
   P('/notes', 'Field Notes — SyncOps Studio', 'Field notes from real tracking engagements: what broke, how it was diagnosed, and what fixed it — Meta CAPI, TikTok Events API, Microsoft Ads and more.'),
