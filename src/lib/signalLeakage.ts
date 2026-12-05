@@ -1,4 +1,4 @@
-import { LEAKAGE_BAND } from '../data/tools';
+import { LEAKAGE_BAND, RECOVERY_BAND } from '../data/tools';
 
 /**
  * Signal leakage model — pure functions so the golden battery in
@@ -13,6 +13,17 @@ import { LEAKAGE_BAND } from '../data/tools';
  * number divided by 0.70. Annual figures are the unrounded monthly
  * figures × 12 (rounding happens only at display), so a monthly leak of
  * $51,428.57… annualises to $617,143, not $51,429 × 12.
+ *
+ * The honest limit, named on the page: Meta and Google already model
+ * some of the missing conversions back into the reported ROAS, so the
+ * reported figure is not purely measured conversions. This model treats
+ * reported revenue as if every reported conversion were measured, so it
+ * can overstate the true revenue. No correction factor is applied — no
+ * public number says how much of the gap is already modelled back.
+ *
+ * The recoverable line is leakage × the 30–50% recovery band the Lost
+ * Conversions Calculator uses: the share of the leak server-side
+ * tracking typically recovers, never all of it.
  */
 export interface SignalLeakageInput {
   /** Monthly ad spend in USD. */
@@ -39,6 +50,13 @@ export interface SignalLeakageResult {
   /** Annualised band edges. */
   bandLowYear: number;
   bandHighYear: number;
+  /** Monthly leakage server-side tracking typically recovers
+   *  (leakage × 30–50%, the Lost Conversions Calculator's band). */
+  recoverableLow: number;
+  recoverableHigh: number;
+  /** Annualised recoverable leakage. */
+  recoverableLowYear: number;
+  recoverableHighYear: number;
   /** Share of true revenue the platforms do capture (1 − loss rate). */
   capturedShare: number;
 }
@@ -55,6 +73,8 @@ export function computeSignalLeakage(input: SignalLeakageInput): SignalLeakageRe
   const leakage = atLoss(reported, loss);
   const bandLow = atLoss(reported, LEAKAGE_BAND.low);
   const bandHigh = atLoss(reported, LEAKAGE_BAND.high);
+  const recoverableLow = leakage * RECOVERY_BAND.low;
+  const recoverableHigh = leakage * RECOVERY_BAND.high;
   return {
     valid: spend > 0 && roas > 0,
     reportedRevenue: reported,
@@ -65,6 +85,10 @@ export function computeSignalLeakage(input: SignalLeakageInput): SignalLeakageRe
     bandHigh,
     bandLowYear: bandLow * 12,
     bandHighYear: bandHigh * 12,
+    recoverableLow,
+    recoverableHigh,
+    recoverableLowYear: recoverableLow * 12,
+    recoverableHighYear: recoverableHigh * 12,
     capturedShare: 1 - loss,
   };
 }

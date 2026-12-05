@@ -9,7 +9,7 @@ import { CONSENT_MODE_KEYS, TRACKING_SIGNATURES } from '../data/tools';
  * to an honest "couldn't check", never to a guessed "not found".
  */
 
-export type SignalState = 'found' | 'not-found' | 'unknown';
+export type SignalState = 'found' | 'partial' | 'not-found' | 'unknown';
 
 export interface SignalFinding {
   id: string;
@@ -89,21 +89,29 @@ export function scanTracking(
     };
   });
 
-  // Consent Mode v2 — count how many of the four keys appear.
+  // Consent Mode v2 — all four keys, or it is not v2. Two or three
+  // keys is a v1 snippet with v2 keys starting to appear, and calling
+  // that "found" would certify a v1 setup as v2. Partial names the
+  // missing keys, so the visitor knows exactly what is left.
   const keysFound = CONSENT_MODE_KEYS.filter((k) => combined.includes(k));
+  const keysMissing = CONSENT_MODE_KEYS.filter((k) => !combined.includes(k));
   findings.push({
     id: 'consent-mode',
     label: 'Consent Mode v2 signals',
     kind: 'consent',
     core: false,
-    state: !hasAny ? 'unknown' : keysFound.length >= 2 ? 'found' : 'not-found',
+    state: !hasAny ? 'unknown' : keysFound.length === 4 ? 'found' : keysFound.length >= 2 ? 'partial' : 'not-found',
     ids: keysFound as unknown as string[],
     fix: 'Send all four Consent Mode v2 defaults before the tags load, update them on the visitor’s choice, and verify both states — that ordering is what a full audit checks live.',
     evidence: !hasAny
       ? 'Nothing could be read, so this was not checked.'
-      : keysFound.length >= 2
-        ? `Consent Mode keys present in public code: ${keysFound.join(', ')}. This shows signals are configured — not that they are correct before and after consent.`
-        : 'Fewer than two of the four Consent Mode v2 keys (ad_storage, analytics_storage, ad_user_data, ad_personalization) appear in the public code read.',
+      : keysFound.length === 4
+        ? `All four Consent Mode v2 keys present in public code: ${keysFound.join(', ')}. This shows signals are configured — not that they are correct before and after consent.`
+        : keysFound.length >= 2
+          ? `Consent Mode v2 is only partly configured — present: ${keysFound.join(', ')}. Missing: ${keysMissing.join(', ')}. Without all four keys, this is not a v2 setup.`
+          : keysFound.length === 1
+            ? `Only ${keysFound[0]} appears in the public code read — missing: ${keysMissing.join(', ')}.`
+            : 'None of the four Consent Mode v2 keys (ad_storage, analytics_storage, ad_user_data, ad_personalization) appear in the public code read.',
   });
 
   // Server-side *signals* — signs only, never proof of CAPI.
@@ -162,23 +170,37 @@ export function scanTracking(
     }
   }
 
-  const core = findings.filter((f) => f.core && f.state !== 'unknown');
-  const foundCount = core.filter((f) => f.state === 'found').length;
+  // The score grades the stack found — not the platforms the store
+  // does not use. A correct GA4+Meta-only stack used to score 40/100
+  // because three platforms it never ran counted as failures; that
+  // punished a good setup for being small. Now the score counts only
+  // the checks that apply: the core platforms actually found, plus
+  // Consent Mode v2 (found = full credit, partial = half, missing =
+  // none). Server-side signals stay out — signs only, never proof.
+  // With no platform found there is no stack to grade, so there is no
+  // score at all: consent keys alone must never certify a store with
+  // no tracking.
+  const platformsFound = findings.filter((f) => f.core && f.kind === 'platform' && f.state === 'found');
+  const consent = findings.find((f) => f.id === 'consent-mode');
+  const consentCredit = consent?.state === 'found' ? 1 : consent?.state === 'partial' ? 0.5 : 0;
+  const consentApplies = consent !== undefined && consent.state !== 'unknown';
+  const evaluable = platformsFound.length + (consentApplies ? 1 : 0);
+  const foundCount = platformsFound.length + consentCredit;
   const score =
-    core.length === 0
+    platformsFound.length === 0
       ? null
       : {
           found: foundCount,
-          evaluable: core.length,
-          pct: Math.round((foundCount / core.length) * 100),
+          evaluable,
+          pct: Math.round((foundCount / evaluable) * 100),
           grade:
-            (foundCount / core.length) * 100 >= 90
+            (foundCount / evaluable) * 100 >= 90
               ? 'A'
-              : (foundCount / core.length) * 100 >= 75
+              : (foundCount / evaluable) * 100 >= 75
                 ? 'B'
-                : (foundCount / core.length) * 100 >= 60
+                : (foundCount / evaluable) * 100 >= 60
                   ? 'C'
-                  : (foundCount / core.length) * 100 >= 40
+                  : (foundCount / evaluable) * 100 >= 40
                     ? 'D'
                     : 'F',
         };

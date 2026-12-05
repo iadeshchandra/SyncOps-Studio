@@ -29,6 +29,7 @@ type Mode = 'url' | 'gtm' | 'paste';
 
 const STATE_META = {
   found: { icon: CheckCircle2, label: 'Found', cls: 'border-emerald-400/30 bg-emerald-400/10 text-emerald-200' },
+  partial: { icon: CheckCircle2, label: 'Partly configured', cls: 'border-cyan-400/30 bg-cyan-400/10 text-cyan-200' },
   'not-found': { icon: XCircle, label: 'Not found in public code', cls: 'border-amber-400/30 bg-amber-400/10 text-amber-200' },
   unknown: { icon: HelpCircle, label: "Couldn't check", cls: 'border-slate-500/30 bg-slate-400/10 text-slate-300' },
 } as const;
@@ -195,11 +196,14 @@ export default function TrackingChecker() {
       tool: TOOL,
       title: `Lite Tracking Check — ${target}`,
       subtitle: outcome.score
-        ? `Public-signals score ${outcome.score.pct}/100 (grade ${outcome.score.grade}) — ${outcome.score.found} of ${outcome.score.evaluable} core signals found in public code`
-        : 'No score — nothing could be evaluated',
+        ? `Public-signals score ${outcome.score.pct}/100 (grade ${outcome.score.grade}) — ${outcome.score.found} of ${outcome.score.evaluable} checks that apply to the stack found`
+        : outcome.sourcesRead.length === 0
+          ? 'No score — nothing could be evaluated'
+          : 'No score — no ad platform was found to grade',
       sections: [
         { heading: 'What was read', lines: [outcome.sourcesRead.join(' · ') || 'Nothing could be read.'] },
         ...(group('found').length ? [{ heading: 'Found', table: tableOf(group('found')) }] : []),
+        ...(group('partial').length ? [{ heading: 'Partly configured', table: tableOf(group('partial')) }] : []),
         ...(group('not-found').length ? [{ heading: 'Not found in public code', table: tableOf(group('not-found')) }] : []),
         ...(group('unknown').length ? [{ heading: "Couldn't check", table: tableOf(group('unknown')) }] : []),
         ...(outcome.duplicates.length ? [{ heading: 'Duplicates & multiples', lines: outcome.duplicates }] : []),
@@ -271,6 +275,7 @@ export default function TrackingChecker() {
         : [];
 
   const found = outcome?.findings.filter((f) => f.state === 'found') ?? [];
+  const partial = outcome?.findings.filter((f) => f.state === 'partial') ?? [];
   const notFound = outcome?.findings.filter((f) => f.state === 'not-found') ?? [];
   const unknown = outcome?.findings.filter((f) => f.state === 'unknown') ?? [];
 
@@ -444,8 +449,9 @@ export default function TrackingChecker() {
                   <div>
                     <h2 className="h-display text-xl">Public-signals score for {target}</h2>
                     <p className="mt-1 text-sm leading-relaxed text-slate-400">
-                      {outcome.score.found} of {outcome.score.evaluable} core signals found in public code. This
-                      scores only what could actually be checked — it is not a grade of your whole tracking setup.
+                      {outcome.score.found} of {outcome.score.evaluable} checks that apply to the stack found.
+                      Platforms you don&apos;t use aren&apos;t scored against you — the score grades the stack you
+                      have, plus Consent Mode v2. It is not a grade of your whole tracking setup.
                     </p>
                     <p className="mt-2 text-xs text-slate-400">Read: {outcome.sourcesRead.join(' · ')}</p>
                   </div>
@@ -467,6 +473,7 @@ export default function TrackingChecker() {
 
             {[
               ['Found', found],
+              ['Partly configured', partial],
               ['Not found in public code', notFound],
               ["Couldn't check", unknown],
             ].map(
@@ -541,9 +548,10 @@ export default function TrackingChecker() {
                   filename={`${reportFileStem(TOOL)}.pdf`}
                   summaryBullets={[
                     ...(outcome.score
-                      ? [`Public-signals score ${outcome.score.pct}/100 (grade ${outcome.score.grade}) — ${outcome.score.found} of ${outcome.score.evaluable} core signals found.`]
+                      ? [`Public-signals score ${outcome.score.pct}/100 (grade ${outcome.score.grade}) — ${outcome.score.found} of ${outcome.score.evaluable} checks that apply to the stack found.`]
                       : []),
                     ...found.map((f) => `Found: ${f.label}${f.ids.length ? ` (${f.ids.join(', ')})` : ''}`),
+                    ...partial.map((f) => `Partly configured: ${f.label} — ${f.evidence}`),
                     ...notFound.map((f) => `Not found in public code: ${f.label}`),
                     ...outcome.duplicates,
                   ]}
@@ -566,9 +574,10 @@ export default function TrackingChecker() {
                 await copyText(
                   plainSummary(rep, [
                     ...(outcome.score
-                      ? [`Public-signals score ${outcome.score.pct}/100 (grade ${outcome.score.grade}) — ${outcome.score.found} of ${outcome.score.evaluable} core signals found.`]
+                      ? [`Public-signals score ${outcome.score.pct}/100 (grade ${outcome.score.grade}) — ${outcome.score.found} of ${outcome.score.evaluable} checks that apply to the stack found.`]
                       : []),
                     ...found.map((f) => `Found: ${f.label}${f.ids.length ? ` (${f.ids.join(', ')})` : ''}`),
+                    ...partial.map((f) => `Partly configured: ${f.label} — ${f.evidence}`),
                     ...notFound.map((f) => `Not found in public code: ${f.label}`),
                     ...outcome.duplicates,
                   ]),

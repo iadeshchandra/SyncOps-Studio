@@ -11,7 +11,7 @@ import { saveLead, tooFastToBeHuman, hasLeadThrottle, setLeadThrottle } from '..
 import { pingLeadAlert } from '../../lib/leadAlert';
 import { postLeadToBrevo } from '../../lib/brevo';
 import { UTM_PRESETS } from '../../data/tools';
-import { buildUtmUrl, cleanUtmValue } from '../../lib/utm';
+import { buildBulkUtmRows, buildUtmUrl, cleanUtmValue, utmBaseError } from '../../lib/utm';
 import ExportButtons from '../../components/ExportButtons';
 import { copyText, downloadCsv as downloadCsvFile, downloadPdf, plainSummary, reportFileStem, type ToolReport } from '../../lib/report';
 
@@ -78,14 +78,24 @@ export default function UtmBuilder() {
     [base, cSource, cMedium, cCampaign, cTerm, cContent],
   );
 
+  const singleBaseError = useMemo(() => utmBaseError(base), [base]);
+
   const bulkRows = useMemo(() => {
     if (mode !== 'bulk') return [];
-    return bulkBases
-      .split('\n')
-      .map((b) => b.trim())
-      .filter(Boolean)
-      .map((b) => ({ base: b, url: buildUtmUrl(b, { source: cSource, medium: cMedium, campaign: cCampaign }) }));
-  }, [mode, bulkBases, cSource, cMedium, cCampaign]);
+    return buildBulkUtmRows(
+      bulkBases
+        .split('\n')
+        .map((b) => b.trim())
+        .filter(Boolean),
+      { source: cSource, medium: cMedium, campaign: cCampaign, term: cTerm, content: cContent },
+    );
+  }, [mode, bulkBases, cSource, cMedium, cCampaign, cTerm, cContent]);
+
+  // Only the rows with a real link go into Copy-all, the CSV, the PDF
+  // and the emailed sheet. The bad lines stay visible in the list with
+  // their error — flagged, never dropped silently.
+  const validBulkRows = useMemo(() => bulkRows.filter((r) => !r.error), [bulkRows]);
+  const bulkBadCount = bulkRows.length - validBulkRows.length;
 
   const copy = async (text: string, key: string) => {
     try {
@@ -109,8 +119,8 @@ export default function UtmBuilder() {
   const downloadCsv = () => {
     const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
     const lines = [
-      ['landing_url', 'utm_source', 'utm_medium', 'utm_campaign', 'full_url'].join(','),
-      ...bulkRows.map((r) => [esc(r.base), esc(cSource), esc(cMedium), esc(cCampaign), esc(r.url)].join(',')),
+      ['landing_url', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'full_url'].join(','),
+      ...validBulkRows.map((r) => [esc(r.base), esc(cSource), esc(cMedium), esc(cCampaign), esc(cTerm), esc(cContent), esc(r.url)].join(',')),
     ];
     const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
     const a = document.createElement('a');
@@ -137,6 +147,8 @@ export default function UtmBuilder() {
             ['utm_source', cSource || '—'],
             ['utm_medium', cMedium || '—'],
             ['utm_campaign', cCampaign || '—'],
+            ...(cTerm ? [['utm_term', cTerm]] : []),
+            ...(cContent ? [['utm_content', cContent]] : []),
           ],
         },
       },
@@ -377,18 +389,18 @@ export default function UtmBuilder() {
             <label htmlFor="utm-campaign" className="label-dark mt-5 block">Campaign</label>
             <input id="utm-campaign" className="input-dark" value={campaign} onChange={(e) => { markStarted(); setCampaign(e.target.value); }} />
 
-            {mode === 'single' && (
-              <div className="mt-5 grid grid-cols-2 gap-3">
-                <div>
-                  <label htmlFor="utm-term" className="label-dark block">Term (optional)</label>
-                  <input id="utm-term" className="input-dark" value={term} onChange={(e) => { markStarted(); setTerm(e.target.value); }} />
-                </div>
-                <div>
-                  <label htmlFor="utm-content" className="label-dark block">Content (optional)</label>
-                  <input id="utm-content" className="input-dark" value={content} onChange={(e) => { markStarted(); setContent(e.target.value); }} />
-                </div>
+            {/* Term and content apply in both modes — single and bulk
+                build the same parameters, so the fields are shared. */}
+            <div className="mt-5 grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="utm-term" className="label-dark block">Term (optional)</label>
+                <input id="utm-term" className="input-dark" value={term} onChange={(e) => { markStarted(); setTerm(e.target.value); }} />
               </div>
-            )}
+              <div>
+                <label htmlFor="utm-content" className="label-dark block">Content (optional)</label>
+                <input id="utm-content" className="input-dark" value={content} onChange={(e) => { markStarted(); setContent(e.target.value); }} />
+              </div>
+            </div>
 
             <label className="mt-5 flex cursor-pointer items-center gap-2.5 text-sm text-slate-300">
               <input type="checkbox" checked={lower} onChange={(e) => setLower(e.target.checked)} className="h-4 w-4 accent-cyan-400" />
@@ -400,9 +412,13 @@ export default function UtmBuilder() {
             {mode === 'single' ? (
               <div className="glass rounded-lg p-6">
                 <h2 className="h-display text-lg">Your link</h2>
-                <p className="mt-4 break-all rounded-lg border border-slate-800 bg-slate-900/60 p-4 font-mono text-sm text-cyan-200">
-                  {singleUrl || 'Add a landing page URL to build your link.'}
-                </p>
+                {singleBaseError ? (
+                  <p className="mt-4 rounded-lg border border-rose-500/40 bg-rose-500/10 p-4 text-sm leading-relaxed text-rose-200">{singleBaseError}</p>
+                ) : (
+                  <p className="mt-4 break-all rounded-lg border border-slate-800 bg-slate-900/60 p-4 font-mono text-sm text-cyan-200">
+                    {singleUrl || 'Add a landing page URL to build your link.'}
+                  </p>
+                )}
                 <button type="button" disabled={!singleUrl} onClick={() => copy(singleUrl, 'single')} className="btn-primary mt-4 inline-flex items-center gap-1.5 disabled:opacity-50">
                   {copied === 'single' ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                   {copied === 'single' ? 'Copied' : 'Copy link'}
@@ -437,12 +453,19 @@ export default function UtmBuilder() {
             ) : (
               <div className="glass rounded-lg p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h2 className="h-display text-lg">{bulkRows.length} links</h2>
+                  <h2 className="h-display text-lg">
+                    {validBulkRows.length} link{validBulkRows.length === 1 ? '' : 's'}
+                    {bulkBadCount > 0 && (
+                      <span className="ml-2 text-sm font-normal text-rose-300">
+                        · {bulkBadCount} line{bulkBadCount === 1 ? '' : 's'} could not be built — see below
+                      </span>
+                    )}
+                  </h2>
                   <div className="flex gap-2">
-                    <button type="button" disabled={bulkRows.length === 0} onClick={() => copy(bulkRows.map((r) => r.url).join('\n'), 'all')} className="btn-ghost inline-flex items-center gap-1.5 disabled:opacity-50">
+                    <button type="button" disabled={validBulkRows.length === 0} onClick={() => copy(validBulkRows.map((r) => r.url).join('\n'), 'all')} className="btn-ghost inline-flex items-center gap-1.5 disabled:opacity-50">
                       {copied === 'all' ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />} Copy all
                     </button>
-                    <button type="button" disabled={bulkRows.length === 0} onClick={downloadCsv} className="btn-primary inline-flex items-center gap-1.5 disabled:opacity-50">
+                    <button type="button" disabled={validBulkRows.length === 0} onClick={downloadCsv} className="btn-primary inline-flex items-center gap-1.5 disabled:opacity-50">
                       <Download className="h-4 w-4" /> CSV
                     </button>
                   </div>
@@ -450,26 +473,35 @@ export default function UtmBuilder() {
                 <div className="mt-4 space-y-2">
                   {bulkRows.map((r, i) => (
                     <div key={i} className="flex items-start gap-2 rounded-lg border border-slate-800 bg-slate-900/60 p-3">
-                      <p className="min-w-0 flex-1 break-all font-mono text-xs leading-relaxed text-cyan-200">{r.url}</p>
-                      <button type="button" onClick={() => copy(r.url, `row-${i}`)} className="shrink-0 rounded-md border border-slate-700 p-1.5 text-slate-300 transition-colors hover:border-cyan-600" aria-label="Copy this link">
-                        {copied === `row-${i}` ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
-                      </button>
+                      {r.error ? (
+                        <div className="min-w-0 flex-1">
+                          <p className="break-all font-mono text-xs leading-relaxed text-slate-400">{r.base}</p>
+                          <p className="mt-1 text-xs leading-relaxed text-rose-300">{r.error}</p>
+                        </div>
+                      ) : (
+                        <>
+                          <p className="min-w-0 flex-1 break-all font-mono text-xs leading-relaxed text-cyan-200">{r.url}</p>
+                          <button type="button" onClick={() => copy(r.url, `row-${i}`)} className="shrink-0 rounded-md border border-slate-700 p-1.5 text-slate-300 transition-colors hover:border-cyan-600" aria-label="Copy this link">
+                            {copied === `row-${i}` ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+                          </button>
+                        </>
+                      )}
                     </div>
                   ))}
                   {bulkRows.length === 0 && <p className="text-sm text-slate-400">Add at least one landing page URL.</p>}
                 </div>
-                {bulkRows.length > 0 && (
+                {validBulkRows.length > 0 && (
                   <ExportButtons
                     tool={TOOL}
-                    onPdf={() => downloadPdf(buildUtmReport(bulkRows))}
+                    onPdf={() => downloadPdf(buildUtmReport(validBulkRows))}
                     onCopy={async () => {
                       await copyText(
-                        plainSummary(buildUtmReport(bulkRows), bulkRows.slice(0, 10).map((r) => r.url)),
+                        plainSummary(buildUtmReport(validBulkRows), validBulkRows.slice(0, 10).map((r) => r.url)),
                       );
                     }}
                   />
                 )}
-                {bulkRows.length > 0 && emailForm(bulkRows)}
+                {validBulkRows.length > 0 && emailForm(validBulkRows)}
               </div>
             )}
 

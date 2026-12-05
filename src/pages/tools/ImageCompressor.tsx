@@ -14,6 +14,7 @@ import { copyText, downloadPdf, reportFileStem } from '../../lib/report';
 import {
   analyseImage,
   buildImageReport,
+  countGifFrames,
   fitDimensions,
   formatBytes,
   formatWord,
@@ -98,8 +99,10 @@ export default function ImageCompressor() {
   // Read the file: the browser measures its real dimensions from the
   // bytes on this device. A file that is not a picture, or whose size
   // the browser cannot read, gets a plain-words error — never a
-  // guessed dimension.
-  const chooseFile = (file: File | undefined) => {
+  // guessed dimension. For GIFs the frame count is read from the bytes
+  // first, so an animated GIF warns before it is compressed — canvas
+  // drawImage keeps only the first frame.
+  const chooseFile = async (file: File | undefined) => {
     if (!file) return;
     markStarted();
     setError('');
@@ -110,6 +113,14 @@ export default function ImageCompressor() {
     if (!file.type.startsWith('image/')) {
       setError('That file is not an image — choose a JPG, PNG, WebP, GIF or AVIF file.');
       return;
+    }
+    let frames: number | undefined;
+    if (file.type === 'image/gif') {
+      try {
+        frames = countGifFrames(new Uint8Array(await file.arrayBuffer()));
+      } catch {
+        frames = undefined;
+      }
     }
     const url = URL.createObjectURL(file);
     const img = new Image();
@@ -122,7 +133,7 @@ export default function ImageCompressor() {
       if (originalUrl) URL.revokeObjectURL(originalUrl);
       setFileName(file.name);
       setOriginalUrl(url);
-      setOriginal({ name: file.name, mime: file.type, width: img.naturalWidth, height: img.naturalHeight, size: file.size });
+      setOriginal({ name: file.name, mime: file.type, width: img.naturalWidth, height: img.naturalHeight, size: file.size, frames });
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);

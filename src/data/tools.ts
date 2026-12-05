@@ -165,12 +165,26 @@ export const TOOLS: ToolMeta[] = [
  * "Missed share" is the portion of real conversions ad platforms fail to
  * record because of Safari/Firefox tracking prevention, ad blockers and
  * consent refusals under browser-only (pixel) tracking. The platform
- * presets below are starting points inside the commonly reported
- * 10–30% range — the visitor can move the slider; nothing is hidden.
- * The recovery band is NOT 100%: server-side tracking recovers a share
- * of the missed events, never all of them.
+ * presets below start at the low end of each platform's published loss
+ * range (PUBLISHED_LOSS_RANGES) — the visitor can move the slider;
+ * nothing is hidden. The recovery band is NOT 100%: server-side
+ * tracking recovers a share of the missed events, never all of them.
  */
 export const RECOVERY_BAND = { low: 0.3, high: 0.5 } as const;
+
+/**
+ * The published per-platform loss ranges both loss tools cite, in the
+ * same words in both places — LeadJourney's published table ("Typical
+ * conversion loss by platform", from public studies and LeadJourney
+ * customer audits): Meta 30–50%, Google 15–35%, LinkedIn 25–45%,
+ * TikTok 35–55%, Microsoft 15–30% of real conversions unreported by
+ * a browser pixel without a server-side feed. The two tools model the
+ * loss differently — the LC presets start at each platform's low end,
+ * the SLE models one 25–35% band — but the citation they show is one
+ * story, not two.
+ */
+export const PUBLISHED_LOSS_RANGES =
+  'Published loss ranges (LeadJourney, from public studies and customer audits): Meta 30–50%, Google 15–35%, TikTok 35–55% of real conversions go unreported by a browser pixel without a server-side feed.';
 
 export interface PlatformPreset {
   id: string;
@@ -183,26 +197,26 @@ export const PLATFORM_PRESETS: PlatformPreset[] = [
   {
     id: 'meta',
     label: 'Meta (Facebook / Instagram)',
-    missedShare: 0.25,
-    note: 'iOS and Safari weigh heaviest here — Apple’s tracking prevention hits Meta’s browser pixel hardest.',
+    missedShare: 0.3,
+    note: 'Published loss range 30–50% — iOS and Safari weigh heaviest here: Apple’s tracking prevention hits Meta’s browser pixel hardest.',
   },
   {
     id: 'google',
     label: 'Google Ads',
     missedShare: 0.15,
-    note: 'Google’s own signals and signed-in users soften the loss; blockers and consent refusals still bite.',
+    note: 'Published loss range 15–35% — Google’s own signals and signed-in users soften the loss; blockers and consent refusals still bite.',
   },
   {
     id: 'tiktok',
     label: 'TikTok',
-    missedShare: 0.2,
-    note: 'A young, mobile-first audience — mostly in-app browsers and Safari, where browser pixels lose the most.',
+    missedShare: 0.35,
+    note: 'Published loss range 35–55% — a young, mobile-first audience, mostly in-app browsers and Safari, where browser pixels lose the most.',
   },
   {
     id: 'mixed',
     label: 'A mix of platforms',
-    missedShare: 0.2,
-    note: 'A blended starting point across Meta, Google and TikTok traffic.',
+    missedShare: 0.3,
+    note: 'A blended starting point across Meta, Google and TikTok traffic — the published ranges run 15–55% across the three.',
   },
 ];
 
@@ -505,7 +519,9 @@ export const SGTM_PRICING_SOURCE =
  * prevention (ITP/ETP), iOS privacy rules and ad blockers. The 25–35%
  * band below is an industry estimate range — the model's own declared
  * assumption, shown on the page — NOT a measurement of any visitor's
- * store. The visitor picks where in the band their audience likely sits;
+ * store. The published per-platform ranges (PUBLISHED_LOSS_RANGES)
+ * are cited alongside it on the page, so the two loss tools tell one
+ * story. The visitor picks where in the band their audience likely sits;
  * the band edges (25% / 35%) frame every result. An audit measures the
  * real number; this tool models it.
  */
@@ -540,7 +556,8 @@ export const LEAKAGE_RATE_PRESETS: LeakageRatePreset[] = [
 ];
 
 export const LEAKAGE_HONEST_COPY =
-  'This estimator models signal loss with one declared assumption: browser pixels typically miss 25–35% of conversions to ITP, iOS privacy rules and ad blockers — an industry estimate range, not a measurement of your store. The maths treats your reported revenue as the captured share of reality (at a 30% loss, reported ÷ 0.70 = reality). Your real loss depends on your audience’s browsers, devices and consent rates; an audit measures it on your own accounts instead of modelling it.';
+  'This estimator models signal loss with one declared assumption: browser pixels typically miss 25–35% of conversions to ITP, iOS privacy rules and ad blockers — an industry estimate range, not a measurement of your store. The maths treats your reported revenue as the captured share of reality (at a 30% loss, reported ÷ 0.70 = reality). Your real loss depends on your audience’s browsers, devices and consent rates; an audit measures it on your own accounts instead of modelling it. ' +
+  PUBLISHED_LOSS_RANGES;
 
 /* ------------------------------------------------------------------ */
 /* Pixel Auditor (Chrome extension)                                    */

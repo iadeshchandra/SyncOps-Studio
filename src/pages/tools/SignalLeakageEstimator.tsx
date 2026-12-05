@@ -9,7 +9,7 @@ import ExportButtons from '../../components/ExportButtons';
 import ReportShareButtons from '../../components/ReportShareButtons';
 import { useConfigPageMeta } from '../../lib/meta';
 import { trackEvent } from '../../lib/measurement';
-import { LEAKAGE_HONEST_COPY, LEAKAGE_RATE_PRESETS } from '../../data/tools';
+import { LEAKAGE_HONEST_COPY, LEAKAGE_RATE_PRESETS, PUBLISHED_LOSS_RANGES } from '../../data/tools';
 import { computeSignalLeakage } from '../../lib/signalLeakage';
 import { saveLead, tooFastToBeHuman, hasLeadThrottle, setLeadThrottle, ALREADY_SENT_NOTE } from '../../lib/leads';
 import { pingLeadAlert } from '../../lib/leadAlert';
@@ -97,6 +97,8 @@ export default function SignalLeakageEstimator() {
             ['Estimated leakage / year', money(r.leakageYear)],
             ['Leakage at 25% loss / month', money(r.bandLow)],
             ['Leakage at 35% loss / month', money(r.bandHigh)],
+            ['Recoverable with server-side tracking / month', `${money(r.recoverableLow)}–${money(r.recoverableHigh)}`],
+            ['Recoverable with server-side tracking / year', `${money(r.recoverableLowYear)}–${money(r.recoverableHighYear)}`],
           ],
         },
       },
@@ -104,6 +106,7 @@ export default function SignalLeakageEstimator() {
         heading: 'How this was calculated',
         lines: [
           'Reported revenue = ad spend × reported ROAS. The reported figure is treated as the captured share of reality: true revenue = reported ÷ (1 − loss rate), and leakage = true − reported. At a 30% loss, that is reported ÷ 0.70. Annual figures are the unrounded monthly figures × 12.',
+          'Recoverable leakage = leakage × 30–50% — the share server-side tracking typically recovers. One honest limit: Meta and Google already model some of the missing conversions back into the reported ROAS, so the reported figure is not purely measured conversions and this model can overstate the true revenue. No correction factor is applied, because no public number says how much of the gap is already modelled back.',
         ],
       },
     ],
@@ -302,6 +305,17 @@ export default function SignalLeakageEstimator() {
                   measures the real gap on your own accounts first — what arrives, what is missing,
                   what is duplicated — before any rebuild is proposed.
                 </p>
+                <p className="mt-3 text-sm leading-relaxed text-slate-400">
+                  Of the {money(r.leakage)} leaking each month, server-side tracking typically recovers{' '}
+                  <strong className="text-slate-200">
+                    30–50% — {money(r.recoverableLow)}–{money(r.recoverableHigh)} a month
+                  </strong>{' '}
+                  ({money(r.recoverableLowYear)}–{money(r.recoverableHighYear)} a year).{' '}
+                  <Link to="/tools/sgtm-cost-estimator" className="font-semibold text-cyan-300 hover:text-cyan-200">
+                    Price the fix with the sGTM Cost Estimator
+                  </Link>
+                  .
+                </p>
               </div>
             )}
 
@@ -361,6 +375,7 @@ export default function SignalLeakageEstimator() {
                     summaryBullets={[
                       `At a ${pct(preset.rate)} assumed pixel loss, about ${money(r.leakage)} of revenue a month never reaches the ad platforms — ${money(r.leakageYear)} a year.`,
                       `Reported revenue ${money(r.reportedRevenue)}/mo is the captured share; estimated true revenue is ${money(r.trueRevenue)}/mo. Across the 25–35% range the leak runs ${money(r.bandLow)}–${money(r.bandHigh)}/mo.`,
+                      `Of the ${money(r.leakage)} leaking each month, server-side tracking typically recovers 30–50% — ${money(r.recoverableLow)}–${money(r.recoverableHigh)}/mo.`,
                     ]}
                   />
                 )}
@@ -384,6 +399,8 @@ export default function SignalLeakageEstimator() {
                       ['Estimated leakage / year (USD)', String(Math.round(r.leakageYear))],
                       ['Leakage at 25% loss / month (USD)', String(Math.round(r.bandLow))],
                       ['Leakage at 35% loss / month (USD)', String(Math.round(r.bandHigh))],
+                      ['Recoverable with server-side tracking / month (USD)', `${Math.round(r.recoverableLow)}-${Math.round(r.recoverableHigh)}`],
+                      ['Recoverable with server-side tracking / year (USD)', `${Math.round(r.recoverableLowYear)}-${Math.round(r.recoverableHighYear)}`],
                     ],
                   );
                 }}
@@ -392,6 +409,7 @@ export default function SignalLeakageEstimator() {
                     plainSummary(buildReport(), [
                       `At a ${pct(preset.rate)} assumed pixel loss, about ${money(r.leakage)} of revenue a month never reaches the ad platforms — ${money(r.leakageYear)} a year.`,
                       `Reported revenue ${money(r.reportedRevenue)}/mo is the captured share; estimated true revenue is ${money(r.trueRevenue)}/mo. Across the 25–35% range the leak runs ${money(r.bandLow)}–${money(r.bandHigh)}/mo.`,
+                      `Of the ${money(r.leakage)} leaking each month, server-side tracking typically recovers 30–50% — ${money(r.recoverableLow)}–${money(r.recoverableHigh)}/mo.`,
                     ]),
                   );
                 }}
@@ -407,11 +425,20 @@ export default function SignalLeakageEstimator() {
                   range is an industry estimate — the model&apos;s declared assumption, not a
                   measurement of your store.
                 </li>
+                <li>{PUBLISHED_LOSS_RANGES}</li>
                 <li>
                   Reported revenue = ad spend × reported ROAS. The reported figure is treated as the{' '}
                   <strong className="text-slate-200">captured share</strong> of reality: if your platform
                   reports 70% of reality, reality is the reported number divided by 0.70. True
                   revenue = reported ÷ (1 − loss rate); leakage = true − reported.
+                </li>
+                <li>
+                  One more honest limit — <strong className="text-slate-200">modelled conversions</strong>. Meta and
+                  Google already model some of the missing conversions back into the reported ROAS, so the
+                  reported figure is not purely measured conversions. This model treats reported revenue as
+                  if every reported conversion were measured, so it can overstate the true revenue. No
+                  correction factor is applied, because no public number says how much of the gap is already
+                  modelled back.
                 </li>
                 <li>
                   Your real loss depends on your audience&apos;s browsers, devices and consent rates —

@@ -1,4 +1,4 @@
-import { PIXEL_AUDITOR_COVERAGE } from '../data/tools';
+import { CONSENT_MODE_KEYS, PIXEL_AUDITOR_COVERAGE } from '../data/tools';
 import type { SignalFinding } from './trackingChecker';
 
 /**
@@ -153,6 +153,13 @@ export function gapSummary(findings: SignalFinding[], duplicates: string[]): str
 
   const consentMode = byId.get('consent-mode');
   const consentBanner = byId.get('consent-banner');
+  if (consentMode?.state === 'partial') {
+    const missing = CONSENT_MODE_KEYS.filter((k) => !consentMode.ids.includes(k));
+    lines.push(
+      `Consent Mode v2 is only partly configured in the source — missing: ${missing.join(', ')}. ` +
+        'Without all four keys the setup is not v2, and for EEA and UK visitors the missing signals can quietly switch off ad personalisation and remarketing.',
+    );
+  }
   const consentGaps: string[] = [];
   if (consentMode?.state === 'not-found') consentGaps.push('no Consent Mode v2 signals');
   if (consentBanner?.state === 'not-found') consentGaps.push('no known consent banner script');

@@ -61,6 +61,7 @@ const SCAN_SOURCE = 'pixel-auditor-scan';
 
 const STATE_META = {
   found: { icon: CheckCircle2, label: 'Found in source', cls: 'border-emerald-400/30 bg-emerald-400/10 text-emerald-200' },
+  partial: { icon: CheckCircle2, label: 'Partly found in source', cls: 'border-cyan-400/30 bg-cyan-400/10 text-cyan-200' },
   'not-found': { icon: XCircle, label: 'Not found in source', cls: 'border-amber-400/30 bg-amber-400/10 text-amber-200' },
   unknown: { icon: HelpCircle, label: "Couldn't check", cls: 'border-slate-500/30 bg-slate-400/10 text-slate-300' },
 } as const;
@@ -385,7 +386,7 @@ export default function PixelAuditor() {
           ? [{
               heading: 'Also checked',
               lines: alsoChecked.map(
-                (f) => `${f.label}: ${f.state === 'found' ? 'found in source' : f.state === 'not-found' ? 'not found in source' : "couldn't check"} — ${f.evidence}`,
+                (f) => `${f.label}: ${f.state === 'found' ? 'found in source' : f.state === 'partial' ? 'partly configured in source' : f.state === 'not-found' ? 'not found in source' : "couldn't check"} — ${f.evidence}`,
               ),
             }]
           : []),

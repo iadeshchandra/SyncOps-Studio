@@ -52,18 +52,18 @@ execFileSync(
 );
 
 const { computeLostConversions } = require(join(out, 'lib/lostConversions.js'));
-const { buildUtmUrl, cleanUtmValue } = require(join(out, 'lib/utm.js'));
+const { buildBulkUtmRows, buildUtmUrl, cleanUtmValue, normaliseUtmBase, utmBaseError } = require(join(out, 'lib/utm.js'));
 const { validateDataLayer } = require(join(out, 'lib/datalayerValidator.js'));
 const { scanTracking, normaliseSiteUrl, extractGtmIds } = require(join(out, 'lib/trackingChecker.js'));
 const { analyseConsent, generateConsentSnippets } = require(join(out, 'lib/consentMode.js'));
 const { estimateSgtm, requestsFromSessions } = require(join(out, 'lib/sgtmCost.js'));
 const { computeSignalLeakage } = require(join(out, 'lib/signalLeakage.js'));
 const { analyseOg, buildMetaTags, buildOgReport, hostOf, ogLeadLabel, truncateTitle, truncateDescription } = require(join(out, 'lib/ogPreview.js'));
-const { analyseImage, buildImageReport, fitDimensions, formatBytes, formatWord, imageLeadLabel, mimeForFormat, outputFileName, percentSaved } = require(join(out, 'lib/imageCompressor.js'));
+const { analyseImage, buildImageReport, countGifFrames, fitDimensions, formatBytes, formatWord, imageLeadLabel, mimeForFormat, outputFileName, percentSaved } = require(join(out, 'lib/imageCompressor.js'));
 const { analyseRobotsSitemap, blockedUrls, buildRobotsReport, buildRobotsTxt, buildSitemapXml, decidingRule, hostOfUrl, parseUrlList, robotsLeadLabel, ruleMatchesPath, siteHostFromList } = require(join(out, 'lib/robotsSitemap.js'));
 const { analyseDrive, buildDriveOutput, buildDriveReport, driveBulkLeadLabel, driveLeadLabel, kindWord, parseDriveLines, parseDriveLink, shortFileId, DRIVE_BULK_MAX } = require(join(out, 'lib/driveDownload.js'));
 const { analyseQr, buildQrReport, contrastRatio, hasFinderPatterns, hostOfQrUrl, isQrUrl, makeQrMatrix, parseHexColor, printSizeCm, printSizeLabel, qrLeadLabel } = require(join(out, 'lib/qrGenerator.js'));
-const { TOOLS } = require(join(out, 'data/tools.js'));
+const { LEAKAGE_BAND, LEAKAGE_HONEST_COPY, LEAKAGE_RATE_PRESETS, PLATFORM_PRESETS, PUBLISHED_LOSS_RANGES, TOOLS } = require(join(out, 'data/tools.js'));
 const { applyToolVisibility, cleanToolVisibilityMap, effectiveToolStatus, isToolVisibility, liveTools, publicTools } = require(join(out, 'lib/toolVisibility.js'));
 const { PIPELINE_STEPS, withDefaultDeliverables } = require(join(out, 'data/content.js'));
 
@@ -96,6 +96,26 @@ console.log('Lost-conversions calculator');
   check('negative inputs clamp to zero', neg.valid === false && near(neg.missed, 0));
   const frac = computeLostConversions({ orders: 333, aov: 10, adSpend: 0, missedShare: 0.15 });
   check('fractional orders keep precision (49.95)', near(frac.missed, 49.95));
+  // One loss-rate story, cited, in both tools: the LC presets start at
+  // the low end of each platform's published range, and the SLE's honest
+  // copy cites the same ranges in the same words.
+  const presetById = Object.fromEntries(PLATFORM_PRESETS.map((p) => [p.id, p.missedShare]));
+  check(
+    'loss: LC presets are the cited low ends (Meta 30, Google 15, TikTok 35, Mixed 30)',
+    near(presetById.meta, 0.3) && near(presetById.google, 0.15) && near(presetById.tiktok, 0.35) && near(presetById.mixed, 0.3),
+  );
+  check(
+    'loss: the shared citation names the ranges and its source',
+    PUBLISHED_LOSS_RANGES.includes('Meta 30–50%') &&
+      PUBLISHED_LOSS_RANGES.includes('Google 15–35%') &&
+      PUBLISHED_LOSS_RANGES.includes('TikTok 35–55%') &&
+      PUBLISHED_LOSS_RANGES.includes('LeadJourney'),
+  );
+  check('loss: the SLE honest copy carries the same citation', LEAKAGE_HONEST_COPY.includes(PUBLISHED_LOSS_RANGES));
+  check(
+    'loss: the SLE band stays 25–35% with the typical preset at 30%',
+    near(LEAKAGE_BAND.low, 0.25) && near(LEAKAGE_BAND.high, 0.35) && near(LEAKAGE_RATE_PRESETS.find((p) => p.id === 'typical').rate, 0.3),
+  );
 }
 
 console.log('UTM builder');
@@ -137,6 +157,45 @@ console.log('UTM builder');
     'term + content included when given',
     buildUtmUrl('https://shop.com/p', { source: 'google', medium: 'cpc', campaign: 'brand', term: 'shoes', content: 'v2' }).endsWith('&utm_term=shoes&utm_content=v2'),
   );
+  // Base validation: a base that is not a valid http(s) URL builds no
+  // link at all — a typo'd landing page must never ship a
+  // confident-looking broken link.
+  check(
+    'base: scheme-less base gets https:// prepended',
+    buildUtmUrl('shop.com/p', { source: 'google', medium: 'cpc', campaign: 'brand' }) ===
+      'https://shop.com/p?utm_source=google&utm_medium=cpc&utm_campaign=brand',
+  );
+  check('base: ftp base builds no link', buildUtmUrl('ftp://shop.com/p', { source: 'a', medium: 'b', campaign: 'c' }) === '');
+  check('base: bare words build no link', buildUtmUrl('not a url', { source: 'a', medium: 'b', campaign: 'c' }) === '');
+  check('base: host without a dot builds no link', buildUtmUrl('https://example', { source: 'a', medium: 'b', campaign: 'c' }) === '');
+  check(
+    'base: normalise keeps a valid URL, rejects a bad one',
+    normaliseUtmBase('https://shop.com/p') === 'https://shop.com/p' &&
+      normaliseUtmBase('shop.com/p') === 'https://shop.com/p' &&
+      normaliseUtmBase('ftp://x.com') === null,
+  );
+  check(
+    'base: the error is plain words, and a good base has none',
+    utmBaseError('ftp://x.com') !== null &&
+      utmBaseError('ftp://x.com').includes('http') &&
+      utmBaseError('https://shop.com/p') === null &&
+      utmBaseError('') === null,
+  );
+  // Bulk: term + content travel exactly as single mode does, and bad
+  // lines are flagged while the good ones still build.
+  check(
+    'bulk: term + content included in every row',
+    buildBulkUtmRows(['https://shop.com/a', 'https://shop.com/b'], { source: 'google', medium: 'cpc', campaign: 'brand', term: 'shoes', content: 'v2' }).every(
+      (r) => r.error === null && r.url.endsWith('&utm_term=shoes&utm_content=v2'),
+    ),
+  );
+  check(
+    'bulk: bad lines flagged, good lines still built',
+    (() => {
+      const rows = buildBulkUtmRows(['https://shop.com/a', 'ftp://bad', 'garbage'], { source: 'google', medium: 'cpc', campaign: 'brand' });
+      return rows[0].error === null && rows[0].url !== '' && rows[1].error !== null && rows[1].url === '' && rows[2].error !== null && rows[2].url === '';
+    })(),
+  );
 }
 
 console.log('GA4 dataLayer validator');
@@ -160,6 +219,37 @@ console.log('GA4 dataLayer validator');
   check('items outside ecommerce object → warning, not silence', topLevel.warnings >= 1);
   const mismatch = validateDataLayer(J({ event: 'purchase', ecommerce: { transaction_id: 'T_2', value: 999, currency: 'USD', items: [{ item_id: 'A', price: 10, quantity: 1 }] } }));
   check('items sum ≠ value → warning', mismatch.warnings >= 1 && mismatch.errors === 0);
+  // Discounts: Google's own example sends the DISCOUNTED unit price
+  // with `discount` reported alongside it, while other stacks send the
+  // pre-discount price — both are right, and only a value matching
+  // neither sum warns.
+  const googleDiscount = validateDataLayer(J({ event: 'purchase', ecommerce: { transaction_id: 'T_1', value: 41.6, currency: 'USD', items: [{ item_id: 'W1', item_name: 'Blue Widget', price: 8, quantity: 3, discount: 2 }, { item_id: 'W2', item_name: 'Red Widget', price: 17.6, quantity: 1, discount: 4.4 }] } }));
+  check("Google's discounted-price example passes clean", googleDiscount.errors === 0 && googleDiscount.warnings === 0, `e=${googleDiscount.errors} w=${googleDiscount.warnings}`);
+  const shopifyDiscount = validateDataLayer(J({ event: 'purchase', ecommerce: { transaction_id: 'T_1', value: 80, currency: 'USD', items: [{ item_id: 'J', price: 80, quantity: 1 }, { item_id: 'T', price: 24, quantity: 1, discount: 24 }] } }));
+  check('pre-discount prices + item discounts pass clean', shopifyDiscount.errors === 0 && shopifyDiscount.warnings === 0, `e=${shopifyDiscount.errors} w=${shopifyDiscount.warnings}`);
+  const discountMismatch = validateDataLayer(J({ event: 'purchase', ecommerce: { transaction_id: 'T_1', value: 40, currency: 'USD', items: [{ item_id: 'A', price: 50, quantity: 1, discount: 5 }] } }));
+  check('a value matching neither sum still warns, discounts or not', discountMismatch.warnings >= 1 && discountMismatch.errors === 0);
+  const stringCoupon = validateDataLayer(J({ event: 'purchase', ecommerce: { transaction_id: 'T_1', value: 80, currency: 'USD', coupon: 'SPRING20', items: [{ item_id: 'A', price: 100, quantity: 1 }] } }));
+  check(
+    'string coupon + lower value → note, not a warning',
+    stringCoupon.errors === 0 && stringCoupon.warnings === 0 && stringCoupon.events[0].findings.some((f) => f.severity === 'note' && f.title.includes('Coupon code')),
+    `e=${stringCoupon.errors} w=${stringCoupon.warnings}`,
+  );
+  const numericCoupon = validateDataLayer(J({ event: 'purchase', ecommerce: { transaction_id: 'T_1', value: 80, currency: 'USD', coupon: 20, items: [{ item_id: 'A', price: 100, quantity: 1 }] } }));
+  check('numeric coupon is subtracted from the expected total', numericCoupon.errors === 0 && numericCoupon.warnings === 0, `e=${numericCoupon.errors} w=${numericCoupon.warnings}`);
+  // Transaction-id aliases: transactionId and order_id are the same key.
+  const aliasCamel = validateDataLayer(J({ event: 'purchase', ecommerce: { transactionId: 'T_1', value: 10, currency: 'USD', items: [{ item_id: 'A', price: 10, quantity: 1 }] } }));
+  check('transactionId alias accepted — no false missing-id error', aliasCamel.errors === 0);
+  const aliasOrder = validateDataLayer(J({ event: 'purchase', ecommerce: { order_id: 'T_1', value: 10, currency: 'USD', items: [{ item_id: 'A', price: 10, quantity: 1 }] } }));
+  check('order_id alias accepted — no false missing-id error', aliasOrder.errors === 0);
+  const dupAlias = validateDataLayer(J([{ event: 'purchase', ecommerce: { transactionId: 'T_9', value: 5, currency: 'USD', items: [{ item_id: 'A', price: 5, quantity: 1 }] } }, { event: 'purchase', ecommerce: { transactionId: 'T_9', value: 5, currency: 'USD', items: [{ item_id: 'A', price: 5, quantity: 1 }] } }]));
+  check('duplicate transactionId (alias) still flagged', dupAlias.errors >= 1 && dupAlias.events[0].findings.some((f) => f.title.includes('more than once')));
+  // Apostrophes: a value like "Men's Shoes" in a single-quoted pasted
+  // snippet used to break the tolerant parser outright.
+  const apostrophe = validateDataLayer(`{event: 'purchase', ecommerce: {transaction_id: 'T_1', value: 10, currency: 'USD', items: [{item_id: 'A', item_name: 'Men's Shoes', price: 10, quantity: 1}]}}`);
+  check("apostrophe in a single-quoted value parses", apostrophe.parseError === undefined && apostrophe.errors === 0 && apostrophe.warnings === 0, `parseError=${apostrophe.parseError}`);
+  const apostrophePush = validateDataLayer(`dataLayer.push({event: 'purchase', ecommerce: {transaction_id: 'T_3', value: 30, currency: 'USD', items: [{item_id: 'C', item_name: 'Women's Boots', price: 15, quantity: 2}],}})`);
+  check("apostrophe + dataLayer.push + trailing comma parses", apostrophePush.parseError === undefined && apostrophePush.errors === 0 && apostrophePush.warnings === 0, `parseError=${apostrophePush.parseError}`);
 }
 
 console.log('Lite tracking checker');
@@ -173,7 +263,7 @@ console.log('Lite tracking checker');
   check('GA4 found with ID evidence', byId.ga4.state === 'found' && byId.ga4.ids.includes('G-ABCD1234'));
   check('Meta found with pixel ID', byId.meta.state === 'found' && byId.meta.ids.includes('123456789012345'));
   check('TikTok honestly not-found in present sources', byId.tiktok.state === 'not-found');
-  check('score counts only evaluable core checks', r.score && r.score.evaluable === 5 && r.score.found === 2);
+  check('score counts only the checks that apply (2 platforms + consent)', r.score && r.score.evaluable === 3 && r.score.found === 2 && r.score.pct === 67 && r.score.grade === 'C');
 
   const container = 'var x = "AW-123456789"; var c = {ad_storage:"denied", analytics_storage:"denied", ad_user_data:"denied", ad_personalization:"denied"}; var e = {event_id: "abc"};';
   const r2 = scanTracking(null, container, ['container']);
@@ -182,6 +272,7 @@ console.log('Lite tracking checker');
   check('Google Ads found in container', by2['google-ads'].state === 'found' && by2['google-ads'].ids.includes('AW-123456789'));
   check('Consent Mode v2 found (4 keys)', by2['consent-mode'].state === 'found' && by2['consent-mode'].ids.length === 4);
   check('server signals found via event_id', by2['server-signals'].state === 'found');
+  check('score: container with Google Ads + full consent → 2 of 2, 100/A', r2.score && r2.score.evaluable === 2 && r2.score.found === 2 && r2.score.pct === 100 && r2.score.grade === 'A');
 
   const r3 = scanTracking(null, null);
   check('no sources → everything unknown, no score', r3.findings.every((f) => f.state === 'unknown') && r3.score === null);
@@ -199,6 +290,44 @@ console.log('Lite tracking checker');
   const r6 = scanTracking(shell, null);
   check('JS app shell → shellOnly, no invented verdict', r6.shellOnly === true);
   check('real source with one found signal → not shellOnly', scanTracking(html, null).shellOnly === false);
+
+  // Consent threshold: all four v2 keys for "found"; 2–3 keys is
+  // "partial" and names exactly what is missing.
+  const twoKeys = '<script>gtag("consent", "default", {ad_storage: "denied", analytics_storage: "denied"});</script>' +
+    '<script async src="https://www.googletagmanager.com/gtag/js?id=G-ABCD1234"></script>';
+  const rp2 = scanTracking(twoKeys, null);
+  const byP2 = Object.fromEntries(rp2.findings.map((f) => [f.id, f]));
+  check(
+    'consent: 2 of 4 keys → partial, naming the missing keys',
+    byP2['consent-mode'].state === 'partial' &&
+      byP2['consent-mode'].evidence.includes('Missing: ad_user_data, ad_personalization'),
+  );
+  check(
+    'score: GA4 + partial consent → 1.5 of 2, 75/B',
+    rp2.score && rp2.score.evaluable === 2 && rp2.score.found === 1.5 && rp2.score.pct === 75 && rp2.score.grade === 'B',
+  );
+  const threeKeys = html + '<script>gtag("consent", "default", {ad_storage: "denied", analytics_storage: "denied", ad_user_data: "denied"});</script>';
+  const rp3 = scanTracking(threeKeys, null);
+  const byP3 = Object.fromEntries(rp3.findings.map((f) => [f.id, f]));
+  check(
+    'consent: 3 of 4 keys → partial, naming the one missing key',
+    byP3['consent-mode'].state === 'partial' && byP3['consent-mode'].evidence.includes('Missing: ad_personalization'),
+  );
+  check(
+    'score: GA4+Meta + partial consent → 2.5 of 3, 83/B',
+    rp3.score && rp3.score.evaluable === 3 && rp3.score.found === 2.5 && rp3.score.pct === 83 && rp3.score.grade === 'B',
+  );
+  const fourKeys = html + '<script>gtag("consent", "default", {ad_storage: "denied", analytics_storage: "denied", ad_user_data: "denied", ad_personalization: "denied"});</script>';
+  const rp4 = scanTracking(fourKeys, null);
+  check(
+    'score: GA4+Meta + full consent → 3 of 3, 100/A',
+    rp4.score && rp4.score.evaluable === 3 && rp4.score.found === 3 && rp4.score.pct === 100 && rp4.score.grade === 'A',
+  );
+  const consentOnly = scanTracking('<script>gtag("consent", "default", {ad_storage: "denied", analytics_storage: "denied", ad_user_data: "denied", ad_personalization: "denied"});</script>', null);
+  check(
+    'score: consent keys but no platform → no score',
+    consentOnly.score === null && consentOnly.findings.find((f) => f.id === 'consent-mode').state === 'found',
+  );
 
   check('normalise adds https + strips www', normaliseSiteUrl('www.shop.com')?.host === 'shop.com');
   check('normalise rejects nonsense', normaliseSiteUrl('not a url') === null);
@@ -268,6 +397,15 @@ console.log('Signal leakage estimator');
   check('leakage: negative inputs clamp to zero', neg.valid === false && near(neg.reportedRevenue, 0));
   const cap = computeSignalLeakage({ monthlySpend: 1000, roas: 1, lossRate: 1 });
   check('leakage: a 100% loss rate clamps instead of dividing by zero', Number.isFinite(cap.leakage) && cap.capturedShare >= 0.05 - 1e-9);
+  // Recoverable: leakage × the 30–50% recovery band the Lost
+  // Conversions Calculator uses — the share server-side tracking
+  // typically recovers.
+  check(
+    'leakage: recoverable is leakage × 30–50%',
+    near(w.recoverableLow, w.leakage * 0.3) && near(w.recoverableHigh, w.leakage * 0.5) && near(w.recoverableLowYear, w.leakage * 0.3 * 12) && near(w.recoverableHighYear, w.leakage * 0.5 * 12),
+    `got ${w.recoverableLow}–${w.recoverableHigh}`,
+  );
+  check('leakage: recoverable is zero when nothing leaks', near(z.recoverableLow, 0) && near(z.recoverableHigh, 0));
 }
 
 console.log('OG preview generator');
@@ -371,6 +509,29 @@ console.log('Image compressor');
     const r = buildImageReport(pngPhoto, { width: 1920, height: 1280, size: 320000, format: 'webp', quality: 0.8 }, analyseImage(pngPhoto, { width: 1920, height: 1280, size: 320000, format: 'webp', quality: 0.8 }), 1920, null, 0.8);
     return r.tool === 'image-compressor' && r.scopeNote.includes('single image') && r.sections.some((s) => s.heading === 'Before and after');
   })());
+  // Animated GIFs: the frame count is read from the file's own bytes
+  // (header + logical screen descriptor + image descriptors), and only
+  // a GIF with more than one frame warns — a still GIF gets none.
+  const gifHeader = [0x47, 0x49, 0x46, 0x38, 0x39, 0x61]; // GIF89a
+  const gifLsd = [0x01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00]; // 1×1, no global colour table
+  const gifFrame = [0x2c, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x02, 0x02, 0x44, 0x01, 0x00];
+  const gifGce = [0x21, 0xf9, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00]; // graphic control extension
+  const gifTrailer = [0x3b];
+  const stillGif = new Uint8Array([...gifHeader, ...gifLsd, ...gifFrame, ...gifTrailer]);
+  const animatedGif = new Uint8Array([...gifHeader, ...gifLsd, ...gifFrame, ...gifGce, ...gifFrame, ...gifTrailer]);
+  check('gif: still GIF counts 1 frame', countGifFrames(stillGif) === 1);
+  check('gif: animated GIF counts 2 frames across a graphic control extension', countGifFrames(animatedGif) === 2);
+  check('gif: non-GIF bytes count 0 and never throw', countGifFrames(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0, 0])) === 0 && countGifFrames(new Uint8Array([])) === 0);
+  const animated = { name: 'spin.gif', mime: 'image/gif', width: 100, height: 100, size: 50000, frames: 12 };
+  const animatedChecks = analyseImage(animated, null);
+  check(
+    'img: animated GIF warns it will come out a still',
+    ids(animatedChecks).includes('animated-gif') &&
+      levels(animatedChecks)['animated-gif'] === 'warning' &&
+      animatedChecks.find((c) => c.id === 'animated-gif').title.includes('12 frames'),
+  );
+  check('img: still GIF gets no animation warning', !ids(analyseImage({ ...animated, frames: 1 }, null)).includes('animated-gif'));
+  check('img: GIF with unknown frame count gets no guessed warning', !ids(analyseImage({ name: 'spin.gif', mime: 'image/gif', width: 100, height: 100, size: 50000 }, null)).includes('animated-gif'));
 }
 
 console.log('Robots & sitemap generator');

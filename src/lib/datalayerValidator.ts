@@ -28,6 +28,68 @@ export interface ValidationResult {
   notes: number;
 }
 
+/** Convert single-quoted JS strings to double-quoted JSON strings,
+ *  keeping apostrophes inside values ("Men's Shoes") intact. A '
+ *  ends a value only when the next non-space character is one of
+ *  , } ] : or the end of the input — the places a value can end in a
+ *  JS literal; anything else is an apostrophe inside the value.
+ *  Double-quoted strings pass through untouched, and a double quote
+ *  inside a single-quoted value is escaped. If no closing quote is
+ *  found the rest is left alone and JSON.parse fails honestly below. */
+function singleToDoubleQuotes(raw: string): string {
+  let out = '';
+  let i = 0;
+  while (i < raw.length) {
+    const ch = raw[i];
+    if (ch === '"') {
+      // Double-quoted string: copy verbatim, honouring escapes.
+      const start = i;
+      i += 1;
+      while (i < raw.length) {
+        if (raw[i] === '\\') i += 2;
+        else if (raw[i] === '"') { i += 1; break; }
+        else i += 1;
+      }
+      out += raw.slice(start, i);
+      continue;
+    }
+    if (ch !== "'") {
+      out += ch;
+      i += 1;
+      continue;
+    }
+    // Single-quoted string: find its end.
+    let j = i + 1;
+    let end = -1;
+    while (j < raw.length) {
+      if (raw[j] === '\\') { j += 2; continue; }
+      if (raw[j] === "'") {
+        let k = j + 1;
+        while (k < raw.length && /\s/.test(raw[k])) k += 1;
+        if (k >= raw.length || ',}:]'.includes(raw[k])) { end = j; break; }
+        // Otherwise an apostrophe inside the value — keep scanning.
+        j += 1;
+        continue;
+      }
+      j += 1;
+    }
+    if (end === -1) {
+      out += raw.slice(i);
+      break;
+    }
+    out += '"';
+    for (let p = i + 1; p < end; p += 1) {
+      const c = raw[p];
+      if (c === '\\' && raw[p + 1] === "'") { out += "'"; p += 1; continue; }
+      if (c === '"') { out += '\\"'; continue; }
+      out += c;
+    }
+    out += '"';
+    i = end + 1;
+  }
+  return out;
+}
+
 function tolerantParse(raw: string): unknown {
   // Attempt 1: strict JSON.
   try {
@@ -38,8 +100,7 @@ function tolerantParse(raw: string): unknown {
   // Attempt 2: JS object literal — quote unquoted keys, single→double
   // quotes, drop trailing commas. Good enough for pasted push snippets;
   // if it still fails we say so honestly instead of guessing.
-  const fixed = raw
-    .replace(/'([^'\\]*(?:\\.[^'\\]*)*)'/g, '"$1"')
+  const fixed = singleToDoubleQuotes(raw)
     .replace(/([{,]\s*)([A-Za-z_$][A-Za-z0-9_$]*)\s*:/g, '$1"$2":')
     .replace(/,\s*([}\]])/g, '$1');
   return JSON.parse(fixed);
@@ -64,6 +125,11 @@ function extractEvents(input: string): unknown[] {
 
 const isObj = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/** The order id, under any of the three names stacks send it as. */
+function transactionIdOf(payload: Record<string, unknown>): unknown {
+  return payload.transaction_id ?? payload.transactionId ?? payload.order_id;
+}
 
 function checkEvent(obj: unknown, index: number): EventReport {
   const findings: Finding[] = [];
@@ -140,6 +206,14 @@ function checkEvent(obj: unknown, index: number): EventReport {
     }
 
     // Items sum vs declared value — the classic silent mismatch.
+    // Discounts make this check lie if it ignores them, and the two
+    // conventions in the wild disagree: Google's docs say `price` is
+    // the DISCOUNTED unit price with `discount` reported alongside it
+    // (item discount amount = quantity × unit discount), while other
+    // stacks send the pre-discount price and let `value` carry the
+    // discount. The check accepts EITHER sum, and only warns when the
+    // value matches neither — a value that matches one convention is
+    // right.
     const value = payload.value;
     if (typeof value === 'number' && items.every((it) => isObj(it) && typeof it.price === 'number')) {
       const sum = items.reduce((acc, it) => {
@@ -147,18 +221,47 @@ function checkEvent(obj: unknown, index: number): EventReport {
         const q = typeof o.quantity === 'number' ? o.quantity : 1;
         return acc + (o.price as number) * q;
       }, 0);
+      const itemDiscounts = items.reduce((acc, it) => {
+        const o = it as Record<string, unknown>;
+        const q = typeof o.quantity === 'number' ? o.quantity : 1;
+        const d = typeof o.discount === 'number' ? o.discount : 0;
+        return acc + d * q;
+      }, 0);
+      // `coupon` is a code string in GA4's spec — but some stacks send
+      // the discount amount as a number. A number is subtracted; a
+      // string code cannot be, and the check says so instead of crying
+      // wolf — though only when the value is LOWER than the items, the
+      // one direction a coupon can explain.
+      const couponAmount = typeof payload.coupon === 'number' ? payload.coupon : 0;
+      const couponCode = typeof payload.coupon === 'string' && payload.coupon.trim() !== '' ? payload.coupon : null;
       const extras = ['shipping', 'tax'].reduce((acc, k) => acc + (typeof payload[k] === 'number' ? (payload[k] as number) : 0), 0);
-      const expected = sum + extras;
-      if (Math.abs(expected - value) > Math.max(0.02, value * 0.01)) {
-        warn('Items do not add up to value', `Item prices × quantities${extras ? ' plus shipping/tax' : ''} come to ${expected.toFixed(2)}, but "value" says ${value}. GA4 reports the value — make sure it is the one you mean.`);
+      const expectedFull = sum + extras - couponAmount;
+      const expectedDiscounted = sum - itemDiscounts + extras - couponAmount;
+      const tol = Math.max(0.02, value * 0.01);
+      const matches = Math.abs(expectedFull - value) <= tol || Math.abs(expectedDiscounted - value) <= tol;
+      if (!matches && couponCode && value < expectedFull) {
+        note(
+          'Coupon code present — the total cannot be verified from the items alone',
+          `The event carries coupon "${couponCode}", an order-level discount that is not visible in the item prices. The items add to ${sum.toFixed(2)}${itemDiscounts > 0 ? ` (${(sum - itemDiscounts).toFixed(2)} after the item discounts)` : ''}${extras ? ' plus shipping/tax' : ''}, but "value" says ${value}. If the coupon is worth the difference, the numbers are right.`,
+        );
+      } else if (!matches) {
+        warn(
+          'Items do not add up to value',
+          itemDiscounts > 0 || couponAmount > 0
+            ? `Item prices × quantities come to ${sum.toFixed(2)} — or ${expectedDiscounted.toFixed(2)} after the ${itemDiscounts.toFixed(2)} of item discounts${couponAmount > 0 ? ` and the ${couponAmount.toFixed(2)} coupon` : ''}${extras ? ', plus shipping/tax' : ''} — but "value" says ${value}. GA4 reports the value — make sure it is the one you mean.`
+            : `Item prices × quantities${extras ? ' plus shipping/tax' : ''} come to ${expectedFull.toFixed(2)}, but "value" says ${value}. GA4 reports the value — make sure it is the one you mean.`,
+        );
       }
     }
   }
 
   if (spec?.transactionId === 'required') {
-    const tid = payload.transaction_id;
+    // GA4's canonical name is transaction_id, but stacks also send
+    // transactionId or order_id for the same order — all three are the
+    // same key, and rejecting the aliases was a false error.
+    const tid = transactionIdOf(payload);
     if (typeof tid !== 'string' || tid.trim() === '') {
-      err('Missing transaction_id', `GA4 needs a transaction_id on ${name} — it is the key that stops the same order being counted twice.`);
+      err('Missing transaction_id', `GA4 needs a transaction_id on ${name} — it is the key that stops the same order being counted twice. (transactionId and order_id are accepted as the same thing.)`);
     }
   }
 
@@ -208,7 +311,7 @@ export function validateDataLayer(input: string): ValidationResult {
   const seen = new Map<string, number>();
   raw.forEach((obj) => {
     if (isObj(obj) && obj.event === 'purchase' && isObj(obj.ecommerce)) {
-      const tid = obj.ecommerce.transaction_id;
+      const tid = transactionIdOf(obj.ecommerce);
       if (typeof tid === 'string' && tid) seen.set(tid, (seen.get(tid) ?? 0) + 1);
     }
   });

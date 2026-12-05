@@ -10,7 +10,7 @@ import { trackEvent } from '../../lib/measurement';
 import { saveLead, tooFastToBeHuman, hasLeadThrottle, setLeadThrottle, ALREADY_SENT_NOTE } from '../../lib/leads';
 import { pingLeadAlert } from '../../lib/leadAlert';
 import { postLeadToBrevo } from '../../lib/brevo';
-import { PLATFORM_PRESETS } from '../../data/tools';
+import { PLATFORM_PRESETS, PUBLISHED_LOSS_RANGES } from '../../data/tools';
 import { computeLostConversions } from '../../lib/lostConversions';
 import ExportButtons from '../../components/ExportButtons';
 import ReportShareButtons from '../../components/ReportShareButtons';
@@ -32,7 +32,9 @@ export default function LostConversionsCalculator() {
   const [orders, setOrders] = useState('1000');
   const [aov, setAov] = useState('60');
   const [adSpend, setAdSpend] = useState('');
-  const [missedPct, setMissedPct] = useState(25);
+  // The slider starts where the default platform's preset starts, so
+  // the first load never shows a preset and a different number.
+  const [missedPct, setMissedPct] = useState(Math.round(PLATFORM_PRESETS[0].missedShare * 100));
   const [email, setEmail] = useState('');
   // Honeypot: a field no human ever sees or fills. A value here means
   // a bot — the gate then behaves exactly as normal (PDF downloads,
@@ -116,7 +118,8 @@ export default function LostConversionsCalculator() {
       {
         heading: 'How this was calculated',
         lines: [
-          'Invisible conversions = orders × missed share. Recoverable = invisible × 30–50% — server-side tracking recovers a share of missed events, never all of them; any tool promising 100% recovery is inventing numbers. Recoverable revenue = recoverable conversions × average order value.',
+          'Invisible conversions = orders × missed share. Recoverable = invisible × 30–50% — server-side tracking recovers a share of missed events, never all of them; any tool promising 100% recovery is inventing numbers. Recoverable revenue = recoverable conversions × average order value. ' +
+            PUBLISHED_LOSS_RANGES,
         ],
       },
     ],
@@ -384,7 +387,8 @@ export default function LostConversionsCalculator() {
             <div className="glass mt-6 rounded-lg p-6">
               <h2 className="h-display text-lg">The formula — nothing hidden</h2>
               <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-slate-400">
-                <li>Invisible conversions = orders × missed share ({missedPct}% above; platform presets start between 15–25%).</li>
+                <li>Invisible conversions = orders × missed share ({missedPct}% above). Each platform preset starts at the low end of its published loss range.</li>
+                <li>{PUBLISHED_LOSS_RANGES}</li>
                 <li>Recoverable = invisible × <strong className="text-slate-200">30–50%</strong>. Server-side tracking recovers a share of missed events — never all of them, and any tool promising 100% recovery is inventing numbers.</li>
                 <li>Recoverable revenue = recoverable conversions × average order value.</li>
                 <li>Your real numbers will differ: consent rates, browser mix and checkout setup all move them. A full audit measures them on your store instead of estimating.</li>

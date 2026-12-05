@@ -351,7 +351,13 @@ function draftParts(
     body: [
       'Hi there,',
       '',
-      `You ran a free tracking check for ${lead.domain} on ${date} — it scored ${lead.score} (grade ${lead.grade}), which usually means some of your ad platforms are not seeing every sale.`,
+      // A high score means the stack the check could see is complete —
+      // the sentence must not claim platforms are missing sales when
+      // the check found them all. The offer line below still fits: the
+      // next gains are the layers a source read cannot settle.
+      (lead.score ?? 0) >= 90
+        ? `You ran a free tracking check for ${lead.domain} on ${date} — it scored ${lead.score} (grade ${lead.grade}), a complete stack as far as the check can see. The value now is in the layers a source read cannot settle: whether the events arrive, deduplicate and match real people.`
+        : `You ran a free tracking check for ${lead.domain} on ${date} — it scored ${lead.score} (grade ${lead.grade}), which usually means some of your ad platforms are not seeing every sale.`,
       '',
       anchor
         ? `If it helps, our ${analytics?.name ?? 'Analytics & Pixel Setup'} work starts with ${anchor.name} at ${displayPrice(anchor)} — a fixed scope that fixes exactly the signals your check flagged.`

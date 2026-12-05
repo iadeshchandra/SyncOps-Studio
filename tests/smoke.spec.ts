@@ -240,15 +240,16 @@ test('lost-conversions calculator returns the verified band', async ({ page }) =
     await page.getByLabel('Average order value (USD)').fill('50');
     await page.getByLabel('Main ad platform').selectOption('meta');
   };
-  // Engine-verified: 1000 orders × $50 on Meta → $3,750–$6,250 recoverable / month.
+  // Engine-verified: 1000 orders × $50 on Meta (30% missed — the low
+  // end of Meta's published 30–50% loss range) → $4,500–$7,500 recoverable / month.
   await fillAll();
   try {
-    await expect(page.getByText('3,750')).toBeVisible({ timeout: 5_000 });
-    await expect(page.getByText('6,250')).toBeVisible();
+    await expect(page.getByText('4,500')).toBeVisible({ timeout: 5_000 });
+    await expect(page.getByText('7,500')).toBeVisible();
   } catch {
     await fillAll();
-    await expect(page.getByText('3,750')).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByText('6,250')).toBeVisible();
+    await expect(page.getByText('4,500')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText('7,500')).toBeVisible();
   }
   // The full estimate is a gated PDF: the capture form (not a free
   // download button) sits under the result.
@@ -322,11 +323,9 @@ test('quote form shows a name field', async ({ page }) => {
 test('seo lens extension page shows the hero, the zip download and the pre-store chip', async ({ page }) => {
   const done = watchForPageErrors(page);
   await page.goto('/extensions/seo-lens');
-  await expect(
-    page.getByRole('heading', {
-      name: 'See what search, social and your own tracking actually see — in one click.',
-    }),
-  ).toBeVisible();
+  // The hero headline renders as a <p> under the Overview H2, not a
+  // heading (ExtensionDetail.tsx:908-910) — so this asserts text, not a role.
+  await expect(page.getByText('See what search, social and your own tracking actually see — in one click.').first()).toBeVisible();
   await expect(page.locator('a[href*="syncops-seo-lens-v1.0.1.zip"]').first()).toBeVisible();
   await expect(page.getByText('Store listing in preparation').first()).toBeVisible();
   done();

@@ -62,6 +62,11 @@ export interface ImageInfo {
   height: number;
   /** File size in bytes, measured from the real file. */
   size: number;
+  /** Frame count for GIFs, read from the file's own bytes (see
+   *  countGifFrames). Undefined for other formats, or when the bytes
+   *  could not be read — the tool then says nothing about animation
+   *  rather than guessing. */
+  frames?: number;
 }
 
 export interface CompressedImage {
@@ -143,6 +148,62 @@ export function outputFileName(originalName: string, format: ImageFormat): strin
   return `${base}.${extensionForFormat(format)}`;
 }
 
+/** Count the image frames in a GIF, from the file's own bytes. A GIF
+ *  is a 6-byte header, a 7-byte logical screen descriptor, an optional
+ *  global colour table, then a run of blocks — image descriptors
+ *  (0x2C) are the frames, extensions (0x21) are not. The walk only
+ *  skips bytes, never decodes pixels, so it stays cheap on any file
+ *  size. Anything malformed returns the frames counted so far (0 when
+ *  the header is not a GIF at all); it never throws. */
+export function countGifFrames(bytes: Uint8Array): number {
+  if (bytes.length < 13) return 0;
+  const header = String.fromCharCode(
+    bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5],
+  );
+  if (header !== 'GIF87a' && header !== 'GIF89a') return 0;
+  // Logical screen descriptor: width (6–7), height (8–9), packed
+  // flags (10), background (11), aspect (12).
+  let pos = 13;
+  const packed = bytes[10];
+  if (packed & 0x80) pos += 3 * (1 << ((packed & 0x07) + 1));
+  let frames = 0;
+  while (pos < bytes.length) {
+    const b = bytes[pos];
+    if (b === 0x3b) break; // Trailer — the end of the file.
+    if (b === 0x2c) {
+      // Image descriptor: 9 bytes after the separator, then an
+      // optional local colour table, a LZW code-size byte, and
+      // sub-blocks.
+      frames += 1;
+      if (pos + 10 > bytes.length) break;
+      const iPacked = bytes[pos + 9];
+      pos += 10;
+      if (iPacked & 0x80) pos += 3 * (1 << ((iPacked & 0x07) + 1));
+      if (pos >= bytes.length) break;
+      pos += 1; // LZW minimum code size.
+      pos = skipGifSubBlocks(bytes, pos);
+      continue;
+    }
+    if (b === 0x21) {
+      // Extension: introducer + label byte, then sub-blocks.
+      pos += 2;
+      pos = skipGifSubBlocks(bytes, pos);
+      continue;
+    }
+    break; // Unknown block — stop rather than guess.
+  }
+  return frames;
+}
+
+function skipGifSubBlocks(bytes: Uint8Array, pos: number): number {
+  while (pos < bytes.length) {
+    const size = bytes[pos];
+    if (size === 0) return pos + 1;
+    pos += 1 + size;
+  }
+  return pos;
+}
+
 /** A short format word from the file's MIME type, for display and
  *  for the checks — 'PNG', 'JPEG', 'WebP', 'GIF', or 'image' when
  *  the browser could not tell. */
@@ -187,6 +248,20 @@ export function analyseImage(
       title: `Wider than screens need (${original.width}px)`,
       meaning: `Most screens show an image at most ${IMAGE_SCREEN_WIDTH}px wide — the extra ${original.width - IMAGE_SCREEN_WIDTH}px are bytes nobody ever sees.`,
       fix: `Set the max width to ${IMAGE_SCREEN_WIDTH} and compress again.`,
+    });
+  }
+
+  // Animated GIFs: canvas drawImage takes only the first frame, so
+  // compressing one silently throws the animation away. The warning
+  // fires only when the file's own bytes say it has more than one
+  // frame — a still GIF gets no warning.
+  if (original.mime === 'image/gif' && (original.frames ?? 0) > 1) {
+    warnings.push({
+      id: 'animated-gif',
+      level: 'warning',
+      title: `Animated GIF — the output will be a still image (${original.frames} frames)`,
+      meaning: `This GIF has ${original.frames} frames, and the compression draws only the first one — the animation does not survive. The downloaded file will be a still image, whatever format you pick.`,
+      fix: 'If the movement matters, keep the original GIF as it is — this tool cannot compress an animation yet.',
     });
   }
 
