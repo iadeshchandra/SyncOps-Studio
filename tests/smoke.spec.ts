@@ -134,18 +134,27 @@ test('OG preview generator shows previews and checks from the form', async ({ pa
   done();
 });
 
-test('image compressor renders the chooser and the privacy label', async ({ page }) => {
+test('image compressor renders the chooser and compresses a picture', async ({ page }) => {
   const done = watchForPageErrors(page);
   await page.goto('/tools/image-compressor');
-  // No file is ever chosen here: the smoke suite never submits and
-  // never touches the visitor's disk. The assertions are the page
-  // itself — the chooser, the privacy promise, and the controls.
+  // The smoke suite never submits and never touches the visitor's disk:
+  // the picture below is a 1x1 PNG carried as text in the test itself.
+  // The controls live inside the page's {original && ...} block, so they
+  // only exist once a picture is chosen — that is why this test uploads
+  // first and asserts the controls after.
+  const onePixelPng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
   await expect(page.getByRole('heading', { name: 'Make your image smaller, on your device' })).toBeVisible();
   await expect(page.getByText('Your images never leave this browser — compression happens on your device.')).toBeVisible();
   await expect(page.getByLabel('Choose an image to compress')).toBeAttached();
   await expect(page.getByRole('button', { name: 'Choose an image' })).toBeVisible();
+  await page.getByLabel('Choose an image to compress').setInputFiles({
+    name: 'test.png',
+    mimeType: 'image/png',
+    buffer: onePixelPng,
+  });
   await expect(page.locator('#img-max-width')).toBeVisible();
   await expect(page.locator('#img-quality')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your picture' })).toBeVisible();
   done();
 });
 
