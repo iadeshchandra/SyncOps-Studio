@@ -134,6 +134,21 @@ test('OG preview generator shows previews and checks from the form', async ({ pa
   done();
 });
 
+test('image compressor renders the chooser and the privacy label', async ({ page }) => {
+  const done = watchForPageErrors(page);
+  await page.goto('/tools/image-compressor');
+  // No file is ever chosen here: the smoke suite never submits and
+  // never touches the visitor's disk. The assertions are the page
+  // itself — the chooser, the privacy promise, and the controls.
+  await expect(page.getByRole('heading', { name: 'Make your image smaller, on your device' })).toBeVisible();
+  await expect(page.getByText('Your images never leave this browser — compression happens on your device.')).toBeVisible();
+  await expect(page.getByLabel('Choose an image to compress')).toBeAttached();
+  await expect(page.getByRole('button', { name: 'Choose an image' })).toBeVisible();
+  await expect(page.locator('#img-max-width')).toBeVisible();
+  await expect(page.locator('#img-quality')).toBeVisible();
+  done();
+});
+
 test('lost-conversions calculator returns the verified band', async ({ page }) => {
   const done = watchForPageErrors(page);
   await page.goto('/tools/lost-conversions-calculator');

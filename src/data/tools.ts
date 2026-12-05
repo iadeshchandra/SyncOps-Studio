@@ -99,6 +99,15 @@ export const TOOLS: ToolMeta[] = [
     status: 'live',
     phase: 'Free · no sign-up',
   },
+  {
+    slug: 'image-compressor',
+    name: 'Image Compressor',
+    blurb:
+      'Choose a picture and download a smaller one — resized and recompressed in your browser, with the exact bytes before and after and the plain-words checks that say what to fix first. Your images never leave this browser.',
+    benefit: 'A smaller image, measured honestly — and the page-weight advice that comes with it.',
+    status: 'live',
+    phase: 'Free · no sign-up',
+  },
 ];
 
 /* ------------------------------------------------------------------ */

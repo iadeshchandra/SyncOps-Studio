@@ -138,15 +138,16 @@ const CLOSING = ['Best regards,', 'Adesh Chandra', 'SyncOps Studio'];
 const STOP_LINE = "If you'd rather not hear from us, just reply 'stop' and we won't write again.";
 
 /** The five free tools that capture leads by gated PDF (2026-12-05
- *  batch), plus the OG Preview Generator (2026-12-05): each lead is
- *  unscored by design (a model / a static check / a typed-in preview
- *  is not an assessment), so no branch below may quote a score or a
- *  grade for them — the draft quotes the result label in `domain`
- *  instead. `offer` names which line's entry package the follow-up
- *  offers: the fix the tool itself points at ('deep-test' for the OG
- *  tool — only a live-page check settles what the preview cannot see).
- *  `limit` is the honest limit the draft states, taken from the tool's
- *  own scope copy. */
+ *  batch), plus the OG Preview Generator and the Image Compressor
+ *  (2026-12-05): each lead is unscored by design (a model / a static
+ *  check / a typed-in preview / a single compressed file is not an
+ *  assessment), so no branch below may quote a score or a grade for
+ *  them — the draft quotes the result label in `domain` instead.
+ *  `offer` names which line's entry package the follow-up offers: the
+ *  fix the tool itself points at ('deep-test' for the OG tool and the
+ *  compressor — only a live-page check settles what the preview or one
+ *  file cannot say). `limit` is the honest limit the draft states,
+ *  taken from the tool's own scope copy. */
 const TOOL_LEADS: Record<
   string,
   { tool: string; offer: 'capi' | 'analytics' | 'deep-test'; ran: string; limit: string }
@@ -186,6 +187,12 @@ const TOOL_LEADS: Record<
     offer: 'deep-test',
     ran: 'previewed their page’s share cards with the OG Preview Generator',
     limit: 'This preview is built from the tags typed in — it cannot confirm the tags actually on the live page, and it cannot see schema, pixels or consent.',
+  },
+  'image-compressor': {
+    tool: 'Image Compressor',
+    offer: 'deep-test',
+    ran: 'compressed an image with the Image Compressor',
+    limit: 'This covers a single image, compressed in the browser — it cannot see the page, how many images it carries, or what they weigh together.',
   },
 };
 

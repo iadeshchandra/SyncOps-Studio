@@ -36,6 +36,7 @@ execFileSync(
     'src/lib/sgtmCost.ts',
     'src/lib/signalLeakage.ts',
     'src/lib/ogPreview.ts',
+    'src/lib/imageCompressor.ts',
     'src/data/tools.ts',
     'src/data/content.ts',
     '--outDir', out,
@@ -54,6 +55,7 @@ const { analyseConsent, generateConsentSnippets } = require(join(out, 'lib/conse
 const { estimateSgtm, requestsFromSessions } = require(join(out, 'lib/sgtmCost.js'));
 const { computeSignalLeakage } = require(join(out, 'lib/signalLeakage.js'));
 const { analyseOg, buildMetaTags, buildOgReport, hostOf, ogLeadLabel, truncateTitle, truncateDescription } = require(join(out, 'lib/ogPreview.js'));
+const { analyseImage, buildImageReport, fitDimensions, formatBytes, formatWord, imageLeadLabel, mimeForFormat, outputFileName, percentSaved } = require(join(out, 'lib/imageCompressor.js'));
 const { PIPELINE_STEPS, withDefaultDeliverables } = require(join(out, 'data/content.js'));
 
 let passed = 0;
@@ -308,6 +310,57 @@ console.log('OG preview generator');
   check('og: report carries the slug and the honest scope', (() => {
     const r = buildOgReport(base, analyseOg(base, { status: 'loaded', width: 1200, height: 630 }), { status: 'loaded', width: 1200, height: 630 });
     return r.tool === 'og-preview-generator' && r.scopeNote.includes('cannot see schema, pixels, consent');
+  })());
+}
+
+console.log('Image compressor');
+{
+  const pngPhoto = { name: 'hero.png', mime: 'image/png', width: 2400, height: 1600, size: 2400000 };
+  const webPhoto = { name: 'hero.webp', mime: 'image/webp', width: 1920, height: 1080, size: 320000 };
+  const smallJpg = { name: 'thumb.jpg', mime: 'image/jpeg', width: 800, height: 600, size: 45000 };
+  const ids = (checks) => checks.map((c) => c.id);
+  const levels = (checks) => Object.fromEntries(checks.map((c) => [c.id, c.level]));
+
+  check('img: formatBytes shows real bytes, never rounded flat', formatBytes(0) === '0 B' && formatBytes(512) === '512 B' && formatBytes(1536) === '1.50 KB' && formatBytes(2400000) === '2.29 MB');
+  check('img: percentSaved is one decimal and never negative', percentSaved(1000, 200) === 80 && percentSaved(1000, 900) === 10 && percentSaved(1000, 1200) === 0 && percentSaved(0, 0) === 0);
+  check('img: fitDimensions keeps the shape and never scales up', (() => {
+    const a = fitDimensions(2400, 1600, 1920, null);
+    const b = fitDimensions(800, 600, 1920, 1080);
+    const c = fitDimensions(1000, 2000, 1920, 1080);
+    return a.width === 1920 && a.height === 1280 && b.width === 800 && b.height === 600 && c.width === 540 && c.height === 1080;
+  })());
+  check('img: outputFileName swaps the extension', outputFileName('hero-photo.png', 'webp') === 'hero-photo.webp' && outputFileName('a.b.c.jpg', 'jpeg') === 'a.b.c.jpeg');
+  check('img: mimeForFormat maps each output format', mimeForFormat('jpeg') === 'image/jpeg' && mimeForFormat('webp') === 'image/webp' && mimeForFormat('png') === 'image/png');
+  check('img: formatWord names the source format', formatWord('image/png') === 'PNG' && formatWord('image/jpeg') === 'JPEG' && formatWord('image/webp') === 'WebP' && formatWord('') === 'image');
+  check('img: large PNG photo flags the format and the width', (() => {
+    const c = analyseImage(pngPhoto, null);
+    return ids(c).includes('png-photo') && ids(c).includes('too-wide');
+  })());
+  check('img: 2400×1600 at max 1920 → 1920×1280', (() => {
+    const f = fitDimensions(2400, 1600, 1920, null);
+    return f.width === 1920 && f.height === 1280;
+  })());
+  check('img: 86% saving reads as a win, not a guess', (() => {
+    const c = analyseImage(pngPhoto, { width: 1920, height: 1280, size: 320000, format: 'webp', quality: 0.8 });
+    return levels(c)['saved-well'] === 'ok' && ids(c).includes('saved-well');
+  })());
+  check('img: under 10% saving says already small', (() => {
+    const c = analyseImage(webPhoto, { width: 1920, height: 1080, size: 300000, format: 'webp', quality: 0.8 });
+    return levels(c)['already-small'] === 'warning';
+  })());
+  check('img: PNG output notes lossless, slider does nothing', (() => {
+    const c = analyseImage(pngPhoto, { width: 1920, height: 1280, size: 1800000, format: 'png', quality: 0 });
+    return levels(c)['png-lossless'] === 'ok';
+  })());
+  check('img: small web-friendly file is already friendly', (() => {
+    const c = analyseImage(smallJpg, { width: 800, height: 600, size: 42000, format: 'jpeg', quality: 0.8 });
+    return ids(c).includes('already-friendly');
+  })());
+  check('img: lead label carries format, sizes and % saved', imageLeadLabel(pngPhoto, { width: 1920, height: 1280, size: 320000, format: 'webp', quality: 0.8 }) === 'PNG · 2.29 MB → 313 KB · 86.7% saved');
+  check('img: lead label before compression says not compressed yet', imageLeadLabel(pngPhoto, null) === 'PNG · 2.29 MB · not compressed yet');
+  check('img: report carries the slug and the honest scope', (() => {
+    const r = buildImageReport(pngPhoto, { width: 1920, height: 1280, size: 320000, format: 'webp', quality: 0.8 }, analyseImage(pngPhoto, { width: 1920, height: 1280, size: 320000, format: 'webp', quality: 0.8 }), 1920, null, 0.8);
+    return r.tool === 'image-compressor' && r.scopeNote.includes('single image') && r.sections.some((s) => s.heading === 'Before and after');
   })());
 }
 

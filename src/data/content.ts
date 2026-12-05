@@ -115,7 +115,7 @@ export type SeoKey =
   | 'home' | 'about' | 'process' | 'agencies' | 'contact' | 'faq' | 'pricing' | 'quote'
   | 'reviews' | 'case-studies' | 'notes' | 'work' | 'compare' | 'labs'
   | 'status' | 'terms' | 'privacy'
-  | 'tools' | 'toolLostConversions' | 'toolUtmBuilder' | 'toolDatalayerValidator' | 'toolTrackingChecker' | 'toolConsentChecker' | 'toolSgtmEstimator' | 'toolSignalLeakage' | 'toolPixelAuditor' | 'toolOgPreviewGenerator' | 'pixelAuditorPrivacy' | 'servicePinterest'
+  | 'tools' | 'toolLostConversions' | 'toolUtmBuilder' | 'toolDatalayerValidator' | 'toolTrackingChecker' | 'toolConsentChecker' | 'toolSgtmEstimator' | 'toolSignalLeakage' | 'toolPixelAuditor' | 'toolOgPreviewGenerator' | 'toolImageCompressor' | 'pixelAuditorPrivacy' | 'servicePinterest'
   | 'serviceMeta' | 'serviceTiktok' | 'serviceSnapchat' | 'serviceGoogle' | 'serviceMicrosoft' | 'serviceX' | 'serviceReddit';
 
 /**
@@ -231,6 +231,10 @@ export const PAGE_SEO: Record<SeoKey, { title: string; description: string }> = 
   toolOgPreviewGenerator: {
     title: 'Open Graph & Meta Tag Preview Generator — SyncOps Studio',
     description: 'Preview how your page looks when shared: Google, X, LinkedIn, Facebook, WhatsApp, Slack and Discord cards from the tags you type, plus copy-paste meta tags and plain-words checks. Free, in your browser — no crawl, no fetch.',
+  },
+  toolImageCompressor: {
+    title: 'Image Compressor — SyncOps Studio',
+    description: 'Choose a picture and download a smaller one — resized and recompressed in your browser, with the exact bytes before and after and plain-words checks. Free, no sign-up, nothing ever leaves your browser.',
   },
   pixelAuditorPrivacy: {
     title: 'Pixel Auditor Privacy Policy — SyncOps Studio',
