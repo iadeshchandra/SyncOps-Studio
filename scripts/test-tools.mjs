@@ -39,6 +39,7 @@ execFileSync(
     'src/lib/imageCompressor.ts',
     'src/lib/robotsSitemap.ts',
     'src/lib/driveDownload.ts',
+    'src/lib/qrGenerator.ts',
     'src/data/tools.ts',
     'src/data/content.ts',
     '--outDir', out,
@@ -60,6 +61,7 @@ const { analyseOg, buildMetaTags, buildOgReport, hostOf, ogLeadLabel, truncateTi
 const { analyseImage, buildImageReport, fitDimensions, formatBytes, formatWord, imageLeadLabel, mimeForFormat, outputFileName, percentSaved } = require(join(out, 'lib/imageCompressor.js'));
 const { analyseRobotsSitemap, blockedUrls, buildRobotsReport, buildRobotsTxt, buildSitemapXml, decidingRule, hostOfUrl, parseUrlList, robotsLeadLabel, ruleMatchesPath, siteHostFromList } = require(join(out, 'lib/robotsSitemap.js'));
 const { analyseDrive, buildDriveOutput, buildDriveReport, driveBulkLeadLabel, driveLeadLabel, kindWord, parseDriveLines, parseDriveLink, shortFileId, DRIVE_BULK_MAX } = require(join(out, 'lib/driveDownload.js'));
+const { analyseQr, buildQrReport, contrastRatio, hasFinderPatterns, hostOfQrUrl, isQrUrl, makeQrMatrix, parseHexColor, printSizeCm, printSizeLabel, qrLeadLabel } = require(join(out, 'lib/qrGenerator.js'));
 const { PIPELINE_STEPS, withDefaultDeliverables } = require(join(out, 'data/content.js'));
 
 let passed = 0;
@@ -520,6 +522,66 @@ console.log('Google Drive direct-download generator');
     const { outputs } = parseDriveLines(`${FILE_LINK}\n${DOC_LINK}`, FORMATS);
     const r = buildDriveReport(outputs, analyseDrive(outputs, 0), 0);
     return r.tool === 'drive-download-generator' && r.scopeNote.includes('never opened Google Drive') && r.sections.some((s) => s.heading === 'The sharing checklist — do this before you send a link') && r.sections.some((s) => s.heading === 'Your direct links');
+  })());
+}
+
+console.log('QR code generator');
+{
+  const levels = (checks) => Object.fromEntries(checks.map((c) => [c.id, c.level]));
+  const SAMPLE = 'https://example.com/?utm_source=facebook&utm_medium=paid_social&utm_campaign=spring_sale';
+  const GOOD = { url: SAMPLE, sizePx: 1000, ec: 'M', fg: '#0f172a', bg: '#ffffff', margin: 4 };
+  check('qr: https and http are valid, ftp/bare/empty/relative are not', isQrUrl(SAMPLE) && isQrUrl('http://example.com/') && !isQrUrl('ftp://example.com/file') && !isQrUrl('just some words') && !isQrUrl('') && !isQrUrl('/about'));
+  check('qr: host is the short word, empty for a bad address', hostOfQrUrl(SAMPLE) === 'example.com' && hostOfQrUrl('not a link') === '');
+  check('qr: sample UTM link encodes to a square version-6 matrix', (() => {
+    const m = makeQrMatrix(SAMPLE, 'M');
+    return m !== null && m.size === 41 && m.version === 6 && m.modules.length === 41 && m.modules.every((row) => row.length === 41);
+  })());
+  check('qr: the matrix is neither blank nor solid', (() => {
+    const m = makeQrMatrix(SAMPLE, 'M');
+    if (!m) return false;
+    let dark = 0;
+    for (const row of m.modules) for (const cell of row) if (cell) dark += 1;
+    return dark > 0 && dark < m.size * m.size;
+  })());
+  check('qr: all three finder patterns are present and shaped right', (() => {
+    const m = makeQrMatrix(SAMPLE, 'M');
+    return m !== null && hasFinderPatterns(m);
+  })());
+  check('qr: a matrix of all-light cells has no finder patterns', !hasFinderPatterns({ size: 21, version: 1, modules: Array.from({ length: 21 }, () => Array(21).fill(false)) }));
+  check('qr: a 3000-character link is too long for any version', makeQrMatrix(`https://example.com/${'a'.repeat(3000)}`, 'M') === null);
+  check('qr: higher error correction still encodes the same link', (() => {
+    const m = makeQrMatrix(SAMPLE, 'H');
+    return m !== null && m.size >= 41 && hasFinderPatterns(m);
+  })());
+  check('qr: 1000 px prints about 8.5 cm at 300 DPI', near(printSizeCm(1000), 8.466666666666667) && printSizeLabel(1000) === 'about 8.5 cm across at 300 DPI' && printSizeLabel(512).includes('4.3 cm'));
+  check('qr: hex colours parse (#rgb and #rrggbb), anything else is null', JSON.stringify(parseHexColor('#fff')) === JSON.stringify({ r: 255, g: 255, b: 255 }) && JSON.stringify(parseHexColor('#0f172a')) === JSON.stringify({ r: 15, g: 23, b: 42 }) && parseHexColor('red') === null && parseHexColor('#12') === null);
+  check('qr: black on white is 21:1, a colour on itself is 1:1', near(contrastRatio('#000000', '#ffffff'), 21) && near(contrastRatio('#0f172a', '#0f172a'), 1));
+  check('qr: empty input is an error, not a silent empty result', levels(analyseQr({ ...GOOD, url: '' }, null))['empty-url'] === 'error');
+  check('qr: a non-address is an error, never a code to nowhere', levels(analyseQr({ ...GOOD, url: 'just some words' }, null))['invalid-url'] === 'error');
+  check('qr: a too-long link is an error with no matrix', (() => {
+    const long = `https://example.com/${'a'.repeat(3000)}`;
+    return levels(analyseQr({ ...GOOD, url: long }, makeQrMatrix(long, 'M')))['too-long'] === 'error';
+  })());
+  check('qr: a 210-character link warns about density', (() => {
+    const long = `https://example.com/${'a'.repeat(190)}`;
+    return levels(analyseQr({ ...GOOD, url: long }, makeQrMatrix(long, 'M')))['long-url'] === 'warning';
+  })());
+  check('qr: low-contrast colours warn', levels(analyseQr({ ...GOOD, fg: '#777777', bg: '#888888' }, makeQrMatrix(SAMPLE, 'M')))['low-contrast'] === 'warning');
+  check('qr: error correction L warns, M does not', levels(analyseQr({ ...GOOD, ec: 'L' }, makeQrMatrix(SAMPLE, 'L')))['low-ec'] === 'warning' && levels(analyseQr(GOOD, makeQrMatrix(SAMPLE, 'M')))['low-ec'] === undefined);
+  check('qr: no quiet zone warns, 4 modules does not', levels(analyseQr({ ...GOOD, margin: 0 }, makeQrMatrix(SAMPLE, 'M')))['no-quiet-zone'] === 'warning' && levels(analyseQr(GOOD, makeQrMatrix(SAMPLE, 'M')))['no-quiet-zone'] === undefined);
+  check('qr: a good link is ready and static, with nothing to fix', (() => {
+    const lv = levels(analyseQr(GOOD, makeQrMatrix(SAMPLE, 'M')));
+    return lv['ready'] === 'ok' && lv['static-untracked'] === 'ok' && !Object.values(lv).includes('error') && !Object.values(lv).includes('warning');
+  })());
+  check('qr: lead label is host, size and error level', qrLeadLabel(SAMPLE, 1000, 'M') === 'example.com · 1000 px · EC M');
+  check('qr: report carries the slug, the print guidance and the never-tracks scope', (() => {
+    const m = makeQrMatrix(SAMPLE, 'M');
+    const r = buildQrReport(GOOD, m, analyseQr(GOOD, m), 'data:image/png;base64,xxx');
+    return r.tool === 'qr-generator' && r.scopeNote.includes('never changes') && r.scopeNote.includes('never tracks scans') && r.sections.some((s) => s.heading === 'Your QR code') && r.sections.some((s) => s.heading === 'Print guidance') && r.image !== undefined && r.image.widthMm === 55;
+  })());
+  check('qr: report without a drawn code carries no image', (() => {
+    const r = buildQrReport({ ...GOOD, url: '' }, null, analyseQr({ ...GOOD, url: '' }, null), null);
+    return r.tool === 'qr-generator' && r.image === undefined;
   })());
 }
 

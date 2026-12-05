@@ -29,6 +29,7 @@ function sourceLabel(l: Lead): string {
   if (l.source === 'image-compressor') return 'Image Compressor';
   if (l.source === 'robots-sitemap-generator') return 'Robots & Sitemap Generator';
   if (l.source === 'drive-download-generator') return 'Drive Download Generator';
+  if (l.source === 'qr-generator') return 'QR Code Generator';
   if (l.source === 'quote') return 'Quote request';
   return 'Web (early)';
 }
@@ -153,6 +154,7 @@ function sourceKey(l: Lead): string {
     l.source === 'image-compressor' ||
     l.source === 'robots-sitemap-generator' ||
     l.source === 'drive-download-generator' ||
+    l.source === 'qr-generator' ||
     l.source === 'quote'
     ? l.source
     : 'web-early';
@@ -377,6 +379,7 @@ export default function LeadsTab() {
                 <option value="image-compressor">Image Compressor</option>
                 <option value="robots-sitemap-generator">Robots &amp; Sitemap Generator</option>
                 <option value="drive-download-generator">Drive Download Generator</option>
+                <option value="qr-generator">QR Code Generator</option>
                 <option value="pixel-auditor-launch">Pixel Auditor launch list</option>
                 <option value="pixel-auditor-scan">Pixel Auditor scan</option>
                 <option value="quote">Quote request</option>

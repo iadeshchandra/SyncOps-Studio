@@ -46,6 +46,7 @@ Every channel is wired on both sides — the browser pixel and the server API be
 - [Image Compressor](https://syncopsstudio.web.app/tools/image-compressor): Choose a picture and download a smaller one — resized and recompressed in your browser, with the exact bytes before and after and plain-words checks. Your images never leave this browser
 - [Robots.txt & Sitemap Generator](https://syncopsstudio.web.app/tools/robots-sitemap-generator): Write the robots rules, paste your page addresses, and download robots.txt and sitemap.xml — with the cross-check that catches a page your sitemap lists and your robots rules block. List mode only: the page never crawls your site
 - [Google Drive Direct-Download Generator](https://syncopsstudio.web.app/tools/drive-download-generator): Paste a Google Drive share link and get the link that downloads the file — Docs, Sheets and Slides as export links, bulk up to 200, and the sharing warnings that decide whether anyone can open it. Pure string rewrite: the page never touches Google's servers
+- [QR Code Generator](https://syncopsstudio.web.app/tools/qr-generator): Paste a link and download a static QR code — sized for print, with the scan-test guidance and the plain-words checks that say whether it will actually scan. Never changes, never tracks scans
 
 ## Chrome extensions
 

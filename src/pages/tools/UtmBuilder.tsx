@@ -408,6 +408,11 @@ export default function UtmBuilder() {
                   {copied === 'single' ? 'Copied' : 'Copy link'}
                 </button>
                 {singleUrl && (
+                  <Link to={`/tools/qr-generator?url=${encodeURIComponent(singleUrl)}`} className="btn-ghost ml-2 mt-4 inline-flex items-center gap-1.5">
+                    Make a QR code for this link
+                  </Link>
+                )}
+                {singleUrl && (
                   <ExportButtons
                     tool={TOOL}
                     onPdf={() => downloadPdf(buildUtmReport([{ base, url: singleUrl }]))}

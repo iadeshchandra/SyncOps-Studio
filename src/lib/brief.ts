@@ -206,6 +206,12 @@ const TOOL_LEADS: Record<
     ran: 'turned a Google Drive share link into a direct download link with the Drive Download Generator',
     limit: 'This rewrites link text only — it never opened Google Drive, so it cannot confirm the file exists, is shared with Anyone with the link, or will actually download.',
   },
+  'qr-generator': {
+    tool: 'QR Code Generator',
+    offer: 'deep-test',
+    ran: 'made a static QR code for a link with the QR Code Generator',
+    limit: 'This makes a static QR code — it never changes and never counts scans, and it cannot confirm the code scans at the printed size; only pointing a phone camera at the print proves that.',
+  },
 };
 
 /** The follow-up drafts, split into subject + body so the brief can offer

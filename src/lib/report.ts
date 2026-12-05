@@ -20,6 +20,9 @@ export interface ToolReport {
   title: string;
   subtitle: string;
   sections: ReportSection[];
+  /** Optional image printed near the top of the PDF (a PNG data URL,
+   *  e.g. the QR code itself) — only the QR report uses it today. */
+  image?: { dataUrl: string; widthMm: number; heightMm: number };
   /** What this check cannot see — printed in the honesty box. */
   scopeNote: string;
   /** One quiet closing line naming the fixing service. */
@@ -148,6 +151,14 @@ async function buildPdfDoc(report: ToolReport) {
   doc.setLineWidth(0.6);
   doc.line(margin, y, margin + 24, y);
   y += 8;
+
+  if (report.image) {
+    const imgW = Math.min(report.image.widthMm, width);
+    const imgH = Math.min(report.image.heightMm, width);
+    ensure(imgH + 4);
+    doc.addImage(report.image.dataUrl, 'PNG', margin + (width - imgW) / 2, y, imgW, imgH);
+    y += imgH + 6;
+  }
 
   for (const section of report.sections) {
     ensure(12);

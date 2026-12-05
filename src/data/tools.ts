@@ -126,6 +126,15 @@ export const TOOLS: ToolMeta[] = [
     status: 'live',
     phase: 'Free · no sign-up',
   },
+  {
+    slug: 'qr-generator',
+    name: 'QR Code Generator',
+    blurb:
+      'Paste a link and download a static QR code — sized for print, with the scan-test guidance and the plain-words checks that say whether it will actually scan. Never changes, never tracks scans.',
+    benefit: 'A code that works in print — and the UTM tie-in that proves the visit lands in GA4.',
+    status: 'live',
+    phase: 'Free · no sign-up',
+  },
 ];
 
 /* ------------------------------------------------------------------ */

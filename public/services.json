@@ -604,6 +604,12 @@
    "name": "Google Drive Direct-Download Generator",
    "url": "https://syncopsstudio.web.app/tools/drive-download-generator",
    "blurb": "Paste a Google Drive share link and get the link that downloads the file — Docs, Sheets and Slides as export links, bulk up to 200, and the sharing warnings that decide whether anyone can open it. Pure string rewrite: the page never touches Google’s servers."
+  },
+  {
+   "slug": "qr-generator",
+   "name": "QR Code Generator",
+   "url": "https://syncopsstudio.web.app/tools/qr-generator",
+   "blurb": "Paste a link and download a static QR code — sized for print, with the scan-test guidance and the plain-words checks that say whether it will actually scan. Never changes, never tracks scans."
   }
  ],
  "extensions": [

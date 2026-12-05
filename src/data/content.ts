@@ -115,7 +115,7 @@ export type SeoKey =
   | 'home' | 'about' | 'process' | 'agencies' | 'contact' | 'faq' | 'pricing' | 'quote'
   | 'reviews' | 'case-studies' | 'notes' | 'work' | 'compare' | 'labs'
   | 'status' | 'terms' | 'privacy'
-  | 'tools' | 'toolLostConversions' | 'toolUtmBuilder' | 'toolDatalayerValidator' | 'toolTrackingChecker' | 'toolConsentChecker' | 'toolSgtmEstimator' | 'toolSignalLeakage' | 'toolPixelAuditor' | 'toolOgPreviewGenerator' | 'toolImageCompressor' | 'toolRobotsSitemapGenerator' | 'toolDriveDownloadGenerator' | 'pixelAuditorPrivacy' | 'servicePinterest'
+  | 'tools' | 'toolLostConversions' | 'toolUtmBuilder' | 'toolDatalayerValidator' | 'toolTrackingChecker' | 'toolConsentChecker' | 'toolSgtmEstimator' | 'toolSignalLeakage' | 'toolPixelAuditor' | 'toolOgPreviewGenerator' | 'toolImageCompressor' | 'toolRobotsSitemapGenerator' | 'toolDriveDownloadGenerator' | 'toolQrGenerator' | 'pixelAuditorPrivacy' | 'servicePinterest'
   | 'serviceMeta' | 'serviceTiktok' | 'serviceSnapchat' | 'serviceGoogle' | 'serviceMicrosoft' | 'serviceX' | 'serviceReddit';
 
 /**
@@ -243,6 +243,10 @@ export const PAGE_SEO: Record<SeoKey, { title: string; description: string }> = 
   toolDriveDownloadGenerator: {
     title: 'Google Drive Direct-Download Generator — SyncOps Studio',
     description: 'Paste a Google Drive share link and get the direct download link — Docs, Sheets and Slides as export links, bulk up to 200, with the sharing checklist and warnings. Free, in your browser — a pure string rewrite, never a fetch.',
+  },
+  toolQrGenerator: {
+    title: 'QR Code Generator — SyncOps Studio',
+    description: 'Paste a link and download a static QR code — sized for print, with the scan-test guidance and the plain-words checks that say whether it will actually scan. Free, in your browser — never changes, never tracks scans.',
   },
   pixelAuditorPrivacy: {
     title: 'Pixel Auditor Privacy Policy — SyncOps Studio',

@@ -206,6 +206,32 @@ test('drive download generator rewrites a share link into a direct link', async 
   done();
 });
 
+test('qr generator draws a code for a UTM link', async ({ page }) => {
+  const done = watchForPageErrors(page);
+  await page.goto('/tools/qr-generator');
+  await expect(page.getByRole('heading', { name: 'Turn a link into a QR code that never changes' })).toBeVisible();
+  await expect(page.getByText('This QR never changes and never tracks scans — a code that changes or counts scans needs a server, and this page has none.')).toBeVisible();
+  // The code only exists once a link is pasted — assert it after
+  // the fill, never on the empty page. The fill is judged on its
+  // output (the drawn code), and filled once more if the first fill
+  // lands before hydration.
+  const fillLink = async () => {
+    await page.locator('#qr-url').fill('https://example.com/?utm_source=facebook&utm_medium=paid_social&utm_campaign=spring_sale');
+  };
+  await fillLink();
+  try {
+    await expect(page.locator('img[alt^="QR code for"]')).toBeVisible({ timeout: 5_000 });
+  } catch {
+    await fillLink();
+    await expect(page.locator('img[alt^="QR code for"]')).toBeVisible({ timeout: 30_000 });
+  }
+  // The print-size line shows in two places (size picker and result),
+  // so the first match is enough.
+  await expect(page.getByText('Prints about 8.5 cm across at 300 DPI.').first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Email me the full report' })).toBeVisible();
+  done();
+});
+
 test('lost-conversions calculator returns the verified band', async ({ page }) => {
   const done = watchForPageErrors(page);
   await page.goto('/tools/lost-conversions-calculator');
