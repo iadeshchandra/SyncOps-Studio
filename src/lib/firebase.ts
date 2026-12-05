@@ -20,8 +20,16 @@ import type { Auth } from 'firebase/auth';
  *    is ever downloaded.
  */
 const firebaseConfig = {
+  // The Google sign-in prompt shows this domain ("Sign in to ..."), so it
+  // MUST be the brand domain users recognise - never the raw project URL.
+  // Deliberately NOT read from VITE_FIREBASE_AUTH_DOMAIN: the CI secret
+  // still holds <project>.firebaseapp.com, and any value from it would
+  // put the project URL back in front of users. The domain is public,
+  // not a credential, so pinning it here is safe. It must stay listed in
+  // Firebase Console -> Authentication -> Settings -> Authorized domains
+  // (verified 2026-12-05: syncopsstudio.web.app is listed, type Custom).
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY as string | undefined,
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN as string | undefined,
+  authDomain: 'syncopsstudio.web.app',
   projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID as string | undefined,
   storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET as string | undefined,
   messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID as string | undefined,
