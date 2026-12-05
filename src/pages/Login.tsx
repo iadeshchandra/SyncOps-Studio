@@ -9,6 +9,8 @@ import {
   Tag,
   Chrome,
   Zap,
+  Eye,
+  EyeOff,
   AlertTriangle,
   Loader2,
   Terminal,
@@ -37,7 +39,7 @@ const TESTIMONIALS = [
 ];
 
 const BADGES = [
-  { icon: ShieldCheck, label: 'Zero-trust auth' },
+  { icon: ShieldCheck, label: 'Secure sign-in' },
   { icon: Lock, label: 'Encrypted channel' },
   { icon: Activity, label: '4.9/5 client rating' },
   { icon: BadgeCheck, label: 'Verification Guarantee' },
@@ -73,6 +75,7 @@ export default function Login() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -181,11 +184,11 @@ export default function Login() {
         <div className="relative max-w-xl">
           <p className="eyebrow mb-4">client_portal</p>
           <h1 className="h-display text-4xl leading-tight xl:text-5xl">
-            Your tracking setup, engineered live.
+            Your build, engineered live.
           </h1>
           <p className="mt-4 text-base leading-relaxed text-slate-400">
-            Watch every milestone land in real time — provisioning, QA, deduplication — and talk
-            directly to the Lead Architect building it.
+            Watch every milestone land in real time — and talk directly to the Lead Architect
+            building it.
           </p>
 
           <div className="mt-8 space-y-3">
@@ -214,13 +217,40 @@ export default function Login() {
               </span>
             ))}
           </div>
-          <p className="telemetry mt-4">every setup verified in the platform&rsquo;s own test log · demonstration telemetry</p>
+          <p className="telemetry mt-4">every setup verified in the platform&rsquo;s own test log</p>
         </div>
       </div>
 
       {/* right auth panel */}
       <div className="flex items-center justify-center p-6 sm:p-10">
         <div className="w-full max-w-md">
+          {/* mobile brand strip — the showcase panel is desktop-only, so
+              phones get the brand, the studio line and one trust row here,
+              or the page is a bare form with nothing to trust at a glance. */}
+          <div className="mb-6 lg:hidden">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-9 w-9 items-center justify-center rounded-md bg-emerald-500/15 text-emerald-400">
+                <Terminal className="h-5 w-5" />
+              </span>
+              <p className="h-display text-lg">SyncOps Studio</p>
+            </div>
+            <p className="mt-3 text-sm font-semibold text-slate-200">Work that proves itself.</p>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-md border border-slate-800 bg-slate-900/60 px-2.5 py-1 text-xs font-semibold text-slate-300">
+                <Activity className="h-3.5 w-3.5 text-emerald-400" />
+                4.9/5 client rating
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-md border border-slate-800 bg-slate-900/60 px-2.5 py-1 text-xs font-semibold text-slate-300">
+                <BadgeCheck className="h-3.5 w-3.5 text-emerald-400" />
+                Verification Guarantee
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-md border border-slate-800 bg-slate-900/60 px-2.5 py-1 text-xs font-semibold text-slate-300">
+                <Tag className="h-3.5 w-3.5 text-emerald-400" />
+                Fixed-scope pricing
+              </span>
+            </div>
+          </div>
+
           {isDemoMode && (
             <div className="mb-5 flex items-start gap-2 rounded-md border border-amber-700/60 bg-amber-950/40 px-3.5 py-3">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
@@ -232,7 +262,7 @@ export default function Login() {
           )}
 
           <p className="eyebrow mb-2">client_access</p>
-          <h2 className="h-display text-2xl">Project Tracking Portal</h2>
+          <h2 className="h-display text-2xl">Client Portal</h2>
           <p className="mt-2 text-sm text-slate-400">
             Sign in to follow your build, message your architect, review deliveries and share project files.
           </p>
@@ -291,15 +321,25 @@ export default function Login() {
               <label htmlFor="login-password" className="label-dark">
                 Password
               </label>
-              <input
-                id="login-password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder={tab === 'signup' ? 'Minimum 12 characters' : 'Your password'}
-                className="input-dark"
-                autoComplete={tab === 'signin' ? 'current-password' : 'new-password'}
-              />
+              <div className="relative">
+                <input
+                  id="login-password"
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={tab === 'signup' ? 'Create a password you\u2019ll remember' : 'Your password'}
+                  className="input-dark pr-11"
+                  autoComplete={tab === 'signin' ? 'current-password' : 'new-password'}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-500 hover:text-slate-300"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
             </div>
               {tab === 'signup' && (
                 <p className="mt-1.5 text-xs text-slate-400">Minimum 12 characters — a short phrase you can remember works best.</p>
@@ -364,7 +404,7 @@ export default function Login() {
           )}
 
           <p className="telemetry mt-6 text-center">
-            protected by zero-trust session guard · soc2-aligned ops
+            every setup verified in the platform&rsquo;s own test log
           </p>
         </div>
       </div>
