@@ -18,7 +18,7 @@ import {
   type ScanOutcome,
   type SignalFinding,
 } from '../../lib/trackingChecker';
-import { saveLead } from '../../lib/leads';
+import { saveLead, tooFastToBeHuman, hasLeadThrottle, setLeadThrottle, ALREADY_SENT_NOTE } from '../../lib/leads';
 import { pingLeadAlert } from '../../lib/leadAlert';
 import { postLeadToBrevo } from '../../lib/brevo';
 import { copyText, downloadCsv, downloadPdf, plainSummary, reportFileStem, type ToolReport } from '../../lib/report';
@@ -72,8 +72,11 @@ export default function TrackingChecker() {
   // a bot — the gate then behaves exactly as normal (PDF downloads,
   // same note) but saves nothing. Never stored.
   const [trap, setTrap] = useState('');
-  const [gateState, setGateState] = useState<'idle' | 'saving' | 'done'>('idle');
-  const [gateNote, setGateNote] = useState('');
+  const [gateState, setGateState] = useState<'idle' | 'saving' | 'done'>(() =>
+    hasLeadThrottle(TOOL) ? 'done' : 'idle',
+  );
+  const [gateNote, setGateNote] = useState(() => (hasLeadThrottle(TOOL) ? ALREADY_SENT_NOTE : ''));
+  const shownAt = useRef(Date.now());
   const started = useRef(false);
   const completed = useRef(false);
 
@@ -214,7 +217,18 @@ export default function TrackingChecker() {
       setGateNote('Enter a valid email and the full PDF is yours — it downloads straight away.');
       return;
     }
-    if (trap.trim()) {
+    if (hasLeadThrottle(TOOL)) {
+      // Already sent from this browser — the PDF downloads again, no
+      // second lead is saved.
+      await downloadPdf(rep);
+      trackEvent('report_exported', { tool: TOOL, format: 'pdf' });
+      setGateState('done');
+      setGateNote(ALREADY_SENT_NOTE);
+      return;
+    }
+    // Honeypot tripped, or submitted faster than a person could read
+    // the form — same branch, same invisible behaviour.
+    if (trap.trim() || tooFastToBeHuman(shownAt.current)) {
       // Honeypot tripped: the normal success behaviour (the PDF is the
       // visitor's either way), but no lead is saved and nothing is
       // posted anywhere — a bot should not learn it was caught.
@@ -237,6 +251,7 @@ export default function TrackingChecker() {
     if (saved) trackEvent('lead_captured', { tool: TOOL, source: 'tracking-checker' });
     if (saved) pingLeadAlert('Tracking Checker', target, `Score ${outcome.score?.pct ?? 0} · grade ${outcome.score?.grade ?? '—'}`);
     if (saved) postLeadToBrevo({ email: em, source: 'tracking-checker', domain: target, score: outcome.score?.pct ?? 0, grade: outcome.score?.grade ?? '—' });
+    if (saved) setLeadThrottle(TOOL);
     await downloadPdf(rep);
     trackEvent('report_exported', { tool: TOOL, format: 'pdf' });
     setGateState('done');

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BadgeCheck, Loader2, LogIn, MessageSquare, Send } from 'lucide-react';
 import { useAuth } from '../lib/auth';
@@ -10,6 +10,7 @@ import {
   type NoteComment,
 } from '../lib/comments';
 import { cx } from '../lib/format';
+import { tooFastToBeHuman } from '../lib/leads';
 
 const MAX_BODY = 1000;
 
@@ -83,6 +84,13 @@ export default function NoteComments({ postId }: { postId: string }) {
   const [mine, setMine] = useState<NoteComment[]>([]);
   const [loadFailed, setLoadFailed] = useState(false);
   const [body, setBody] = useState('');
+  // Honeypot + time gate: comments need a signed-in account, so the
+  // barrier is already higher — these two layers catch the scripted
+  // accounts. No throttle: a reader may legitimately post more than
+  // one comment. A caught submit shows the normal posted note and the
+  // text is kept, so a (very fast) human loses nothing.
+  const [trap, setTrap] = useState('');
+  const shownAt = useRef(Date.now());
   const [posting, setPosting] = useState(false);
   const [postError, setPostError] = useState('');
   const [justPosted, setJustPosted] = useState(false);
@@ -137,6 +145,12 @@ export default function NoteComments({ postId }: { postId: string }) {
 
   const submit = async () => {
     if (!user || posting) return;
+    if (trap.trim() || tooFastToBeHuman(shownAt.current)) {
+      // Bot: the normal posted appearance, but nothing is saved — and
+      // the text is kept, so a (very fast) human loses nothing.
+      setJustPosted(true);
+      return;
+    }
     const text = body.trim();
     if (!text) return;
     setPosting(true);
@@ -200,6 +214,20 @@ export default function NoteComments({ postId }: { postId: string }) {
               <div className="h-4 w-48 animate-pulse rounded bg-slate-800/70" />
             ) : user ? (
               <div>
+                {/* Honeypot: off-screen, invisible to people and screen readers.
+                    A filled trap means a bot — handled in submit, never stored. */}
+                <div aria-hidden="true" className="absolute -left-[9999px] top-0 h-0 w-0 overflow-hidden">
+                  <label htmlFor="note-comment-website">Website</label>
+                  <input
+                    id="note-comment-website"
+                    name="website"
+                    type="text"
+                    autoComplete="off"
+                    tabIndex={-1}
+                    value={trap}
+                    onChange={(e) => setTrap(e.target.value)}
+                  />
+                </div>
                 <label htmlFor="note-comment-body" className="label-dark">
                   Comment as {user.name}
                 </label>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Copy, HelpCircle, Loader2, Mail, XCircle } from 'lucide-react';
 import Header from '../../components/Header';
 import Footer from '../../components/Footer';
@@ -6,7 +6,7 @@ import ToolCta from '../../components/ToolCta';
 import ExportButtons from '../../components/ExportButtons';
 import { useConfigPageMeta } from '../../lib/meta';
 import { trackEvent } from '../../lib/measurement';
-import { saveLead } from '../../lib/leads';
+import { saveLead, tooFastToBeHuman, hasLeadThrottle, setLeadThrottle, ALREADY_SENT_NOTE } from '../../lib/leads';
 import { pingLeadAlert } from '../../lib/leadAlert';
 import { postLeadToBrevo } from '../../lib/brevo';
 import { CONSENT_SPEC_SOURCE } from '../../data/tools';
@@ -109,8 +109,11 @@ export default function ConsentModeTool() {
   // a bot — the gate then behaves exactly as normal (PDF downloads,
   // same note) but saves nothing. Never stored.
   const [trap, setTrap] = useState('');
-  const [gateState, setGateState] = useState<'idle' | 'saving' | 'done'>('idle');
-  const [gateNote, setGateNote] = useState('');
+  const [gateState, setGateState] = useState<'idle' | 'saving' | 'done'>(() =>
+    hasLeadThrottle(SOURCE) ? 'done' : 'idle',
+  );
+  const [gateNote, setGateNote] = useState(() => (hasLeadThrottle(SOURCE) ? ALREADY_SENT_NOTE : ''));
+  const shownAt = useRef(Date.now());
 
   const snippets = useMemo(() => generateConsentSnippets({ posture, waitForUpdate: waitMs }), [posture, waitMs]);
 
@@ -153,7 +156,18 @@ export default function ConsentModeTool() {
             ? 'Problems found'
             : 'No Consent Mode code found';
     const label = `Consent Mode v2 · ${verdictLine} · ${analysis.errors} errors · ${analysis.warnings} warnings`;
-    if (trap.trim()) {
+    if (hasLeadThrottle(SOURCE)) {
+      // Already sent from this browser — the PDF downloads again, no
+      // second lead is saved.
+      await downloadPdf(buildReport(analysis));
+      trackEvent('report_exported', { tool: 'consent-mode-checker', format: 'pdf' });
+      setGateState('done');
+      setGateNote(ALREADY_SENT_NOTE);
+      return;
+    }
+    // Honeypot tripped, or submitted faster than a person could read
+    // the form — same branch, same invisible behaviour.
+    if (trap.trim() || tooFastToBeHuman(shownAt.current)) {
       // Honeypot tripped: the normal success behaviour (the PDF is the
       // visitor's either way), but no lead is saved and nothing is
       // posted anywhere — a bot should not learn it was caught.
@@ -176,6 +190,7 @@ export default function ConsentModeTool() {
     if (saved) trackEvent('lead_captured', { tool: 'consent-mode-checker', source: SOURCE });
     if (saved) pingLeadAlert('Consent Mode v2 Checker', label, `${verdictLine} · ${analysis.errors} errors · ${analysis.warnings} warnings`);
     if (saved) postLeadToBrevo({ email: em, source: SOURCE, domain: label, score: 0, grade: '—' });
+    if (saved) setLeadThrottle(SOURCE);
     await downloadPdf(buildReport(analysis));
     trackEvent('report_exported', { tool: 'consent-mode-checker', format: 'pdf' });
     setGateState('done');

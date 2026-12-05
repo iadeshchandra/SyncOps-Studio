@@ -183,6 +183,44 @@ function createdAtMs(value: unknown): number {
   return Date.now();
 }
 
+/** Spam layers shared by every public submit (no captcha, no keys, no
+ *  new infrastructure). All three are invisible to a bot: a caught
+ *  submit shows the normal success appearance and saves/sends nothing.
+ *  - tooFastToBeHuman: a submit < 3s after the form first rendered is
+ *    a script, not a person — humans read, pick and type first.
+ *  - lead throttle: after one successful save, sessionStorage remembers
+ *    this browser already sent one for that source; the form then
+ *    renders in its done state and offers no second submit. It never
+ *    blocks a tool's free functions (PDF download, copy, the tool
+ *    itself) — only the submit that saves/sends something. */
+export function tooFastToBeHuman(shownAtMs: number, minMs = 3000): boolean {
+  return Date.now() - shownAtMs < minMs;
+}
+
+export function leadThrottleKey(source: string): string {
+  return `lead:${source}`;
+}
+
+export function hasLeadThrottle(source: string): boolean {
+  try {
+    return window.sessionStorage.getItem(leadThrottleKey(source)) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function setLeadThrottle(source: string): void {
+  try {
+    window.sessionStorage.setItem(leadThrottleKey(source), '1');
+  } catch {
+    /* storage unavailable — the throttle simply does not persist */
+  }
+}
+
+/** The done-state note for a form this browser already submitted. */
+export const ALREADY_SENT_NOTE =
+  'Your details were already sent from this browser — the PDF is yours again any time.';
+
 /** Save a lead from a public capture form (Auditor / Tracking Checker / Quote). Never throws;
  *  resolves true only when the lead was actually persisted. */
 export async function saveLead(input: Omit<Lead, 'id' | 'createdAt'>): Promise<boolean> {

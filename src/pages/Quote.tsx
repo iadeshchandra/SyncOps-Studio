@@ -1,11 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, Loader2 } from 'lucide-react';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import { useConfigPageMeta } from '../lib/meta';
 import { usePublicServiceLines, useSiteConfig } from '../lib/siteConfig';
-import { saveLead, buildQuoteProblem, type QuoteFacts } from '../lib/leads';
+import { saveLead, buildQuoteProblem, tooFastToBeHuman, hasLeadThrottle, setLeadThrottle, type QuoteFacts } from '../lib/leads';
 import { pingQuoteAlert } from '../lib/leadAlert';
 import { postQuoteLeadToBrevo } from '../lib/brevo';
 import { trackEvent } from '../lib/measurement';
@@ -67,7 +67,11 @@ export default function Quote() {
   // a bot — the submit then shows the normal success state and saves
   // nothing (bots should not learn they were caught). Never stored.
   const [trap, setTrap] = useState('');
-  const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+  const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'error'>(() =>
+    hasLeadThrottle('quote') ? 'sent' : 'idle',
+  );
+  const [alreadySent] = useState(() => hasLeadThrottle('quote'));
+  const shownAt = useRef(Date.now());
   const [emailError, setEmailError] = useState(false);
 
   const line = lines.find((l) => l.id === serviceLineId) ?? lines[0];
@@ -77,8 +81,14 @@ export default function Quote() {
   };
 
   const submit = async () => {
-    if (trap.trim()) {
-      // Honeypot tripped: pretend success, record nothing.
+    if (trap.trim() || tooFastToBeHuman(shownAt.current)) {
+      // Honeypot tripped, or submitted faster than a person could read
+      // the form: pretend success, record nothing.
+      setState('sent');
+      return;
+    }
+    if (hasLeadThrottle('quote')) {
+      // Already sent from this browser — show the done state, save nothing twice.
       setState('sent');
       return;
     }
@@ -113,6 +123,7 @@ export default function Quote() {
       quote: facts,
     });
     if (saved) {
+      setLeadThrottle('quote');
       trackEvent('quote_requested', { source: 'quote', service_line: line.id, ad_spend_band: adSpendBand });
       pingQuoteAlert(line.name, adSpendBand);
       // Mirror to the separate no-automation Brevo quote list (silent
@@ -150,6 +161,12 @@ export default function Quote() {
               writing — within one business day, at the email you gave. If one detail
               decides the scope, the reply asks that single question first.
             </p>
+            {alreadySent && (
+              <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-400">
+                Your request was already sent from this browser — the architect has it;
+                there is no need to send it again.
+              </p>
+            )}
             <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-400">
               Prefer to move faster? The{' '}
               <Link to="/pricing" className="font-semibold text-cyan-300 transition-colors hover:text-cyan-200">

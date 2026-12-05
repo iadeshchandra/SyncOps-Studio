@@ -6,7 +6,7 @@ import ToolCta from '../../components/ToolCta';
 import ExportButtons from '../../components/ExportButtons';
 import { useConfigPageMeta } from '../../lib/meta';
 import { trackEvent } from '../../lib/measurement';
-import { saveLead } from '../../lib/leads';
+import { saveLead, tooFastToBeHuman, hasLeadThrottle, setLeadThrottle, ALREADY_SENT_NOTE } from '../../lib/leads';
 import { pingLeadAlert } from '../../lib/leadAlert';
 import { postLeadToBrevo } from '../../lib/brevo';
 import { DEFAULT_REQUESTS_PER_SESSION, SGTM_PRICING_SOURCE } from '../../data/tools';
@@ -31,8 +31,11 @@ export default function SgtmCostEstimator() {
   // a bot — the gate then behaves exactly as normal (PDF downloads,
   // same note) but saves nothing. Never stored.
   const [trap, setTrap] = useState('');
-  const [gateState, setGateState] = useState<'idle' | 'saving' | 'done'>('idle');
-  const [gateNote, setGateNote] = useState('');
+  const [gateState, setGateState] = useState<'idle' | 'saving' | 'done'>(() =>
+    hasLeadThrottle(SOURCE) ? 'done' : 'idle',
+  );
+  const [gateNote, setGateNote] = useState(() => (hasLeadThrottle(SOURCE) ? ALREADY_SENT_NOTE : ''));
+  const shownAt = useRef(Date.now());
   const startedRef = useRef(false);
 
   const requests = mode === 'sessions' ? requestsFromSessions(sessions, perSession) : Math.max(0, Math.round(directRequests) || 0);
@@ -92,7 +95,18 @@ export default function SgtmCostEstimator() {
     const label = est.stape.custom
       ? `${fmt(requests)} requests/mo · Stape custom quote territory`
       : `${fmt(requests)} requests/mo · Stape ${est.stape.plan} ${usd(est.stape.monthlyUsd ?? 0)}/mo vs Cloud Run ~${usd(est.cloudRun.productionUsd)}/mo`;
-    if (trap.trim()) {
+    if (hasLeadThrottle(SOURCE)) {
+      // Already sent from this browser — the PDF downloads again, no
+      // second lead is saved.
+      await downloadPdf(report);
+      trackEvent('report_exported', { tool: 'sgtm-cost-estimator', format: 'pdf' });
+      setGateState('done');
+      setGateNote(ALREADY_SENT_NOTE);
+      return;
+    }
+    // Honeypot tripped, or submitted faster than a person could read
+    // the form — same branch, same invisible behaviour.
+    if (trap.trim() || tooFastToBeHuman(shownAt.current)) {
       // Honeypot tripped: the normal success behaviour (the PDF is the
       // visitor's either way), but no lead is saved and nothing is
       // posted anywhere — a bot should not learn it was caught.
@@ -115,6 +129,7 @@ export default function SgtmCostEstimator() {
     if (saved) trackEvent('lead_captured', { tool: 'sgtm-cost-estimator', source: SOURCE });
     if (saved) pingLeadAlert('sGTM Cost Estimator', label, `${fmt(requests)} requests/mo`);
     if (saved) postLeadToBrevo({ email: em, source: SOURCE, domain: label, score: 0, grade: '—' });
+    if (saved) setLeadThrottle(SOURCE);
     await downloadPdf(report);
     trackEvent('report_exported', { tool: 'sgtm-cost-estimator', format: 'pdf' });
     setGateState('done');

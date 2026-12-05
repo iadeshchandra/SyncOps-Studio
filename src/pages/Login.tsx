@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -19,6 +19,7 @@ import { useAuth } from '../lib/auth';
 import { isDemoMode } from '../lib/firebase';
 import { useSiteConfig } from '../lib/siteConfig';
 import { cx } from '../lib/format';
+import { tooFastToBeHuman, hasLeadThrottle, setLeadThrottle } from '../lib/leads';
 
 const TESTIMONIALS = [
   {
@@ -79,6 +80,11 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // Forgot-password spam layers: the reset email goes to any address
+  // typed here, so a bot could spray it. Honeypot + time gate + one
+  // send per browser session — all invisible, same success notice.
+  const [trap, setTrap] = useState('');
+  const shownAt = useRef(Date.now());
 
   // One-time confirmation after a self-service account deletion: the profile
   // page leaves a session flag before deleting, so the redirect back here
@@ -100,9 +106,23 @@ export default function Login() {
       setError('Enter your email above first, then tap “Forgot password?”.');
       return;
     }
+    if (trap.trim() || tooFastToBeHuman(shownAt.current, 1500)) {
+      // Bot, or a scripted submit: the same success notice, but no
+      // reset email is sent. (1.5s here, not 3s — a password manager
+      // can autofill the email the instant the page opens, so a human
+      // can legitimately reach this button fast.)
+      setNotice('Password reset email sent — check your inbox and follow its link to set a new password.');
+      return;
+    }
+    if (hasLeadThrottle('forgot-password')) {
+      // One reset email per browser session — the link is already on its way.
+      setNotice('Password reset email already sent from this browser — check your inbox (and spam) for its link.');
+      return;
+    }
     setBusy(true);
     try {
       await resetPassword(email);
+      setLeadThrottle('forgot-password');
       setNotice('Password reset email sent — check your inbox and follow its link to set a new password.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not send the reset email.');
@@ -344,6 +364,21 @@ export default function Login() {
               {tab === 'signup' && (
                 <p className="mt-1.5 text-xs text-slate-400">Minimum 12 characters — a short phrase you can remember works best.</p>
               )}
+
+            {/* Honeypot for the forgot-password flow: off-screen, invisible
+                to people and screen readers. A filled trap means a bot. */}
+            <div aria-hidden="true" className="absolute -left-[9999px] top-0 h-0 w-0 overflow-hidden">
+              <label htmlFor="login-website">Website</label>
+              <input
+                id="login-website"
+                name="website"
+                type="text"
+                autoComplete="off"
+                tabIndex={-1}
+                value={trap}
+                onChange={(e) => setTrap(e.target.value)}
+              />
+            </div>
 
             {tab === 'signin' && (
               <div className="-mt-1 text-right">

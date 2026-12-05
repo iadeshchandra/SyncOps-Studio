@@ -10,7 +10,7 @@ import { useConfigPageMeta } from '../../lib/meta';
 import { trackEvent } from '../../lib/measurement';
 import { LEAKAGE_HONEST_COPY, LEAKAGE_RATE_PRESETS } from '../../data/tools';
 import { computeSignalLeakage } from '../../lib/signalLeakage';
-import { saveLead } from '../../lib/leads';
+import { saveLead, tooFastToBeHuman, hasLeadThrottle, setLeadThrottle, ALREADY_SENT_NOTE } from '../../lib/leads';
 import { pingLeadAlert } from '../../lib/leadAlert';
 import { postLeadToBrevo } from '../../lib/brevo';
 import { copyText, downloadCsv, downloadPdf, plainSummary, reportFileStem, type ToolReport } from '../../lib/report';
@@ -32,8 +32,11 @@ export default function SignalLeakageEstimator() {
   // a bot — the gate then behaves exactly as normal (PDF downloads,
   // same note) but saves nothing. Never stored.
   const [trap, setTrap] = useState('');
-  const [gateState, setGateState] = useState<'idle' | 'saving' | 'done'>('idle');
-  const [gateNote, setGateNote] = useState('');
+  const [gateState, setGateState] = useState<'idle' | 'saving' | 'done'>(() =>
+    hasLeadThrottle(TOOL) ? 'done' : 'idle',
+  );
+  const [gateNote, setGateNote] = useState(() => (hasLeadThrottle(TOOL) ? ALREADY_SENT_NOTE : ''));
+  const shownAt = useRef(Date.now());
   const started = useRef(false);
   const completed = useRef(false);
 
@@ -114,7 +117,18 @@ export default function SignalLeakageEstimator() {
       setGateNote('Enter a valid email and the full PDF is yours — it downloads straight away.');
       return;
     }
-    if (trap.trim()) {
+    if (hasLeadThrottle(TOOL)) {
+      // Already sent from this browser — the PDF downloads again, no
+      // second lead is saved.
+      await downloadPdf(buildReport());
+      trackEvent('report_exported', { tool: TOOL, format: 'pdf' });
+      setGateState('done');
+      setGateNote(ALREADY_SENT_NOTE);
+      return;
+    }
+    // Honeypot tripped, or submitted faster than a person could read
+    // the form — same branch, same invisible behaviour.
+    if (trap.trim() || tooFastToBeHuman(shownAt.current)) {
       // Honeypot tripped: the normal success behaviour (the PDF is the
       // visitor's either way), but no lead is saved and nothing is
       // posted anywhere — a bot should not learn it was caught.
@@ -137,6 +151,7 @@ export default function SignalLeakageEstimator() {
     if (saved) trackEvent('lead_captured', { tool: TOOL, source: TOOL });
     if (saved) pingLeadAlert('Signal Leakage Estimator', leadLabel, `Loss ${pct(preset.rate)} · leakage ${money(r.leakage)}/mo · ${money(r.leakageYear)}/yr`);
     if (saved) postLeadToBrevo({ email: em, source: TOOL, domain: leadLabel, score: 0, grade: '—' });
+    if (saved) setLeadThrottle(TOOL);
     await downloadPdf(buildReport());
     trackEvent('report_exported', { tool: TOOL, format: 'pdf' });
     setGateState('done');

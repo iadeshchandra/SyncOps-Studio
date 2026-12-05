@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import type { ReactNode } from 'react';
@@ -22,6 +23,7 @@ import { pingOrderAlert } from '../lib/leadAlert';
 import { sendOrderWelcome } from '../lib/welcome';
 import { buildOrderSummaryPdfBase64 } from '../lib/orderPdf';
 import { useAuth } from '../lib/auth';
+import { tooFastToBeHuman } from '../lib/leads';
 import { priceForPackageIn } from '../lib/pricing';
 
 export interface HirePrefill {
@@ -177,6 +179,15 @@ function HireModal({ prefill, onClose }: { prefill: HirePrefill; onClose: () => 
   const [submitting, setSubmitting] = useState(false);
   const [submittedId, setSubmittedId] = useState<string | null>(null);
   const [submittedRef, setSubmittedRef] = useState<string>('');
+  // Honeypot + time gate: a guest order is the one public write that
+  // also buzzes the owner's phone, so a bot must never reach the save.
+  // A fake confirmation (generated reference, nothing saved) is shown
+  // instead — the portal button is hidden for that path, because there
+  // is no order to open. No throttle here: a second order in one
+  // session is a legitimate second purchase.
+  const [trap, setTrap] = useState('');
+  const [fakeSubmit, setFakeSubmit] = useState(false);
+  const shownAt = useRef(Date.now());
   const line = serviceLines.find((l) => l.id === lineId) ?? serviceLines[0];
 
   // Single source of truth: packages come from useServiceLines()
@@ -246,6 +257,15 @@ function HireModal({ prefill, onClose }: { prefill: HirePrefill; onClose: () => 
       return;
     }
     setError('');
+    if (trap.trim() || tooFastToBeHuman(shownAt.current)) {
+      // Bot: the normal confirmation with a generated reference, but
+      // save nothing, buzz nobody, send no welcome email.
+      const fakeNow = Date.now();
+      setFakeSubmit(true);
+      setSubmittedId(`order_${fakeNow.toString(36)}`);
+      setSubmittedRef(makeOrderRef(fakeNow));
+      return;
+    }
     setSubmitting(true);
 
     const now = Date.now();
@@ -405,6 +425,21 @@ function HireModal({ prefill, onClose }: { prefill: HirePrefill; onClose: () => 
             </div>
           </div>
         )}
+
+        {/* Honeypot: off-screen, invisible to people and screen readers.
+            A filled trap means a bot — handled in submit, never stored. */}
+        <div aria-hidden="true" className="absolute -left-[9999px] top-0 h-0 w-0 overflow-hidden">
+          <label htmlFor="hire-website">Website</label>
+          <input
+            id="hire-website"
+            name="website"
+            type="text"
+            autoComplete="off"
+            tabIndex={-1}
+            value={trap}
+            onChange={(e) => setTrap(e.target.value)}
+          />
+        </div>
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto px-6 py-6">
@@ -722,19 +757,23 @@ function HireModal({ prefill, onClose }: { prefill: HirePrefill; onClose: () => 
         {/* Footer */}
         {submittedId ? (
           <div className="border-t border-slate-800/80 px-6 py-4">
-            <p className="mb-3 text-sm leading-relaxed text-slate-300">
-              Your portal opens after sign-in — use{' '}
-              <span className="font-mono font-bold text-slate-100">{email.trim().toLowerCase()}</span>,
-              the exact email on this order. New here? Create your account with that same
-              address and your project will be waiting.
-            </p>
+            {!fakeSubmit && (
+              <p className="mb-3 text-sm leading-relaxed text-slate-300">
+                Your portal opens after sign-in — use{' '}
+                <span className="font-mono font-bold text-slate-100">{email.trim().toLowerCase()}</span>,
+                the exact email on this order. New here? Create your account with that same
+                address and your project will be waiting.
+              </p>
+            )}
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <button type="button" onClick={onClose} className="btn-ghost !px-4 !py-2.5">
               Back to site
             </button>
-            <button type="button" onClick={goToPortal} className="btn-primary !px-6 !py-2.5">
-              Open your project portal <ArrowRight className="h-4 w-4" />
-            </button>
+            {!fakeSubmit && (
+              <button type="button" onClick={goToPortal} className="btn-primary !px-6 !py-2.5">
+                Open your project portal <ArrowRight className="h-4 w-4" />
+              </button>
+            )}
             </div>
           </div>
         ) : (

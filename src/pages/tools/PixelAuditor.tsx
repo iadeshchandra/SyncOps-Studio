@@ -49,7 +49,7 @@ import {
   type CoverageEntryResult,
   type FunnelLineId,
 } from '../../lib/pixelScan';
-import { saveLead } from '../../lib/leads';
+import { saveLead, tooFastToBeHuman, hasLeadThrottle, setLeadThrottle, ALREADY_SENT_NOTE } from '../../lib/leads';
 import { pingLeadAlert } from '../../lib/leadAlert';
 import { postLeadToBrevo } from '../../lib/brevo';
 import { copyText, downloadCsv, downloadPdf, plainSummary, reportFileStem, type ToolReport } from '../../lib/report';
@@ -226,8 +226,10 @@ export default function PixelAuditor() {
   // Honeypot, same pattern as the other tools: a filled trap means a
   // bot — the PDF still downloads, nothing is saved. Never stored.
   const [scanTrap, setScanTrap] = useState('');
-  const [scanGateState, setScanGateState] = useState<'idle' | 'saving' | 'done'>('idle');
-  const [scanGateNote, setScanGateNote] = useState('');
+  const [scanGateState, setScanGateState] = useState<'idle' | 'saving' | 'done'>(() =>
+    hasLeadThrottle(SCAN_SOURCE) ? 'done' : 'idle',
+  );
+  const [scanGateNote, setScanGateNote] = useState(() => (hasLeadThrottle(SCAN_SOURCE) ? ALREADY_SENT_NOTE : ''));
 
   /* ---- launch list ---- */
   const [email, setEmail] = useState('');
@@ -236,10 +238,17 @@ export default function PixelAuditor() {
   // a bot — the form then behaves exactly as normal (same thank-you)
   // but saves nothing. Never stored.
   const [trap, setTrap] = useState('');
-  const [joinState, setJoinState] = useState<'idle' | 'saving' | 'done'>('idle');
-  const [joinNote, setJoinNote] = useState('');
+  const [joinState, setJoinState] = useState<'idle' | 'saving' | 'done'>(() =>
+    hasLeadThrottle(LAUNCH_SOURCE) ? 'done' : 'idle',
+  );
+  const [joinNote, setJoinNote] = useState(() =>
+    hasLeadThrottle(LAUNCH_SOURCE)
+      ? 'Your details were already sent from this browser — you are on the launch list.'
+      : '',
+  );
 
   const started = useRef(false);
+  const shownAt = useRef(Date.now());
   const markStarted = () => {
     if (!started.current) {
       started.current = true;
@@ -308,12 +317,18 @@ export default function PixelAuditor() {
       setJoinNote('Enter a valid email and you are on the list — one announcement when the auditor launches, nothing else.');
       return;
     }
-    if (trap.trim()) {
-      // Honeypot tripped: normal success behaviour, but no lead is
-      // saved and nothing is posted anywhere — a bot should not learn
-      // it was caught.
+    if (trap.trim() || tooFastToBeHuman(shownAt.current)) {
+      // Honeypot tripped, or submitted faster than a person could read
+      // the form: normal success behaviour, but no lead is saved and
+      // nothing is posted anywhere — a bot should not learn it was caught.
       setJoinState('done');
       setJoinNote('You are on the launch list. One email when the Pixel Auditor reaches the Chrome Web Store — no newsletter, no spam.');
+      return;
+    }
+    if (hasLeadThrottle(LAUNCH_SOURCE)) {
+      // Already sent from this browser — show the done state, save nothing twice.
+      setJoinState('done');
+      setJoinNote('Your details were already sent from this browser — you are on the launch list.');
       return;
     }
     setJoinState('saving');
@@ -329,6 +344,7 @@ export default function PixelAuditor() {
     if (saved) trackEvent('lead_captured', { tool: TOOL, source: LAUNCH_SOURCE });
     if (saved) pingLeadAlert('Pixel Auditor launch list', label, 'Wants the launch announcement email');
     if (saved) postLeadToBrevo({ email: em, source: LAUNCH_SOURCE, domain: label, score: 0, grade: '—' });
+    if (saved) setLeadThrottle(LAUNCH_SOURCE);
     setJoinState('done');
     setJoinNote(
       saved
@@ -388,12 +404,23 @@ export default function PixelAuditor() {
   const gatedScanPdf = async () => {
     const rep = buildScanReport();
     if (!rep || !outcome) return;
+    if (hasLeadThrottle(SCAN_SOURCE)) {
+      // Already sent from this browser — the summary downloads again, no
+      // second lead is saved.
+      await downloadPdf(rep);
+      trackEvent('report_exported', { tool: TOOL, format: 'pdf' });
+      setScanGateState('done');
+      setScanGateNote(ALREADY_SENT_NOTE);
+      return;
+    }
     const em = scanEmail.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) {
       setScanGateNote('Enter a valid email and the scan summary PDF is yours — it downloads straight away.');
       return;
     }
-    if (scanTrap.trim()) {
+    // Honeypot tripped, or submitted faster than a person could read
+    // the form — same branch, same invisible behaviour.
+    if (scanTrap.trim() || tooFastToBeHuman(shownAt.current)) {
       // Honeypot tripped: the PDF is the visitor's either way, but no
       // lead is saved and nothing is posted anywhere.
       await downloadPdf(rep);
@@ -414,6 +441,7 @@ export default function PixelAuditor() {
     if (saved) trackEvent('lead_captured', { tool: TOOL, source: SCAN_SOURCE });
     if (saved) pingLeadAlert('Pixel Auditor scan', label, 'Asked for the scan summary by email');
     if (saved) postLeadToBrevo({ email: em, source: SCAN_SOURCE, domain: label, score: 0, grade: '—' });
+    if (saved) setLeadThrottle(SCAN_SOURCE);
     await downloadPdf(rep);
     trackEvent('report_exported', { tool: TOOL, format: 'pdf' });
     setScanGateState('done');

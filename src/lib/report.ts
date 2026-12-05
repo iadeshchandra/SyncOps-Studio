@@ -74,7 +74,7 @@ export function plainSummary(report: ToolReport, bullets: string[]): string {
   ].join('\n');
 }
 
-export async function downloadPdf(report: ToolReport): Promise<void> {
+async function buildPdfDoc(report: ToolReport) {
   const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   const pageW = 210;
@@ -219,5 +219,18 @@ export async function downloadPdf(report: ToolReport): Promise<void> {
 
   writeLines([report.ctaLine], 9.5, muted, 4.6);
   footer();
+  return doc;
+}
+
+/** The same branded report as a download (what the free PDF button uses). */
+export async function downloadPdf(report: ToolReport): Promise<void> {
+  const doc = await buildPdfDoc(report);
   doc.save(`${reportFileStem(report.tool)}.pdf`);
+}
+
+/** The same branded report as a Blob — for Share / Print, which need the
+ *  file in hand instead of a download. Layout-identical to downloadPdf. */
+export async function pdfBlob(report: ToolReport): Promise<Blob> {
+  const doc = await buildPdfDoc(report);
+  return doc.output('blob');
 }

@@ -7,7 +7,7 @@ import ToolCta from '../../components/ToolCta';
 import RelatedNotes from '../../components/RelatedNotes';
 import { useConfigPageMeta } from '../../lib/meta';
 import { trackEvent } from '../../lib/measurement';
-import { saveLead } from '../../lib/leads';
+import { saveLead, tooFastToBeHuman, hasLeadThrottle, setLeadThrottle, ALREADY_SENT_NOTE } from '../../lib/leads';
 import { pingLeadAlert } from '../../lib/leadAlert';
 import { postLeadToBrevo } from '../../lib/brevo';
 import { PLATFORM_PRESETS } from '../../data/tools';
@@ -37,8 +37,11 @@ export default function LostConversionsCalculator() {
   // a bot — the gate then behaves exactly as normal (PDF downloads,
   // same note) but saves nothing. Never stored.
   const [trap, setTrap] = useState('');
-  const [gateState, setGateState] = useState<'idle' | 'saving' | 'done'>('idle');
-  const [gateNote, setGateNote] = useState('');
+  const [gateState, setGateState] = useState<'idle' | 'saving' | 'done'>(() =>
+    hasLeadThrottle(SOURCE) ? 'done' : 'idle',
+  );
+  const [gateNote, setGateNote] = useState(() => (hasLeadThrottle(SOURCE) ? ALREADY_SENT_NOTE : ''));
+  const shownAt = useRef(Date.now());
   const started = useRef(false);
   const completed = useRef(false);
 
@@ -133,7 +136,18 @@ export default function LostConversionsCalculator() {
       return;
     }
     const label = `${preset.label} · missed ${num(r.missed)}/mo · ${money(r.revLow)}–${money(r.revHigh)} recoverable/mo`;
-    if (trap.trim()) {
+    if (hasLeadThrottle(SOURCE)) {
+      // Already sent from this browser — the PDF downloads again, no
+      // second lead is saved.
+      await downloadPdf(buildCalcReport());
+      trackEvent('report_exported', { tool: 'lost-conversions-calculator', format: 'pdf' });
+      setGateState('done');
+      setGateNote(ALREADY_SENT_NOTE);
+      return;
+    }
+    // Honeypot tripped, or submitted faster than a person could read
+    // the form — same branch, same invisible behaviour.
+    if (trap.trim() || tooFastToBeHuman(shownAt.current)) {
       // Honeypot tripped: the normal success behaviour (the PDF is the
       // visitor's either way), but no lead is saved and nothing is
       // posted anywhere — a bot should not learn it was caught.
@@ -156,6 +170,7 @@ export default function LostConversionsCalculator() {
     if (saved) trackEvent('lead_captured', { tool: 'lost-conversions-calculator', source: SOURCE });
     if (saved) pingLeadAlert('Lost-Conversions Calculator', label, `Missed ${num(r.missed)}/mo · recoverable ${money(r.revLow)}–${money(r.revHigh)}/mo`);
     if (saved) postLeadToBrevo({ email: em, source: SOURCE, domain: label, score: 0, grade: '—' });
+    if (saved) setLeadThrottle(SOURCE);
     await downloadPdf(buildCalcReport());
     trackEvent('report_exported', { tool: 'lost-conversions-calculator', format: 'pdf' });
     setGateState('done');

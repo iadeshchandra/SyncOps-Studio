@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CircleCheck, TriangleAlert, XCircle, ScanLine, ArrowRight, AlertCircle, MailCheck, Send } from 'lucide-react';
 import { auditDomain } from '../lib/auditor';
 import type { AuditResult, Platform } from '../lib/auditor';
-import { saveLead } from '../lib/leads';
+import { saveLead, tooFastToBeHuman, hasLeadThrottle, setLeadThrottle } from '../lib/leads';
 import { trackEvent } from '../lib/measurement';
 import { pingLeadAlert } from '../lib/leadAlert';
 import { postLeadToBrevo } from '../lib/brevo';
@@ -123,12 +123,15 @@ export default function TrackingAuditor() {
   const [result, setResult] = useState<AuditResult | null>(null);
   const [error, setError] = useState('');
   const [leadEmail, setLeadEmail] = useState('');
-  const [leadState, setLeadState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+  const [leadState, setLeadState] = useState<'idle' | 'sending' | 'sent' | 'error'>(() =>
+    hasLeadThrottle('auditor') ? 'sent' : 'idle',
+  );
   // Honeypot: a field no human ever sees or fills. A value here means
   // a bot — the submit then shows the normal success state and saves
   // nothing (bots should not learn they were caught). Never stored.
   const [trap, setTrap] = useState('');
   const timers = useRef<number[]>([]);
+  const shownAt = useRef(Date.now());
   const { openHireModal } = useHireModal();
 
   useEffect(() => {
@@ -193,14 +196,20 @@ export default function TrackingAuditor() {
   const progress = Math.round((stageIdx / SCAN_STAGES.length) * 100);
 
   const submitLead = async () => {
-    if (trap.trim()) {
-      // Honeypot tripped: pretend success, record nothing.
+    if (trap.trim() || tooFastToBeHuman(shownAt.current)) {
+      // Honeypot tripped, or submitted faster than a person could read
+      // the form: pretend success, record nothing.
       setLeadState('sent');
       return;
     }
     const email = leadEmail.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || !result) {
       setLeadState('error');
+      return;
+    }
+    if (hasLeadThrottle('auditor')) {
+      // Already sent from this browser — show the done state, save nothing twice.
+      setLeadState('sent');
       return;
     }
     setLeadState('sending');
@@ -214,6 +223,7 @@ export default function TrackingAuditor() {
     if (saved) trackEvent('lead_captured', { source: 'auditor', grade: result.grade });
     if (saved) pingLeadAlert('Homepage auditor', domain.trim().toLowerCase(), `Score ${result.score} · grade ${result.grade}`);
     if (saved) postLeadToBrevo({ email, source: 'auditor', domain: domain.trim().toLowerCase(), score: result.score, grade: result.grade });
+    if (saved) setLeadThrottle('auditor');
     setLeadState(saved ? 'sent' : 'error');
   };
 

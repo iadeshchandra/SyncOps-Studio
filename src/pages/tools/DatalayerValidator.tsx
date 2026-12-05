@@ -9,7 +9,7 @@ import ExportButtons from '../../components/ExportButtons';
 import { copyText, downloadCsv, downloadPdf, plainSummary, reportFileStem, type ToolReport } from '../../lib/report';
 import { useConfigPageMeta } from '../../lib/meta';
 import { trackEvent } from '../../lib/measurement';
-import { saveLead } from '../../lib/leads';
+import { saveLead, tooFastToBeHuman, hasLeadThrottle, setLeadThrottle, ALREADY_SENT_NOTE } from '../../lib/leads';
 import { pingLeadAlert } from '../../lib/leadAlert';
 import { postLeadToBrevo } from '../../lib/brevo';
 import { GA4_SPEC_SOURCE } from '../../data/tools';
@@ -78,8 +78,11 @@ export default function DatalayerValidator() {
   // a bot — the gate then behaves exactly as normal (PDF downloads,
   // same note) but saves nothing. Never stored.
   const [trap, setTrap] = useState('');
-  const [gateState, setGateState] = useState<'idle' | 'saving' | 'done'>('idle');
-  const [gateNote, setGateNote] = useState('');
+  const [gateState, setGateState] = useState<'idle' | 'saving' | 'done'>(() =>
+    hasLeadThrottle(SOURCE) ? 'done' : 'idle',
+  );
+  const [gateNote, setGateNote] = useState(() => (hasLeadThrottle(SOURCE) ? ALREADY_SENT_NOTE : ''));
+  const shownAt = useRef(Date.now());
   const startedRef = useRef(false);
   const completedRef = useRef(false);
 
@@ -123,7 +126,18 @@ export default function DatalayerValidator() {
       return;
     }
     const label = `${result.events.map((e) => e.name).join(', ') || 'event'} · ${verdict?.text ?? 'checked'} · ${result.errors} errors · ${result.warnings} warnings`;
-    if (trap.trim()) {
+    if (hasLeadThrottle(SOURCE)) {
+      // Already sent from this browser — the PDF downloads again, no
+      // second lead is saved.
+      await downloadPdf(buildValidatorReport(result, verdict?.text ?? ''));
+      trackEvent('report_exported', { tool: 'datalayer-validator', format: 'pdf' });
+      setGateState('done');
+      setGateNote(ALREADY_SENT_NOTE);
+      return;
+    }
+    // Honeypot tripped, or submitted faster than a person could read
+    // the form — same branch, same invisible behaviour.
+    if (trap.trim() || tooFastToBeHuman(shownAt.current)) {
       // Honeypot tripped: the normal success behaviour (the PDF is the
       // visitor's either way), but no lead is saved and nothing is
       // posted anywhere — a bot should not learn it was caught.
@@ -146,6 +160,7 @@ export default function DatalayerValidator() {
     if (saved) trackEvent('lead_captured', { tool: 'datalayer-validator', source: SOURCE });
     if (saved) pingLeadAlert('GA4 dataLayer Validator', label, `${verdict?.text ?? 'checked'} · ${result.errors} errors · ${result.warnings} warnings`);
     if (saved) postLeadToBrevo({ email: em, source: SOURCE, domain: label, score: 0, grade: '—' });
+    if (saved) setLeadThrottle(SOURCE);
     await downloadPdf(buildValidatorReport(result, verdict?.text ?? ''));
     trackEvent('report_exported', { tool: 'datalayer-validator', format: 'pdf' });
     setGateState('done');

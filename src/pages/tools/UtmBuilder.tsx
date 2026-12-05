@@ -1,18 +1,18 @@
 import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, Copy, Download, Loader2, Mail } from 'lucide-react';
+import { Check, Copy, Download, Loader2, Mail, Printer, Share2 } from 'lucide-react';
 import Header from '../../components/Header';
 import Footer from '../../components/Footer';
 import ToolCta from '../../components/ToolCta';
 import { useConfigPageMeta } from '../../lib/meta';
 import { trackEvent } from '../../lib/measurement';
-import { saveLead } from '../../lib/leads';
+import { saveLead, tooFastToBeHuman, hasLeadThrottle, setLeadThrottle } from '../../lib/leads';
 import { pingLeadAlert } from '../../lib/leadAlert';
 import { postLeadToBrevo } from '../../lib/brevo';
 import { UTM_PRESETS } from '../../data/tools';
 import { buildUtmUrl, cleanUtmValue } from '../../lib/utm';
 import ExportButtons from '../../components/ExportButtons';
-import { copyText, downloadCsv as downloadCsvFile, downloadPdf, plainSummary, reportFileStem, type ToolReport } from '../../lib/report';
+import { copyText, downloadCsv as downloadCsvFile, downloadPdf, pdfBlob, plainSummary, reportFileStem, type ToolReport } from '../../lib/report';
 
 const TOOL = 'utm-builder';
 
@@ -35,8 +35,16 @@ export default function UtmBuilder() {
   // a bot — the form then shows the normal success note but saves
   // nothing and posts nothing. Never stored.
   const [trap, setTrap] = useState('');
-  const [emailState, setEmailState] = useState<'idle' | 'saving' | 'done'>('idle');
-  const [emailNote, setEmailNote] = useState('');
+  const [emailState, setEmailState] = useState<'idle' | 'saving' | 'done'>(() =>
+    hasLeadThrottle(TOOL) ? 'done' : 'idle',
+  );
+  const [emailNote, setEmailNote] = useState(() =>
+    hasLeadThrottle(TOOL)
+      ? 'Your details were already sent from this browser — the link sheet above is yours again any time.'
+      : '',
+  );
+  const [actionNote, setActionNote] = useState('');
+  const shownAt = useRef(Date.now());
   const started = useRef(false);
   const completed = useRef(false);
 
@@ -175,10 +183,20 @@ export default function UtmBuilder() {
       rows.length === 1
         ? `${hostOf(rows[0].base)} · ${cSource}/${cMedium} · ${cCampaign}`
         : `${rows.length} links · ${cSource}/${cMedium} · ${cCampaign}`;
-    if (trap.trim()) {
-      // Honeypot tripped: show the normal success note, but no lead is
-      // saved and nothing is posted anywhere — a bot should not learn
-      // it was caught.
+    if (hasLeadThrottle(TOOL)) {
+      // Already sent from this browser — show the done state (and the
+      // action panel below it), save nothing twice.
+      setEmailState('done');
+      setEmailNote(
+        'Your details were already sent from this browser — the link sheet above is yours again any time.',
+      );
+      return;
+    }
+    if (trap.trim() || tooFastToBeHuman(shownAt.current)) {
+      // Honeypot tripped, or submitted faster than a person could read
+      // the form: show the normal success note, but no lead is saved
+      // and nothing is posted anywhere — a bot should not learn it was
+      // caught.
       setEmailState('done');
       setEmailNote(
         'Thanks — the studio may follow up once, personally, with anything these links cannot fix — no newsletter, no spam.',
@@ -193,6 +211,7 @@ export default function UtmBuilder() {
       grade: '—',
       source: TOOL,
     });
+    if (saved) setLeadThrottle(TOOL);
     if (saved) trackEvent('lead_captured', { tool: TOOL, source: TOOL });
     if (saved) pingLeadAlert('UTM Builder', label, `${rows.length} link${rows.length === 1 ? '' : 's'} · ${cSource}/${cMedium}`);
     if (saved) postLeadToBrevo({ email: em, source: TOOL, domain: label, score: 0, grade: '—' });
@@ -202,6 +221,75 @@ export default function UtmBuilder() {
         ? 'Thanks — the studio may follow up once, personally, with anything these links cannot fix — no newsletter, no spam.'
         : 'Your email could not be saved just now — the links and the free PDF above are yours regardless.',
     );
+  };
+
+  // Post-submission actions — the link sheet in hand, instantly. The
+  // visitor asked for it by email, and email is slow and costs a send
+  // on the free plan, so the file itself is offered right here instead:
+  // download it, share it with a colleague, or print it. Nothing here
+  // runs on its own — every action waits for the visitor's tap.
+  const downloadSheet = async (rows: Array<{ base: string; url: string }>) => {
+    await downloadPdf(buildUtmReport(rows));
+    trackEvent('report_exported', { tool: TOOL, format: 'pdf' });
+  };
+
+  const shareSheet = async (rows: Array<{ base: string; url: string }>) => {
+    try {
+      const blob = await pdfBlob(buildUtmReport(rows));
+      const file = new File([blob], `${reportFileStem(TOOL)}.pdf`, { type: 'application/pdf' });
+      if (typeof navigator !== 'undefined' && navigator.canShare?.({ files: [file] })) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: 'UTM Campaign Links',
+            text: 'My UTM link sheet from SyncOps Studio',
+          });
+          return;
+        } catch {
+          /* cancelled or failed — fall through to the copy fallback */
+        }
+      }
+      await copyText(plainSummary(buildUtmReport(rows), rows.map((r) => r.url)));
+      setActionNote('Link sheet copied — paste it anywhere.');
+    } catch {
+      setActionNote('Sharing is not available in this browser — the free PDF above still downloads.');
+    }
+  };
+
+  const printSheet = async (rows: Array<{ base: string; url: string }>) => {
+    try {
+      const blob = await pdfBlob(buildUtmReport(rows));
+      const url = URL.createObjectURL(blob);
+      const iframe = document.createElement('iframe');
+      iframe.style.position = 'fixed';
+      iframe.style.width = '0';
+      iframe.style.height = '0';
+      iframe.style.border = '0';
+      iframe.setAttribute('aria-hidden', 'true');
+      iframe.onload = () => {
+        window.setTimeout(() => {
+          try {
+            iframe.contentWindow?.focus();
+            iframe.contentWindow?.print();
+          } catch {
+            window.open(url, '_blank');
+          }
+          window.setTimeout(() => {
+            URL.revokeObjectURL(url);
+            iframe.remove();
+          }, 5000);
+        }, 400);
+      };
+      iframe.onerror = () => {
+        window.open(url, '_blank');
+        URL.revokeObjectURL(url);
+        iframe.remove();
+      };
+      iframe.src = url;
+      document.body.appendChild(iframe);
+    } catch {
+      setActionNote('Printing is not available in this browser — the free PDF above still downloads.');
+    }
   };
 
   const emailForm = (rows: Array<{ base: string; url: string }>) => (
@@ -252,6 +340,38 @@ export default function UtmBuilder() {
         email is sent. Reply &apos;stop&apos; to any email and we stop.
       </p>
       {emailNote && <p className="mt-3 text-sm leading-relaxed text-slate-300">{emailNote}</p>}
+      {emailState === 'done' && (
+        <div className="mt-5 border-t border-slate-800 pt-5">
+          <h4 className="h-display text-base">Your link sheet is ready</h4>
+          <p className="mt-1 text-sm leading-relaxed text-slate-400">
+            Download it, share it with a colleague, or print it — right here, no waiting.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => void downloadSheet(rows)}
+              className="btn-ghost inline-flex items-center gap-1.5"
+            >
+              <Download className="h-4 w-4" /> Download PDF
+            </button>
+            <button
+              type="button"
+              onClick={() => void shareSheet(rows)}
+              className="btn-ghost inline-flex items-center gap-1.5"
+            >
+              <Share2 className="h-4 w-4" /> Share
+            </button>
+            <button
+              type="button"
+              onClick={() => void printSheet(rows)}
+              className="btn-ghost inline-flex items-center gap-1.5"
+            >
+              <Printer className="h-4 w-4" /> Print
+            </button>
+          </div>
+          {actionNote && <p className="mt-3 text-sm leading-relaxed text-slate-300">{actionNote}</p>}
+        </div>
+      )}
     </div>
   );
 

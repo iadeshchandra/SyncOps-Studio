@@ -36,7 +36,7 @@ import {
 } from '../lib/extCommerce';
 import { displayStatus, type ExtensionLicense } from '../lib/licenses';
 import { getPaymentSettings, type PaymentSettings } from '../lib/payments';
-import { saveLead } from '../lib/leads';
+import { saveLead, tooFastToBeHuman, hasLeadThrottle, setLeadThrottle } from '../lib/leads';
 import { pingLeadAlert } from '../lib/leadAlert';
 import { cx } from '../lib/format';
 import type { ExtensionRecord, ExtensionScreenshot } from '../data/extensions';
@@ -100,9 +100,19 @@ function Shot({ shot, className }: { shot: ExtensionScreenshot; className?: stri
 /* ------------------------------------------------------------------ */
 
 function UpdatesCapture({ rec }: { rec: ExtensionRecord }) {
+  const source = `${rec.identity.slug}-launch`;
   const [email, setEmail] = useState('');
-  const [state, setState] = useState<'idle' | 'saving' | 'done'>('idle');
-  const [note, setNote] = useState('');
+  // Honeypot, same pattern as the tool gates: a field no human ever
+  // sees or fills. A value here means a bot — the form then behaves
+  // exactly as normal (same thank-you) but saves nothing.
+  const [trap, setTrap] = useState('');
+  const [state, setState] = useState<'idle' | 'saving' | 'done'>(() =>
+    hasLeadThrottle(source) ? 'done' : 'idle',
+  );
+  const [note, setNote] = useState(() =>
+    hasLeadThrottle(source) ? 'You are already on the updates list from this browser.' : '',
+  );
+  const shownAt = useRef(Date.now());
   const live = rec.distribution.store_status === 'live';
 
   const submit = async (e: FormEvent) => {
@@ -112,14 +122,32 @@ function UpdatesCapture({ rec }: { rec: ExtensionRecord }) {
       setNote('Enter a valid email — that is all this needs.');
       return;
     }
+    if (trap.trim() || tooFastToBeHuman(shownAt.current)) {
+      // Honeypot tripped, or submitted faster than a person could read
+      // the form: normal success appearance, save nothing.
+      setState('done');
+      setNote(
+        live
+          ? 'You are on the updates list. One email when a new version is released — nothing else.'
+          : 'You are on the list. Install help, one email per new version, and one when the one-click Store listing goes live — nothing else.',
+      );
+      return;
+    }
+    if (hasLeadThrottle(source)) {
+      // Already sent from this browser — show the done state, save nothing twice.
+      setState('done');
+      setNote('You are already on the updates list from this browser.');
+      return;
+    }
     setState('saving');
     const saved = await saveLead({
       email: value,
       domain: `${rec.identity.name} updates list`,
       score: 0,
       grade: '—',
-      source: `${rec.identity.slug}-launch`,
+      source,
     });
+    if (saved) setLeadThrottle(source);
     if (saved) {
       pingLeadAlert(
         `${rec.identity.name} updates list`,
@@ -155,6 +183,20 @@ function UpdatesCapture({ rec }: { rec: ExtensionRecord }) {
         </p>
       ) : (
         <form onSubmit={submit} className="mt-4 flex flex-col gap-2 sm:flex-row">
+          {/* Honeypot: off-screen, invisible to people and screen readers.
+              A filled trap means a bot — handled in submit, never stored. */}
+          <div aria-hidden="true" className="absolute -left-[9999px] top-0 h-0 w-0 overflow-hidden">
+            <label htmlFor={`updates-website-${rec.identity.slug}`}>Website</label>
+            <input
+              id={`updates-website-${rec.identity.slug}`}
+              name="website"
+              type="text"
+              autoComplete="off"
+              tabIndex={-1}
+              value={trap}
+              onChange={(e) => setTrap(e.target.value)}
+            />
+          </div>
           <label className="sr-only" htmlFor={`updates-email-${rec.identity.slug}`}>
             Email for install help + update alerts
           </label>
