@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, CheckCircle2, Info, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Info, Loader2, Mail, XCircle } from 'lucide-react';
 import Header from '../../components/Header';
 import Footer from '../../components/Footer';
 import ToolCta from '../../components/ToolCta';
@@ -9,6 +9,9 @@ import ExportButtons from '../../components/ExportButtons';
 import { copyText, downloadCsv, downloadPdf, plainSummary, reportFileStem, type ToolReport } from '../../lib/report';
 import { useConfigPageMeta } from '../../lib/meta';
 import { trackEvent } from '../../lib/measurement';
+import { saveLead } from '../../lib/leads';
+import { pingLeadAlert } from '../../lib/leadAlert';
+import { postLeadToBrevo } from '../../lib/brevo';
 import { GA4_SPEC_SOURCE } from '../../data/tools';
 import { validateDataLayer, type Severity } from '../../lib/datalayerValidator';
 
@@ -62,10 +65,21 @@ function buildValidatorReport(result: NonNullable<ReturnType<typeof validateData
   };
 }
 
+/** Lead source for this tool's capture — the short slug the brief and
+ *  the console know it by. */
+const SOURCE = 'datalayer-validator';
+
 export default function DatalayerValidator() {
   useConfigPageMeta('toolDatalayerValidator');
   const [input, setInput] = useState('');
   const [submitted, setSubmitted] = useState<string | null>(null);
+  const [email, setEmail] = useState('');
+  // Honeypot: a field no human ever sees or fills. A value here means
+  // a bot — the gate then behaves exactly as normal (PDF downloads,
+  // same note) but saves nothing. Never stored.
+  const [trap, setTrap] = useState('');
+  const [gateState, setGateState] = useState<'idle' | 'saving' | 'done'>('idle');
+  const [gateNote, setGateNote] = useState('');
   const startedRef = useRef(false);
   const completedRef = useRef(false);
 
@@ -96,6 +110,51 @@ export default function DatalayerValidator() {
           ? { text: 'Valid, with warnings', classes: 'text-amber-300' }
           : { text: 'Matches the specification', classes: 'text-emerald-300' }
     : null;
+
+  // The gated PDF — the same capture the Tracking Checker and Signal
+  // Leakage Estimator use: an email unlocks the branded PDF, and the
+  // lead is saved with the result in plain words (the
+  // pixel-auditor-scan pattern). A validation is never scored.
+  const gatedPdf = async () => {
+    if (!result || result.parseError) return;
+    const em = email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) {
+      setGateNote('Enter a valid email and the full PDF is yours — it downloads straight away.');
+      return;
+    }
+    const label = `${result.events.map((e) => e.name).join(', ') || 'event'} · ${verdict?.text ?? 'checked'} · ${result.errors} errors · ${result.warnings} warnings`;
+    if (trap.trim()) {
+      // Honeypot tripped: the normal success behaviour (the PDF is the
+      // visitor's either way), but no lead is saved and nothing is
+      // posted anywhere — a bot should not learn it was caught.
+      await downloadPdf(buildValidatorReport(result, verdict?.text ?? ''));
+      trackEvent('report_exported', { tool: 'datalayer-validator', format: 'pdf' });
+      setGateState('done');
+      setGateNote(
+        'Your validation is downloading. The studio may follow up once, personally, with anything this check could not see — no newsletter, no spam.',
+      );
+      return;
+    }
+    setGateState('saving');
+    const saved = await saveLead({
+      email: em,
+      domain: label,
+      score: 0,
+      grade: '—',
+      source: SOURCE,
+    });
+    if (saved) trackEvent('lead_captured', { tool: 'datalayer-validator', source: SOURCE });
+    if (saved) pingLeadAlert('GA4 dataLayer Validator', label, `${verdict?.text ?? 'checked'} · ${result.errors} errors · ${result.warnings} warnings`);
+    if (saved) postLeadToBrevo({ email: em, source: SOURCE, domain: label, score: 0, grade: '—' });
+    await downloadPdf(buildValidatorReport(result, verdict?.text ?? ''));
+    trackEvent('report_exported', { tool: 'datalayer-validator', format: 'pdf' });
+    setGateState('done');
+    setGateNote(
+      saved
+        ? 'Your validation is downloading. The studio may follow up once, personally, with anything this check could not see — no newsletter, no spam.'
+        : 'Your validation is downloading. (Your email could not be saved just now — the validation is yours regardless.)',
+    );
+  };
 
   return (
     <div className="min-h-screen bg-slate-950">
@@ -198,12 +257,58 @@ export default function DatalayerValidator() {
                 takes a live test order, which is exactly what our audits do.
               </p>
 
+              <div className="glass mt-6 rounded-lg p-6">
+                <h3 className="h-display text-lg">The full validation, as a PDF</h3>
+                <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-400">
+                  Every event, every finding and what each one means, in one branded document you
+                  can hand to a partner, a boss or your media buyer. It downloads the moment you
+                  give an email — the email lets the studio follow up once, personally, with
+                  anything this check could not see.
+                </p>
+                {/* Honeypot — off-screen, aria-hidden, never stored. */}
+                <div aria-hidden="true" className="absolute -left-[9999px] top-0 h-px w-px overflow-hidden">
+                  <label>
+                    Leave this field empty
+                    <input
+                      type="text"
+                      name="website"
+                      tabIndex={-1}
+                      autoComplete="off"
+                      value={trap}
+                      onChange={(e) => setTrap(e.target.value)}
+                    />
+                  </label>
+                </div>
+                <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+                  <label className="sr-only" htmlFor="dv-email">Email for the full validation</label>
+                  <input
+                    id="dv-email"
+                    type="email"
+                    className="input-dark flex-1"
+                    placeholder="you@your-store.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === 'Enter') void gatedPdf(); }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => void gatedPdf()}
+                    disabled={gateState === 'saving'}
+                    className="btn-primary inline-flex items-center justify-center gap-2 disabled:opacity-50"
+                  >
+                    {gateState === 'saving' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
+                    {gateState === 'done' ? 'Download the PDF again' : 'Get the full PDF report'}
+                  </button>
+                </div>
+                <p className="mt-3 text-xs leading-relaxed text-slate-500">
+                  We&apos;ll email nothing beyond this report and one personal follow-up — and
+                  nothing else unless you ask. Reply &apos;stop&apos; to any email and we stop.
+                </p>
+                {gateNote && <p className="mt-3 text-sm leading-relaxed text-slate-300">{gateNote}</p>}
+              </div>
+
               <ExportButtons
                 tool="datalayer-validator"
-                onPdf={async () => {
-                  const rep = buildValidatorReport(result, verdict?.text ?? '');
-                  await downloadPdf(rep);
-                }}
                 onCsv={() => {
                   const rows: string[][] = [];
                   result.events.forEach((ev) =>

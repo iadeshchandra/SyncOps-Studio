@@ -56,6 +56,10 @@ export interface SiteConfig {
   heroEyebrow?: string;
   heroTitle?: string;
   heroHighlight?: string;
+  /** Studio tagline — the one line the studio is known by. Shown under
+   *  the hero headline on the home page and carried into the prerender
+   *  snapshot so search engines see it too. */
+  studioTagline?: string;
   heroSubtitle?: string;
   pipelineSteps?: PipelineStep[] | null;
   proofStats?: ProofStat[] | null;
@@ -113,6 +117,9 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   heroEyebrow: 'Server-side tracking, done for you',
   heroTitle: 'Reclaim the 30% of ad signal Safari, iOS and ad blockers steal.',
   heroHighlight: '30%',
+  /** The one line the studio is known by — visible under the hero
+   *  headline on the home page, and in the prerender snapshot. */
+  studioTagline: 'Work that proves itself.',
   heroSubtitle:
     'SyncOps Studio builds server-side tracking for growing stores and brands — the server-side setup that carries your sales past Safari, iOS and ad blockers to Meta, Google and TikTok, matched to real people at 9.0+ Event Match Quality, so your ads optimise on the truth.',
   pipelineSteps: null,

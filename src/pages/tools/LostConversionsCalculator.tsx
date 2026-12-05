@@ -1,11 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Loader2, Mail } from 'lucide-react';
 import Header from '../../components/Header';
 import Footer from '../../components/Footer';
 import ToolCta from '../../components/ToolCta';
 import RelatedNotes from '../../components/RelatedNotes';
 import { useConfigPageMeta } from '../../lib/meta';
 import { trackEvent } from '../../lib/measurement';
+import { saveLead } from '../../lib/leads';
+import { pingLeadAlert } from '../../lib/leadAlert';
+import { postLeadToBrevo } from '../../lib/brevo';
 import { PLATFORM_PRESETS } from '../../data/tools';
 import { computeLostConversions } from '../../lib/lostConversions';
 import ExportButtons from '../../components/ExportButtons';
@@ -15,6 +19,11 @@ const money = (n: number) =>
   n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
 const num = (n: number) => Math.round(n).toLocaleString('en-US');
 
+/** Lead source for this tool's capture — the short slug the brief and
+ *  the console know it by (the page's tool id stays
+ *  'lost-conversions-calculator' for analytics). */
+const SOURCE = 'lost-conversions';
+
 export default function LostConversionsCalculator() {
   useConfigPageMeta('toolLostConversions');
 
@@ -23,6 +32,13 @@ export default function LostConversionsCalculator() {
   const [aov, setAov] = useState('60');
   const [adSpend, setAdSpend] = useState('');
   const [missedPct, setMissedPct] = useState(25);
+  const [email, setEmail] = useState('');
+  // Honeypot: a field no human ever sees or fills. A value here means
+  // a bot — the gate then behaves exactly as normal (PDF downloads,
+  // same note) but saves nothing. Never stored.
+  const [trap, setTrap] = useState('');
+  const [gateState, setGateState] = useState<'idle' | 'saving' | 'done'>('idle');
+  const [gateNote, setGateNote] = useState('');
   const started = useRef(false);
   const completed = useRef(false);
 
@@ -105,6 +121,50 @@ export default function LostConversionsCalculator() {
     ctaLine:
       'Want the real numbers measured on your store? SyncOps Studio builds the server-side tracking that recovers these conversions — syncopsstudio.web.app/services/capi',
   });
+
+  // The gated PDF — the same capture the Tracking Checker and Signal
+  // Leakage Estimator use: an email unlocks the branded PDF, and the
+  // lead is saved with the result in plain words (the
+  // pixel-auditor-scan pattern). An estimate is never scored.
+  const gatedPdf = async () => {
+    const em = email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) {
+      setGateNote('Enter a valid email and the full PDF is yours — it downloads straight away.');
+      return;
+    }
+    const label = `${preset.label} · missed ${num(r.missed)}/mo · ${money(r.revLow)}–${money(r.revHigh)} recoverable/mo`;
+    if (trap.trim()) {
+      // Honeypot tripped: the normal success behaviour (the PDF is the
+      // visitor's either way), but no lead is saved and nothing is
+      // posted anywhere — a bot should not learn it was caught.
+      await downloadPdf(buildCalcReport());
+      trackEvent('report_exported', { tool: 'lost-conversions-calculator', format: 'pdf' });
+      setGateState('done');
+      setGateNote(
+        'Your estimate is downloading. The studio may follow up once, personally, with anything this estimate could not see — no newsletter, no spam.',
+      );
+      return;
+    }
+    setGateState('saving');
+    const saved = await saveLead({
+      email: em,
+      domain: label,
+      score: 0,
+      grade: '—',
+      source: SOURCE,
+    });
+    if (saved) trackEvent('lead_captured', { tool: 'lost-conversions-calculator', source: SOURCE });
+    if (saved) pingLeadAlert('Lost-Conversions Calculator', label, `Missed ${num(r.missed)}/mo · recoverable ${money(r.revLow)}–${money(r.revHigh)}/mo`);
+    if (saved) postLeadToBrevo({ email: em, source: SOURCE, domain: label, score: 0, grade: '—' });
+    await downloadPdf(buildCalcReport());
+    trackEvent('report_exported', { tool: 'lost-conversions-calculator', format: 'pdf' });
+    setGateState('done');
+    setGateNote(
+      saved
+        ? 'Your estimate is downloading. The studio may follow up once, personally, with anything this estimate could not see — no newsletter, no spam.'
+        : 'Your estimate is downloading. (Your email could not be saved just now — the estimate is yours regardless.)',
+    );
+  };
 
   return (
     <div className="min-h-screen bg-slate-950">
@@ -208,12 +268,59 @@ export default function LostConversionsCalculator() {
             </div>
 
             {r.valid && (
-              <ExportButtons
-                tool="lost-conversions-calculator"
-                onPdf={async () => {
-                  await downloadPdf(buildCalcReport());
-                }}
-                onCsv={() => {
+              <>
+                <div className="glass mt-6 rounded-lg p-6">
+                  <h3 className="h-display text-lg">The full estimate, as a PDF</h3>
+                  <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-400">
+                    Your inputs, the full breakdown and the formula behind it, in one branded document
+                    you can hand to a partner, a boss or your media buyer. It downloads the moment you
+                    give an email — the email lets the studio follow up once, personally, with
+                    anything this estimate could not see.
+                  </p>
+                  {/* Honeypot — off-screen, aria-hidden, never stored. */}
+                  <div aria-hidden="true" className="absolute -left-[9999px] top-0 h-px w-px overflow-hidden">
+                    <label>
+                      Leave this field empty
+                      <input
+                        type="text"
+                        name="website"
+                        tabIndex={-1}
+                        autoComplete="off"
+                        value={trap}
+                        onChange={(e) => setTrap(e.target.value)}
+                      />
+                    </label>
+                  </div>
+                  <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+                    <label className="sr-only" htmlFor="lc-email">Email for the full estimate</label>
+                    <input
+                      id="lc-email"
+                      type="email"
+                      className="input-dark flex-1"
+                      placeholder="you@your-store.com"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      onKeyDown={(e) => { if (e.key === 'Enter') void gatedPdf(); }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void gatedPdf()}
+                      disabled={gateState === 'saving'}
+                      className="btn-primary inline-flex items-center justify-center gap-2 disabled:opacity-50"
+                    >
+                      {gateState === 'saving' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
+                      {gateState === 'done' ? 'Download the PDF again' : 'Get the full PDF estimate'}
+                    </button>
+                  </div>
+                  <p className="mt-3 text-xs leading-relaxed text-slate-500">
+                    We&apos;ll email nothing beyond this estimate and one personal follow-up — and
+                    nothing else unless you ask. Reply &apos;stop&apos; to any email and we stop.
+                  </p>
+                  {gateNote && <p className="mt-3 text-sm leading-relaxed text-slate-300">{gateNote}</p>}
+                </div>
+                <ExportButtons
+                  tool="lost-conversions-calculator"
+                  onCsv={() => {
                   downloadCsv(
                     `${reportFileStem('lost-conversions-calculator')}.csv`,
                     ['metric', 'value'],
@@ -242,6 +349,7 @@ export default function LostConversionsCalculator() {
                   );
                 }}
               />
+              </>
             )}
 
             <div className="glass mt-6 rounded-lg p-6">

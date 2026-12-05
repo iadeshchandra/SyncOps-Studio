@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Loader2, RefreshCw, MailOpen, MailCheck, Trash2, Search, Download, Copy, Check, X } from 'lucide-react';
-import { listLeads, deleteLead, setLeadReportSent, setLeadStage, type Lead, type LeadStage } from '../../lib/leads';
+import { listLeads, deleteLead, setLeadReportSent, setLeadStage, quoteName, quoteProblemBody, type Lead, type LeadStage } from '../../lib/leads';
 import { copyText } from '../../lib/report';
 
 function formatTs(ts: number): string {
@@ -20,6 +20,11 @@ function sourceLabel(l: Lead): string {
   if (l.source === 'signal-leakage-estimator') return 'Signal Leakage Estimator';
   if (l.source === 'pixel-auditor-launch') return 'Pixel Auditor launch list';
   if (l.source === 'pixel-auditor-scan') return 'Pixel Auditor scan';
+  if (l.source === 'lost-conversions') return 'Lost-Conversions Calculator';
+  if (l.source === 'utm-builder') return 'UTM Builder';
+  if (l.source === 'datalayer-validator') return 'GA4 dataLayer Validator';
+  if (l.source === 'consent-mode-checker') return 'Consent Mode v2 Checker';
+  if (l.source === 'sgtm-cost-estimator') return 'sGTM Cost Estimator';
   if (l.source === 'quote') return 'Quote request';
   return 'Web (early)';
 }
@@ -87,17 +92,22 @@ function contactLine(l: Lead): string {
   return parts.length > 0 ? parts.join(' · ') : 'Never contacted';
 }
 
-/** The stated shape on a quote lead, in the card/table's fact language. */
+/** The stated shape on a quote lead, in the card/table's fact language.
+ *  The name rides inside `problem` with a `Name: … — ` marker (the rules
+ *  lock the quote facts map — see lib/leads.ts); it is split back out
+ *  here so the detail shows the name on its own line. */
 function quoteFacts(l: Lead): string[] {
   if (l.source !== 'quote' || !l.quote) return [];
   const q = l.quote;
   const facts = [
+    ...(quoteName(q) ? [`Name: ${quoteName(q)}`] : []),
     q.platforms.length ? `Platforms: ${q.platforms.join(', ')}` : 'Platforms: not stated',
     `Ad spend: ${q.adSpendBand}`,
     `Stores: ${q.storeCount}`,
   ];
   if (q.whatsapp) facts.push(`WhatsApp: ${q.whatsapp}`);
-  if (q.problem) facts.push(`“${q.problem}”`);
+  const problemBody = quoteProblemBody(q);
+  if (problemBody) facts.push(`“${problemBody}”`);
   return facts;
 }
 
@@ -130,6 +140,11 @@ function sourceKey(l: Lead): string {
     l.source === 'signal-leakage-estimator' ||
     l.source === 'pixel-auditor-launch' ||
     l.source === 'pixel-auditor-scan' ||
+    l.source === 'lost-conversions' ||
+    l.source === 'utm-builder' ||
+    l.source === 'datalayer-validator' ||
+    l.source === 'consent-mode-checker' ||
+    l.source === 'sgtm-cost-estimator' ||
     l.source === 'quote'
     ? l.source
     : 'web-early';
@@ -141,6 +156,7 @@ function csvCell(v: string): string {
 
 const CSV_HEADER = [
   'Email',
+  'Name',
   'Source',
   'Domain or Service',
   'Score',
@@ -161,6 +177,7 @@ function leadCsvRow(l: Lead): string[] {
   const q = l.quote;
   return [
     l.email,
+    q ? (quoteName(q) ?? '') : '',
     sourceLabel(l),
     l.domain,
     hasScore(l) ? String(l.score) : '',
@@ -170,7 +187,7 @@ function leadCsvRow(l: Lead): string[] {
     q ? q.platforms.join('; ') : '',
     q?.adSpendBand ?? '',
     q?.storeCount ?? '',
-    q?.problem ?? '',
+    q ? (quoteProblemBody(q) ?? '') : '',
     q?.whatsapp ?? '',
   ];
 }
@@ -250,7 +267,7 @@ export default function LeadsTab() {
     }
     const q = query.trim().toLowerCase();
     if (q) {
-      const haystack = [l.email, l.domain, l.quote?.problem ?? ''].join(' ').toLowerCase();
+      const haystack = [l.email, l.domain, l.quote ? (quoteName(l.quote) ?? '') : '', l.quote?.problem ?? ''].join(' ').toLowerCase();
       if (!haystack.includes(q)) return false;
     }
     return true;
@@ -315,8 +332,8 @@ export default function LeadsTab() {
         <div>
           <h2 className="h-display text-lg">Leads</h2>
           <p className="mt-1 text-sm text-slate-400">
-            From the homepage auditor, the Tracking Checker, the leakage estimator, the
-            Pixel Auditor launch list and the quote form — newest first. The chip on each lead names the promise it carries; reply personally,
+            From the homepage auditor, the free tools, the Pixel Auditor launch list and the
+            quote form — newest first. The chip on each lead names the promise it carries; reply personally,
             that's the whole play.
           </p>
         </div>
@@ -343,6 +360,11 @@ export default function LeadsTab() {
                 <option value="auditor">Homepage auditor</option>
                 <option value="tracking-checker">Tracking Checker</option>
                 <option value="signal-leakage-estimator">Signal Leakage Estimator</option>
+                <option value="lost-conversions">Lost-Conversions Calculator</option>
+                <option value="utm-builder">UTM Builder</option>
+                <option value="datalayer-validator">GA4 dataLayer Validator</option>
+                <option value="consent-mode-checker">Consent Mode v2 Checker</option>
+                <option value="sgtm-cost-estimator">sGTM Cost Estimator</option>
                 <option value="pixel-auditor-launch">Pixel Auditor launch list</option>
                 <option value="pixel-auditor-scan">Pixel Auditor scan</option>
                 <option value="quote">Quote request</option>
@@ -422,7 +444,8 @@ export default function LeadsTab() {
             <MailOpen className="mx-auto h-8 w-8 text-slate-700" />
             <p className="mt-3 text-sm font-medium text-slate-400">No leads yet.</p>
             <p className="mt-1 text-xs text-slate-400">
-              They appear here when a visitor requests their audit report by email.
+              They appear here when a visitor asks for a tool result, joins the launch list, or
+              requests a fixed quote — by email.
             </p>
           </div>
         ) : filtered.length === 0 ? (

@@ -13,14 +13,53 @@ export interface QuoteFacts {
   whatsapp?: string;
 }
 
+/** The quote form has a name field, but the rules lock the `quote`
+ *  facts map to a fixed key list with no `name` key (firestore.rules)
+ *  — and the lead's top-level shape is locked too. So the name rides
+ *  inside `problem`, the form's notes field, with a `Name: … — ` marker
+ *  the readers below split back out. The marker is the contract:
+ *  Quote.tsx writes it, LeadsTab and the brief read it. The stored
+ *  string is capped at the rules' 1200-char `problem` limit — the name
+ *  is kept whole and the problem tail gives way, never the reverse. */
+export const QUOTE_PROBLEM_MAX = 1200;
+
+export function buildQuoteProblem(name: string, problem: string): string | undefined {
+  const n = name.trim().slice(0, 80);
+  const p = problem.trim();
+  if (!n && !p) return undefined;
+  if (!n) return p.slice(0, QUOTE_PROBLEM_MAX);
+  if (!p) return `Name: ${n}`;
+  const prefix = `Name: ${n} — `;
+  return `${prefix}${p.slice(0, Math.max(0, QUOTE_PROBLEM_MAX - prefix.length))}`;
+}
+
+/** The visitor's name from a stored quote `problem`, or null when the
+ *  form was submitted without one (or the lead predates the field). */
+export function quoteName(q: QuoteFacts): string | null {
+  if (!q.problem || !q.problem.startsWith('Name: ')) return null;
+  const rest = q.problem.slice('Name: '.length);
+  const sep = rest.indexOf(' — ');
+  return sep === -1 ? rest : rest.slice(0, sep);
+}
+
+/** The problem text with the `Name: … — ` marker stripped — what the
+ *  brief quotes and the console shows as the problem. Null when the
+ *  stored problem carried only a name. */
+export function quoteProblemBody(q: QuoteFacts): string | null {
+  if (!q.problem) return null;
+  if (!q.problem.startsWith('Name: ')) return q.problem;
+  const rest = q.problem.slice('Name: '.length);
+  const sep = rest.indexOf(' — ');
+  return sep === -1 ? null : rest.slice(sep + 3);
+}
+
 /** The lead's lifecycle stage (Phase 1, owner-set from the console
  *  only — the public create is shape-locked without it, so a lead is
  *  always born stageless, which every reader treats as 'new'). The
  *  brief respects it: 'won' / 'lost' close the lead (no further
  *  follow-ups or nudges) and 'do-not-contact' makes it invisible to
  *  every brief branch. */
-export type LeadStage =
-  | 'new'
+export type LeadStage =  | 'new'
   | 'contacted'
   | 'conversation'
   | 'won'
@@ -39,7 +78,9 @@ export interface Lead {
   stage?: LeadStage;
   /** Which magnet captured this lead: 'auditor' | 'tracking-checker' |
    *  'signal-leakage-estimator' | 'quote' | 'pixel-auditor-launch' |
-   *  'pixel-auditor-scan'.
+   *  'pixel-auditor-scan' | 'lost-conversions' | 'utm-builder' |
+   *  'datalayer-validator' | 'consent-mode-checker' |
+   *  'sgtm-cost-estimator'.
    *  Absent on leads captured before source tracking (2026-11-30).
    *  Estimator leads follow the quote precedent: score 0 / grade '—'
    *  (a model is not an assessment), with `domain` carrying the inputs

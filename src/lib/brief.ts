@@ -137,6 +137,49 @@ const CLOSING = ['Best regards,', 'Adesh Chandra', 'SyncOps Studio'];
  *  draft at all (see the stage gate in the leads watcher). */
 const STOP_LINE = "If you'd rather not hear from us, just reply 'stop' and we won't write again.";
 
+/** The five free tools that capture leads by gated PDF (2026-12-05
+ *  batch): each lead is unscored by design (a model / a static check
+ *  is not an assessment), so no branch below may quote a score or a
+ *  grade for them — the draft quotes the result label in `domain`
+ *  instead. `offer` names which line's entry package the follow-up
+ *  offers: the fix the tool itself points at. `limit` is the honest
+ *  limit the draft states, taken from the tool's own scope copy. */
+const TOOL_LEADS: Record<
+  string,
+  { tool: string; offer: 'capi' | 'analytics'; ran: string; limit: string }
+> = {
+  'lost-conversions': {
+    tool: 'Lost-Conversions Calculator',
+    offer: 'capi',
+    ran: 'ran the Lost-Conversions Calculator',
+    limit: 'This is an estimate from the numbers entered — not a measurement on your store.',
+  },
+  'utm-builder': {
+    tool: 'UTM Builder',
+    offer: 'analytics',
+    ran: 'built campaign links with the UTM Builder',
+    limit: 'These links are built exactly from the parameters shown — whether they are used consistently everywhere is a discipline this sheet can start but not enforce.',
+  },
+  'datalayer-validator': {
+    tool: 'GA4 dataLayer Validator',
+    offer: 'analytics',
+    ran: 'checked a dataLayer event with the GA4 dataLayer Validator',
+    limit: 'This is a check of the event exactly as pasted — it cannot prove the event fires on your live checkout, fires only once, or reaches GA4.',
+  },
+  'consent-mode-checker': {
+    tool: 'Consent Mode v2 Checker',
+    offer: 'analytics',
+    ran: 'checked a consent snippet with the Consent Mode v2 Checker',
+    limit: 'This is a static read of the snippet pasted — consent set by a banner platform or a GTM template is not visible to it.',
+  },
+  'sgtm-cost-estimator': {
+    tool: 'sGTM Cost Estimator',
+    offer: 'capi',
+    ran: 'ran the sGTM Cost Estimator',
+    limit: 'This covers hosting only — the build and maintenance time behind a server-side setup is not in this number.',
+  },
+};
+
 /** The follow-up drafts, split into subject + body so the brief can offer
  *  them as an editable, sendable email (Layer 2) as well as readable
  *  prepared work. Two flavours: 'cover' — the auditor's promised hand
@@ -234,6 +277,36 @@ function draftParts(
       ].join('\n'),
     };
   }
+  const toolLead = TOOL_LEADS[lead.source ?? ''];
+  if (toolLead) {
+    // A tool lead's `domain` is the result label (inputs · outcome),
+    // quoted back here. The result is unscored by design, so no score
+    // or grade is ever quoted — the draft talks about what the result
+    // says, in plain words. The offer follows the tool: the fix the
+    // tool itself points at. Book prices only.
+    const offerLine = toolLead.offer === 'capi' ? lines.find((l) => l.id === 'capi') : analytics;
+    const offerAnchor = offerLine?.packages?.[0];
+    return {
+      subject: `Following up — your ${toolLead.tool} result`,
+      body: [
+        'Hi there,',
+        '',
+        `You ${toolLead.ran} on ${date} and asked for the PDF by email. The result: ${lead.domain}.`,
+        '',
+        `One honest limit, stated on the page and here: ${toolLead.limit}`,
+        '',
+        offerAnchor
+          ? `If you'd like the gaps closed for you, our ${offerLine?.name ?? 'tracking'} work starts with ${offerAnchor.name} at ${displayPrice(offerAnchor)} — a fixed scope, no open-ended billing.`
+          : 'If you would like the gaps closed for you, we work at a fixed scope and price.',
+        '',
+        'Happy to walk you through what the result means, with no obligation.',
+        '',
+        ...CLOSING,
+        '',
+        STOP_LINE,
+      ].join('\n'),
+    };
+  }
   return {
     subject: `Following up on your tracking check for ${lead.domain}`,
     body: [
@@ -285,6 +358,16 @@ function decideFollowUp(lead: LeadFacts, lines: ServiceLine[]): string {
       return `Pixel Auditor scan lead — the source scan could not see ${missing}. The draft names those gaps and offers ${offer(entry)}, the entry fix for the browser-side foundations. The scan is unscored by design, so no score is quoted.`;
     }
     return `Pixel Auditor scan lead — the scan found everything it can judge in the source, so the draft skips the basics and offers ${offer(entry)} for what a source read cannot settle: whether the events arrive and deduplicate. The scan is unscored by design, so no score is quoted.`;
+  }
+  const toolLead = TOOL_LEADS[lead.source ?? ''];
+  if (toolLead) {
+    // Tool leads carry score 0 / grade '—' BY DESIGN (a model / a
+    // static check is never scored) — the score thresholds below must
+    // never see them, or the brief would call every tool lead "cold".
+    // The strategy is read from the result label instead.
+    const offerLine = toolLead.offer === 'capi' ? lines.find((l) => l.id === 'capi') : analytics;
+    const offerAnchor = offerLine?.packages?.[0];
+    return `Tool lead — ${toolLead.tool}: ${lead.domain}. The draft quotes the result as stated and offers ${offer(offerAnchor)}, the fix for what the tool flagged. The result is unscored by design, so no score is quoted.`;
   }
   if (lead.score < 50) {
     return `Cold signal — score ${lead.score} (grade ${lead.grade}) means core tracking is missing. The draft leads with the worst gap and offers the entry fix: ${offer(entry)}. Smallest step, biggest missing piece.`;
@@ -572,6 +655,16 @@ export async function computeBrief(lines: ServiceLine[]): Promise<BriefResult> {
                 ? `${lead.email} joined the Pixel Auditor launch list on ${leadDate} (${lead.domain}) and is owed exactly one email: the launch announcement when the extension reaches the Chrome Web Store. Not a report lead — do not send a tracking follow-up.`
                 : lead.source === 'pixel-auditor-scan'
                   ? `${lead.email} ran the Pixel Auditor source scan on ${leadDate} — ${lead.domain} — and asked for the summary by email. The scan is a source read and is unscored by design (no score exists to quote). Nobody has followed up yet.`
+                : lead.source === 'lost-conversions'
+                  ? `${lead.email} ran the Lost-Conversions Calculator on ${leadDate} — ${lead.domain} — and asked for the PDF by email. It is an estimate, not a measurement; nobody has followed up yet.`
+                  : lead.source === 'utm-builder'
+                    ? `${lead.email} built campaign links with the UTM Builder on ${leadDate} — ${lead.domain} — and asked for the PDF by email. Nobody has followed up yet.`
+                    : lead.source === 'datalayer-validator'
+                      ? `${lead.email} checked a dataLayer event with the GA4 dataLayer Validator on ${leadDate} — ${lead.domain} — and asked for the PDF by email. Nobody has followed up yet.`
+                      : lead.source === 'consent-mode-checker'
+                        ? `${lead.email} checked a consent snippet with the Consent Mode v2 Checker on ${leadDate} — ${lead.domain} — and asked for the PDF by email. Nobody has followed up yet.`
+                        : lead.source === 'sgtm-cost-estimator'
+                          ? `${lead.email} ran the sGTM Cost Estimator on ${leadDate} — ${lead.domain} — and asked for the PDF by email. It is a hosting estimate, not a quote; nobody has followed up yet.`
                 : `${lead.email} ran a free tracking check on ${leadDate} and scored ${lead.score} (grade ${lead.grade}). Nobody has followed up yet.`;
 
       // Quote requests (Get a Quote): the visitor explicitly asked for

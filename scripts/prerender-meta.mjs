@@ -118,6 +118,7 @@ const heroLit = (re, label) => {
 const HERO = {
   eyebrow: heroLit(/heroEyebrow:\s*'((?:[^'\\]|\\.)*)'/, 'heroEyebrow'),
   title: heroLit(/heroTitle:\s*'((?:[^'\\]|\\.)*)'/, 'heroTitle'),
+  tagline: heroLit(/studioTagline:\s*'((?:[^'\\]|\\.)*)'/, 'studioTagline'),
   subtitle: heroLit(/heroSubtitle:\s*'((?:[^'\\]|\\.)*)'/, 'heroSubtitle'),
   stats: [...siteConfigSrc.matchAll(/\{ value: '([^']+)', label: '([^']+)' \}/g)]
     .slice(0, 3)
@@ -471,6 +472,7 @@ function bodyFor(route) {
 
 function homeBody() {
   return bodyBlock(HERO.title, HERO.subtitle, [
+    section('The studio', pTag(HERO.tagline)),
     section('The record', listOf(HERO.stats.map((s) => `<strong>${esc(s.value)}</strong> ${esc(clean(s.label))}`))),
     serviceLinksSection('What the studio does'),
     section('Platform setup pages', linkList(PLATFORM_PAGES.map((pl) => [pl.route, pl.name, pl.lead]))),

@@ -51,6 +51,10 @@ test('homepage renders: hero, proof, and the deferred auditor on scroll', async 
   await page.goto('/');
   await expect(page.getByRole('heading', { name: /Reclaim the/ })).toBeVisible();
   await expect(page.getByText('Trusted where it counts')).toBeVisible();
+  // The studio tagline rides under the services section, in the page's
+  // own markup (and in the prerender snapshot) — not only in the feeds.
+  await page.locator('#services').scrollIntoViewIfNeeded();
+  await expect(page.locator('#services').getByText('Work that proves itself.')).toBeVisible();
   // The auditor is a below-the-fold deferred section: it must mount on approach.
   await page.locator('#auditor').scrollIntoViewIfNeeded();
   await expect(page.getByText('The Tracking Auditor')).toBeVisible();
@@ -104,6 +108,9 @@ test('UTM builder produces the exact expected URL', async ({ page }) => {
     await fillAll();
     await expect(panel).toContainText(expected, { timeout: 30_000 });
   }
+  // The full link sheet is a gated PDF: the capture form (not a free
+  // download button) sits under the result.
+  await expect(page.getByRole('button', { name: 'Get the full PDF links' })).toBeVisible();
   done();
 });
 
@@ -125,6 +132,9 @@ test('lost-conversions calculator returns the verified band', async ({ page }) =
     await expect(page.getByText('3,750')).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText('6,250')).toBeVisible();
   }
+  // The full estimate is a gated PDF: the capture form (not a free
+  // download button) sits under the result.
+  await expect(page.getByRole('button', { name: 'Get the full PDF estimate' })).toBeVisible();
   done();
 });
 
@@ -179,6 +189,15 @@ test('console gate renders for a signed-out visitor', async ({ page }) => {
   const done = watchForPageErrors(page);
   await page.goto('/ekanto');
   await expect(page.getByText('Continue with Google')).toBeVisible();
+  done();
+});
+
+test('quote form shows a name field', async ({ page }) => {
+  const done = watchForPageErrors(page);
+  await page.goto('/quote');
+  // Read-only: the field is asserted visible and never submitted — the
+  // suite runs against the live site and must never create a lead.
+  await expect(page.getByLabel('Your name')).toBeVisible();
   done();
 });
 

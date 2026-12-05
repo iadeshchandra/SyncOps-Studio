@@ -1,11 +1,14 @@
 import { useMemo, useRef, useState } from 'react';
-import { Info } from 'lucide-react';
+import { Info, Loader2, Mail } from 'lucide-react';
 import Header from '../../components/Header';
 import Footer from '../../components/Footer';
 import ToolCta from '../../components/ToolCta';
 import ExportButtons from '../../components/ExportButtons';
 import { useConfigPageMeta } from '../../lib/meta';
 import { trackEvent } from '../../lib/measurement';
+import { saveLead } from '../../lib/leads';
+import { pingLeadAlert } from '../../lib/leadAlert';
+import { postLeadToBrevo } from '../../lib/brevo';
 import { DEFAULT_REQUESTS_PER_SESSION, SGTM_PRICING_SOURCE } from '../../data/tools';
 import { estimateSgtm, requestsFromSessions } from '../../lib/sgtmCost';
 import { copyText, downloadCsv, downloadPdf, plainSummary, reportFileStem, type ToolReport } from '../../lib/report';
@@ -13,12 +16,23 @@ import { copyText, downloadCsv, downloadPdf, plainSummary, reportFileStem, type 
 const fmt = (n: number) => n.toLocaleString('en-US');
 const usd = (n: number) => `$${n.toLocaleString('en-US')}`;
 
+/** Lead source for this tool's capture — the short slug the brief and
+ *  the console know it by. */
+const SOURCE = 'sgtm-cost-estimator';
+
 export default function SgtmCostEstimator() {
   useConfigPageMeta('toolSgtmEstimator');
   const [mode, setMode] = useState<'sessions' | 'requests'>('sessions');
   const [sessions, setSessions] = useState(20_000);
   const [perSession, setPerSession] = useState(DEFAULT_REQUESTS_PER_SESSION);
   const [directRequests, setDirectRequests] = useState(500_000);
+  const [email, setEmail] = useState('');
+  // Honeypot: a field no human ever sees or fills. A value here means
+  // a bot — the gate then behaves exactly as normal (PDF downloads,
+  // same note) but saves nothing. Never stored.
+  const [trap, setTrap] = useState('');
+  const [gateState, setGateState] = useState<'idle' | 'saving' | 'done'>('idle');
+  const [gateNote, setGateNote] = useState('');
   const startedRef = useRef(false);
 
   const requests = mode === 'sessions' ? requestsFromSessions(sessions, perSession) : Math.max(0, Math.round(directRequests) || 0);
@@ -63,6 +77,52 @@ export default function SgtmCostEstimator() {
     ],
     scopeNote: SGTM_PRICING_SOURCE,
     ctaLine: 'Want server-side tagging set up and run properly? See Server-Side Tracking & CAPI Setup at syncopsstudio.web.app/services/capi',
+  };
+
+  // The gated PDF — the same capture the Tracking Checker and Signal
+  // Leakage Estimator use: an email unlocks the branded PDF, and the
+  // lead is saved with the result in plain words (the
+  // pixel-auditor-scan pattern). A hosting estimate is never scored.
+  const gatedPdf = async () => {
+    const em = email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) {
+      setGateNote('Enter a valid email and the full PDF is yours — it downloads straight away.');
+      return;
+    }
+    const label = est.stape.custom
+      ? `${fmt(requests)} requests/mo · Stape custom quote territory`
+      : `${fmt(requests)} requests/mo · Stape ${est.stape.plan} ${usd(est.stape.monthlyUsd ?? 0)}/mo vs Cloud Run ~${usd(est.cloudRun.productionUsd)}/mo`;
+    if (trap.trim()) {
+      // Honeypot tripped: the normal success behaviour (the PDF is the
+      // visitor's either way), but no lead is saved and nothing is
+      // posted anywhere — a bot should not learn it was caught.
+      await downloadPdf(report);
+      trackEvent('report_exported', { tool: 'sgtm-cost-estimator', format: 'pdf' });
+      setGateState('done');
+      setGateNote(
+        'Your estimate is downloading. The studio may follow up once, personally, with anything this estimate could not see — no newsletter, no spam.',
+      );
+      return;
+    }
+    setGateState('saving');
+    const saved = await saveLead({
+      email: em,
+      domain: label,
+      score: 0,
+      grade: '—',
+      source: SOURCE,
+    });
+    if (saved) trackEvent('lead_captured', { tool: 'sgtm-cost-estimator', source: SOURCE });
+    if (saved) pingLeadAlert('sGTM Cost Estimator', label, `${fmt(requests)} requests/mo`);
+    if (saved) postLeadToBrevo({ email: em, source: SOURCE, domain: label, score: 0, grade: '—' });
+    await downloadPdf(report);
+    trackEvent('report_exported', { tool: 'sgtm-cost-estimator', format: 'pdf' });
+    setGateState('done');
+    setGateNote(
+      saved
+        ? 'Your estimate is downloading. The studio may follow up once, personally, with anything this estimate could not see — no newsletter, no spam.'
+        : 'Your estimate is downloading. (Your email could not be saved just now — the estimate is yours regardless.)',
+    );
   };
 
   return (
@@ -218,11 +278,60 @@ export default function SgtmCostEstimator() {
         </div>
 
         <div className="mt-6">
+          <div className="glass rounded-lg p-6">
+            <h3 className="h-display text-lg">The full estimate, as a PDF</h3>
+            <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-400">
+              Both routes, the verdict at your volume and the assumptions behind it, in one
+              branded document you can hand to a partner, a boss or your media buyer. It downloads
+              the moment you give an email — the email lets the studio follow up once,
+              personally, with anything this estimate could not see.
+            </p>
+            {/* Honeypot — off-screen, aria-hidden, never stored. */}
+            <div aria-hidden="true" className="absolute -left-[9999px] top-0 h-px w-px overflow-hidden">
+              <label>
+                Leave this field empty
+                <input
+                  type="text"
+                  name="website"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={trap}
+                  onChange={(e) => setTrap(e.target.value)}
+                />
+              </label>
+            </div>
+            <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+              <label className="sr-only" htmlFor="sgtm-email">Email for the full estimate</label>
+              <input
+                id="sgtm-email"
+                type="email"
+                className="input-dark flex-1"
+                placeholder="you@your-store.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter') void gatedPdf(); }}
+              />
+              <button
+                type="button"
+                onClick={() => void gatedPdf()}
+                disabled={gateState === 'saving'}
+                className="btn-primary inline-flex items-center justify-center gap-2 disabled:opacity-50"
+              >
+                {gateState === 'saving' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
+                {gateState === 'done' ? 'Download the PDF again' : 'Get the full PDF estimate'}
+              </button>
+            </div>
+            <p className="mt-3 text-xs leading-relaxed text-slate-500">
+              We&apos;ll email nothing beyond this estimate and one personal follow-up — and
+              nothing else unless you ask. Reply &apos;stop&apos; to any email and we stop.
+            </p>
+            {gateNote && <p className="mt-3 text-sm leading-relaxed text-slate-300">{gateNote}</p>}
+          </div>
+        </div>
+
+        <div className="mt-6">
           <ExportButtons
             tool="sgtm-cost-estimator"
-            onPdf={async () => {
-              await downloadPdf(report);
-            }}
             onCsv={() => {
               downloadCsv(
                 `${reportFileStem('sgtm-cost-estimator')}.csv`,

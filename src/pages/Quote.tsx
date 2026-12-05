@@ -5,7 +5,7 @@ import Header from '../components/Header';
 import Footer from '../components/Footer';
 import { useConfigPageMeta } from '../lib/meta';
 import { usePublicServiceLines, useSiteConfig } from '../lib/siteConfig';
-import { saveLead, type QuoteFacts } from '../lib/leads';
+import { saveLead, buildQuoteProblem, type QuoteFacts } from '../lib/leads';
 import { pingQuoteAlert } from '../lib/leadAlert';
 import { postQuoteLeadToBrevo } from '../lib/brevo';
 import { trackEvent } from '../lib/measurement';
@@ -62,6 +62,7 @@ export default function Quote() {
   const [problem, setProblem] = useState('');
   const [email, setEmail] = useState('');
   const [whatsapp, setWhatsapp] = useState('');
+  const [name, setName] = useState('');
   // Honeypot: a field no human ever sees or fills. A value here means
   // a bot — the submit then shows the normal success state and saves
   // nothing (bots should not learn they were caught). Never stored.
@@ -88,12 +89,16 @@ export default function Quote() {
     }
     setEmailError(false);
     setState('sending');
+    const storedProblem = buildQuoteProblem(name, problem);
     const facts: QuoteFacts = {
       serviceLineId: line.id,
       platforms,
       adSpendBand,
       storeCount,
-      ...(problem.trim() ? { problem: problem.trim() } : {}),
+      // The name rides inside `problem` with a `Name: … — ` marker:
+      // the rules lock the quote facts map (no `name` key allowed),
+      // and the console splits it back out for display.
+      ...(storedProblem ? { problem: storedProblem } : {}),
       ...(whatsapp.trim() ? { whatsapp: whatsapp.trim() } : {}),
     };
     // score 0 / grade '—': no assessment was made of this visitor — the
@@ -275,6 +280,21 @@ export default function Quote() {
 
             <div className="grid gap-6 sm:grid-cols-2">
               <div>
+                <label htmlFor="quote-name" className={LABEL_CLS}>
+                  Your name
+                </label>
+                <input
+                  id="quote-name"
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Your name"
+                  maxLength={80}
+                  className="input-dark mt-2 w-full"
+                  autoComplete="name"
+                />
+              </div>
+              <div>
                 <label htmlFor="quote-email" className={LABEL_CLS}>
                   Email
                 </label>
@@ -296,20 +316,21 @@ export default function Quote() {
                   </p>
                 )}
               </div>
-              <div>
-                <label htmlFor="quote-whatsapp" className={LABEL_CLS}>
-                  WhatsApp <span className="normal-case tracking-normal text-slate-500">(optional)</span>
-                </label>
-                <input
-                  id="quote-whatsapp"
-                  type="tel"
-                  value={whatsapp}
-                  onChange={(e) => setWhatsapp(e.target.value)}
-                  placeholder="+880…"
-                  className="input-dark mt-2 w-full font-mono"
-                  autoComplete="tel"
-                />
-              </div>
+            </div>
+
+            <div className="mt-6 sm:w-1/2">
+              <label htmlFor="quote-whatsapp" className={LABEL_CLS}>
+                WhatsApp <span className="normal-case tracking-normal text-slate-500">(optional)</span>
+              </label>
+              <input
+                id="quote-whatsapp"
+                type="tel"
+                value={whatsapp}
+                onChange={(e) => setWhatsapp(e.target.value)}
+                placeholder="+880…"
+                className="input-dark mt-2 w-full font-mono"
+                autoComplete="tel"
+              />
             </div>
 
             {state === 'error' && (

@@ -25,9 +25,11 @@ function deferred(minHeight: number, node: React.ReactNode) {
 }
 import Footer from '../components/Footer';
 import { useConfigPageMeta } from '../lib/meta';
+import { useSiteConfig } from '../lib/siteConfig';
 
 export default function Landing() {
   useConfigPageMeta('home');
+  const { config } = useSiteConfig();
 
   return (
     <div className="min-h-screen bg-slate-950">
@@ -67,10 +69,10 @@ export default function Landing() {
         <section className="border-t border-slate-800/60 bg-slate-900/20">
           <div id="services" className="scroll-mt-24">
             <Reveal>{deferred(700, <ServicesSection />)}</Reveal>
+            <p className="mx-auto -mt-10 max-w-7xl px-4 pb-16 text-center font-mono text-sm tracking-wide text-slate-300 sm:px-6">
+              {config.studioTagline}
+            </p>
           </div>
-          <p className="mx-auto -mt-10 max-w-7xl px-4 pb-16 text-center font-mono text-sm tracking-wide text-slate-300 sm:px-6">
-            SyncOps is a service studio — you hire the architect, not a server.
-          </p>
         </section>
 
         <section className="border-t border-slate-800/60">
