@@ -169,7 +169,7 @@ test('hire modal opens from the header', async ({ page }) => {
 test('client login renders its form', async ({ page }) => {
   const done = watchForPageErrors(page);
   await page.goto('/client/login');
-  await expect(page.getByText('Project Tracking Portal')).toBeVisible();
+  await expect(page.getByText('Client Portal')).toBeVisible();
   await expect(page.locator('input[type="email"]')).toBeVisible();
   await expect(page.locator('input[type="password"]')).toBeVisible();
   done();
