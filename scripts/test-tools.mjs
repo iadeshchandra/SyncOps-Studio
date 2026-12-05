@@ -37,6 +37,7 @@ execFileSync(
     'src/lib/signalLeakage.ts',
     'src/lib/ogPreview.ts',
     'src/lib/imageCompressor.ts',
+    'src/lib/robotsSitemap.ts',
     'src/data/tools.ts',
     'src/data/content.ts',
     '--outDir', out,
@@ -56,6 +57,7 @@ const { estimateSgtm, requestsFromSessions } = require(join(out, 'lib/sgtmCost.j
 const { computeSignalLeakage } = require(join(out, 'lib/signalLeakage.js'));
 const { analyseOg, buildMetaTags, buildOgReport, hostOf, ogLeadLabel, truncateTitle, truncateDescription } = require(join(out, 'lib/ogPreview.js'));
 const { analyseImage, buildImageReport, fitDimensions, formatBytes, formatWord, imageLeadLabel, mimeForFormat, outputFileName, percentSaved } = require(join(out, 'lib/imageCompressor.js'));
+const { analyseRobotsSitemap, blockedUrls, buildRobotsReport, buildRobotsTxt, buildSitemapXml, decidingRule, hostOfUrl, parseUrlList, robotsLeadLabel, ruleMatchesPath, siteHostFromList } = require(join(out, 'lib/robotsSitemap.js'));
 const { PIPELINE_STEPS, withDefaultDeliverables } = require(join(out, 'data/content.js'));
 
 let passed = 0;
@@ -361,6 +363,90 @@ console.log('Image compressor');
   check('img: report carries the slug and the honest scope', (() => {
     const r = buildImageReport(pngPhoto, { width: 1920, height: 1280, size: 320000, format: 'webp', quality: 0.8 }, analyseImage(pngPhoto, { width: 1920, height: 1280, size: 320000, format: 'webp', quality: 0.8 }), 1920, null, 0.8);
     return r.tool === 'image-compressor' && r.scopeNote.includes('single image') && r.sections.some((s) => s.heading === 'Before and after');
+  })());
+}
+
+console.log('Robots & sitemap generator');
+{
+  const ids = (checks) => checks.map((c) => c.id);
+  const levels = (checks) => Object.fromEntries(checks.map((c) => [c.id, c.level]));
+  const defaultRules = [{ id: 'r1', userAgent: '*', type: 'disallow', path: '/private/' }];
+  const threeList = parseUrlList('https://example.com/\nhttps://example.com/about\nhttps://example.com/private/page');
+
+  check('robots: parse splits valid, invalid, duplicates and blanks', (() => {
+    const r = parseUrlList('https://example.com/\nhttps://example.com/about\nnot a url\nhttps://example.com/about\n\nftp://example.com/x');
+    return r.valid.length === 2 && r.invalid.length === 2 && r.duplicates === 1 && r.totalLines === 5;
+  })());
+  check('robots: canonical form lower-cases the host', parseUrlList('HTTPS://Example.COM/Page').valid[0] === 'https://example.com/Page');
+  check('robots: a relative path is invalid, never guessed absolute', parseUrlList('/about\nhttps://example.com/').invalid[0] === '/about');
+  check('robots: hostOfUrl parses, rejects nonsense', hostOfUrl('https://shop.com/p') === 'shop.com' && hostOfUrl('not a url') === null && hostOfUrl('') === null);
+  check('robots: site host comes from the first valid URL', siteHostFromList(threeList.valid) === 'example.com' && siteHostFromList([]) === null);
+  check('robots: prefix match blocks under the path, not beside it', ruleMatchesPath('/private/', '/private/page') === true && ruleMatchesPath('/private/', '/private/') === true && ruleMatchesPath('/private/', '/public/page') === false);
+  check('robots: wildcard * matches any run', ruleMatchesPath('/old-*.html', '/old-page.html') === true && ruleMatchesPath('/old-*.html', '/old-page.htm') === false);
+  check('robots: trailing $ anchors the end', ruleMatchesPath('/exact$', '/exact') === true && ruleMatchesPath('/exact$', '/exact/more') === false);
+  check('robots: an empty Disallow matches nothing', ruleMatchesPath('', '/anything') === false);
+  check('robots: longest matching rule wins', (() => {
+    const rules = [
+      { id: 'a', userAgent: '*', type: 'disallow', path: '/private/' },
+      { id: 'b', userAgent: '*', type: 'allow', path: '/private/page' },
+    ];
+    const d = decidingRule('https://example.com/private/page', rules);
+    return d !== null && d.id === 'b' && d.type === 'allow';
+  })());
+  check('robots: on a tie Allow beats Disallow', (() => {
+    const rules = [
+      { id: 'a', userAgent: '*', type: 'disallow', path: '/x' },
+      { id: 'b', userAgent: '*', type: 'allow', path: '/x' },
+    ];
+    const d = decidingRule('https://example.com/x', rules);
+    return d !== null && d.type === 'allow';
+  })());
+  check('robots: cross-check flags exactly the blocked URL', (() => {
+    const b = blockedUrls(threeList.valid, defaultRules);
+    return b.length === 1 && b[0].url === 'https://example.com/private/page' && b[0].rule.path === '/private/';
+  })());
+  check('robots: robots.txt groups by agent and carries the Sitemap line', (() => {
+    const txt = buildRobotsTxt(
+      [
+        { id: 'a', userAgent: '*', type: 'disallow', path: '/private/' },
+        { id: 'b', userAgent: 'Googlebot', type: 'allow', path: '/' },
+      ],
+      'https://example.com/sitemap.xml',
+    );
+    return txt.includes('User-agent: *\nDisallow: /private/') && txt.includes('User-agent: Googlebot\nAllow: /') && txt.includes('Sitemap: https://example.com/sitemap.xml');
+  })());
+  check('robots: no sitemap address means no Sitemap line', !buildRobotsTxt(defaultRules, '').includes('Sitemap:'));
+  check('robots: sitemap XML lists locs, escapes, invents no lastmod', (() => {
+    const xml = buildSitemapXml(['https://example.com/a?x=1&y=2', 'https://example.com/b']);
+    return xml.includes('<loc>https://example.com/a?x=1&amp;y=2</loc>') && xml.includes('<loc>https://example.com/b</loc>') && !xml.includes('lastmod');
+  })());
+  check('robots: empty list is an error, not a silent empty file', levels(analyseRobotsSitemap(parseUrlList(''), defaultRules, null, 0))['empty-list'] === 'error');
+  check('robots: all-invalid list says so plainly', levels(analyseRobotsSitemap(parseUrlList('about\n/contact'), defaultRules, null, 0))['all-invalid'] === 'error');
+  check('robots: duplicates and http lines are warnings, not errors', (() => {
+    const l = parseUrlList('http://example.com/\nhttp://example.com/\nhttps://example.com/about');
+    const lv = levels(analyseRobotsSitemap(l, defaultRules, 'example.com', 0));
+    return lv['duplicates'] === 'warning' && lv['mixed-http'] === 'warning';
+  })());
+  check('robots: another host is flagged, not silently kept', (() => {
+    const l = parseUrlList('https://example.com/\nhttps://other.com/page');
+    return ids(analyseRobotsSitemap(l, defaultRules, 'example.com', 0)).includes('other-host');
+  })());
+  check('robots: a blocked URL is a Fix-now error', levels(analyseRobotsSitemap(threeList, defaultRules, 'example.com', 0))['blocked-by-robots'] === 'error');
+  check('robots: a clean list says nothing is blocked', (() => {
+    const l = parseUrlList('https://example.com/\nhttps://example.com/about');
+    const c = analyseRobotsSitemap(l, defaultRules, 'example.com', 0);
+    return levels(c)['nothing-blocked'] === 'ok' && !ids(c).includes('blocked-by-robots');
+  })());
+  check('robots: 1,001 URLs cap at 1,000 with a warning', (() => {
+    const lines = Array.from({ length: 1001 }, (_, i) => `https://example.com/p${i}`).join('\n');
+    const l = parseUrlList(lines);
+    const c = analyseRobotsSitemap(l, defaultRules, 'example.com', l.valid.length - 1000);
+    return l.valid.length === 1001 && levels(c)['over-cap'] === 'warning';
+  })());
+  check('robots: lead label carries host, count and blocked count', robotsLeadLabel('example.com', 3, 1) === 'example.com · 3 URLs · 1 blocked by robots' && robotsLeadLabel('example.com', 3, 0) === 'example.com · 3 URLs · none blocked' && robotsLeadLabel(null, 0, 0) === 'no URLs given · 0 URLs · none blocked');
+  check('robots: report carries the slug and the no-crawl scope', (() => {
+    const r = buildRobotsReport(threeList, defaultRules, 'example.com', analyseRobotsSitemap(threeList, defaultRules, 'example.com', 0), buildRobotsTxt(defaultRules, ''), buildSitemapXml(threeList.valid));
+    return r.tool === 'robots-sitemap-generator' && r.scopeNote.includes('never crawled') && r.sections.some((s) => s.heading === 'What was blocked, and by which rule');
   })());
 }
 

@@ -27,6 +27,7 @@ function sourceLabel(l: Lead): string {
   if (l.source === 'sgtm-cost-estimator') return 'sGTM Cost Estimator';
   if (l.source === 'og-preview-generator') return 'OG Preview Generator';
   if (l.source === 'image-compressor') return 'Image Compressor';
+  if (l.source === 'robots-sitemap-generator') return 'Robots & Sitemap Generator';
   if (l.source === 'quote') return 'Quote request';
   return 'Web (early)';
 }
@@ -149,6 +150,7 @@ function sourceKey(l: Lead): string {
     l.source === 'sgtm-cost-estimator' ||
     l.source === 'og-preview-generator' ||
     l.source === 'image-compressor' ||
+    l.source === 'robots-sitemap-generator' ||
     l.source === 'quote'
     ? l.source
     : 'web-early';
@@ -371,6 +373,7 @@ export default function LeadsTab() {
                 <option value="sgtm-cost-estimator">sGTM Cost Estimator</option>
                 <option value="og-preview-generator">OG Preview Generator</option>
                 <option value="image-compressor">Image Compressor</option>
+                <option value="robots-sitemap-generator">Robots &amp; Sitemap Generator</option>
                 <option value="pixel-auditor-launch">Pixel Auditor launch list</option>
                 <option value="pixel-auditor-scan">Pixel Auditor scan</option>
                 <option value="quote">Quote request</option>

@@ -158,6 +158,30 @@ test('image compressor renders the chooser and compresses a picture', async ({ p
   done();
 });
 
+test('robots and sitemap generator cross-checks the list against the rules', async ({ page }) => {
+  const done = watchForPageErrors(page);
+  await page.goto('/tools/robots-sitemap-generator');
+  await expect(page.getByRole('heading', { name: 'Your robots.txt and sitemap, from a pasted list' })).toBeVisible();
+  await expect(page.getByText('This page never crawls your site — you paste the URLs, it builds the files.')).toBeVisible();
+  // The outputs only exist once a list is pasted — assert them after
+  // the fill, never on the empty page. The fill is judged on its
+  // output (the cross-check flag), and filled once more if the first
+  // fill lands before hydration.
+  const fillList = async () => {
+    await page.locator('#rs-urls').fill('https://example.com/\nhttps://example.com/about\nhttps://example.com/private/page');
+  };
+  await fillList();
+  try {
+    await expect(page.getByText('robots.txt blocks this page but your sitemap lists it')).toBeVisible({ timeout: 5_000 });
+  } catch {
+    await fillList();
+    await expect(page.getByText('robots.txt blocks this page but your sitemap lists it')).toBeVisible({ timeout: 30_000 });
+  }
+  await expect(page.getByText('3 addresses in the sitemap')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Email me the full report' })).toBeVisible();
+  done();
+});
+
 test('lost-conversions calculator returns the verified band', async ({ page }) => {
   const done = watchForPageErrors(page);
   await page.goto('/tools/lost-conversions-calculator');

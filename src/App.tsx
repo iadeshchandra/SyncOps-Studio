@@ -46,6 +46,7 @@ const SignalLeakageEstimator = lazy(() => import('./pages/tools/SignalLeakageEst
 const PixelAuditor = lazy(() => import('./pages/tools/PixelAuditor'));
 const OgPreviewGenerator = lazy(() => import('./pages/tools/OgPreviewGenerator'));
 const ImageCompressor = lazy(() => import('./pages/tools/ImageCompressor'));
+const RobotsSitemapGenerator = lazy(() => import('./pages/tools/RobotsSitemapGenerator'));
 const Extensions = lazy(() => import('./pages/Extensions'));
 const ExtensionDetail = lazy(() => import('./pages/ExtensionDetail'));
 const ExtensionPrivacy = lazy(() => import('./pages/ExtensionPrivacy'));
@@ -171,6 +172,7 @@ export default function App() {
               <Route path="/tools/pixel-auditor" element={<PixelAuditor />} />
               <Route path="/tools/og-preview-generator" element={<OgPreviewGenerator />} />
               <Route path="/tools/image-compressor" element={<ImageCompressor />} />
+              <Route path="/tools/robots-sitemap-generator" element={<RobotsSitemapGenerator />} />
               <Route path="/extensions" element={<Extensions />} />
               <Route path="/extensions/:slug" element={<ExtensionDetail />} />
               <Route path="/privacy/:slug" element={<ExtensionPrivacy />} />

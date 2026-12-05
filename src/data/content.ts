@@ -115,7 +115,7 @@ export type SeoKey =
   | 'home' | 'about' | 'process' | 'agencies' | 'contact' | 'faq' | 'pricing' | 'quote'
   | 'reviews' | 'case-studies' | 'notes' | 'work' | 'compare' | 'labs'
   | 'status' | 'terms' | 'privacy'
-  | 'tools' | 'toolLostConversions' | 'toolUtmBuilder' | 'toolDatalayerValidator' | 'toolTrackingChecker' | 'toolConsentChecker' | 'toolSgtmEstimator' | 'toolSignalLeakage' | 'toolPixelAuditor' | 'toolOgPreviewGenerator' | 'toolImageCompressor' | 'pixelAuditorPrivacy' | 'servicePinterest'
+  | 'tools' | 'toolLostConversions' | 'toolUtmBuilder' | 'toolDatalayerValidator' | 'toolTrackingChecker' | 'toolConsentChecker' | 'toolSgtmEstimator' | 'toolSignalLeakage' | 'toolPixelAuditor' | 'toolOgPreviewGenerator' | 'toolImageCompressor' | 'toolRobotsSitemapGenerator' | 'pixelAuditorPrivacy' | 'servicePinterest'
   | 'serviceMeta' | 'serviceTiktok' | 'serviceSnapchat' | 'serviceGoogle' | 'serviceMicrosoft' | 'serviceX' | 'serviceReddit';
 
 /**
@@ -235,6 +235,10 @@ export const PAGE_SEO: Record<SeoKey, { title: string; description: string }> = 
   toolImageCompressor: {
     title: 'Image Compressor — SyncOps Studio',
     description: 'Choose a picture and download a smaller one — resized and recompressed in your browser, with the exact bytes before and after and plain-words checks. Free, no sign-up, nothing ever leaves your browser.',
+  },
+  toolRobotsSitemapGenerator: {
+    title: 'Robots.txt & Sitemap Generator — SyncOps Studio',
+    description: 'Write the robots rules, paste your page addresses, and download robots.txt and sitemap.xml — with the cross-check that catches a page your sitemap lists and your robots rules block. Free, in your browser — list mode, never a crawl.',
   },
   pixelAuditorPrivacy: {
     title: 'Pixel Auditor Privacy Policy — SyncOps Studio',

@@ -592,6 +592,12 @@
    "name": "Image Compressor",
    "url": "https://syncopsstudio.web.app/tools/image-compressor",
    "blurb": "Choose a picture and download a smaller one — resized and recompressed in your browser, with the exact bytes before and after and plain-words checks. Your images never leave this browser."
+  },
+  {
+   "slug": "robots-sitemap-generator",
+   "name": "Robots.txt & Sitemap Generator",
+   "url": "https://syncopsstudio.web.app/tools/robots-sitemap-generator",
+   "blurb": "Write the robots rules, paste your page addresses, and download robots.txt and sitemap.xml — with the cross-check that catches a page your sitemap lists and your robots rules block. List mode only: the page never crawls your site."
   }
  ],
  "extensions": [

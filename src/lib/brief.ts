@@ -138,15 +138,15 @@ const CLOSING = ['Best regards,', 'Adesh Chandra', 'SyncOps Studio'];
 const STOP_LINE = "If you'd rather not hear from us, just reply 'stop' and we won't write again.";
 
 /** The five free tools that capture leads by gated PDF (2026-12-05
- *  batch), plus the OG Preview Generator and the Image Compressor
- *  (2026-12-05): each lead is unscored by design (a model / a static
- *  check / a typed-in preview / a single compressed file is not an
- *  assessment), so no branch below may quote a score or a grade for
+ *  batch), plus the OG Preview Generator, the Image Compressor and
+ *  the Robots & Sitemap Generator (2026-12-05): each lead is unscored by design (a model / a static
+ *  check / a typed-in preview / a single compressed file / a pasted
+ *  list is not an assessment), so no branch below may quote a score or a grade for
  *  them — the draft quotes the result label in `domain` instead.
  *  `offer` names which line's entry package the follow-up offers: the
- *  fix the tool itself points at ('deep-test' for the OG tool and the
- *  compressor — only a live-page check settles what the preview or one
- *  file cannot say). `limit` is the honest limit the draft states,
+ *  fix the tool itself points at ('deep-test' for the OG tool, the
+ *  compressor and the robots tool — only a live-page check settles what the preview, one
+ *  file or a pasted list cannot say). `limit` is the honest limit the draft states,
  *  taken from the tool's own scope copy. */
 const TOOL_LEADS: Record<
   string,
@@ -193,6 +193,12 @@ const TOOL_LEADS: Record<
     offer: 'deep-test',
     ran: 'compressed an image with the Image Compressor',
     limit: 'This covers a single image, compressed in the browser — it cannot see the page, how many images it carries, or what they weigh together.',
+  },
+  'robots-sitemap-generator': {
+    tool: 'Robots & Sitemap Generator',
+    offer: 'deep-test',
+    ran: 'built a robots.txt and sitemap from a pasted list with the Robots & Sitemap Generator',
+    limit: 'This checks a pasted list against the robots rules on the page — it never crawled the site, so it cannot confirm any address returns 200, is indexed, or is the canonical version.',
   },
 };
 

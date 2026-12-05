@@ -108,6 +108,15 @@ export const TOOLS: ToolMeta[] = [
     status: 'live',
     phase: 'Free · no sign-up',
   },
+  {
+    slug: 'robots-sitemap-generator',
+    name: 'Robots.txt & Sitemap Generator',
+    blurb:
+      'Write the robots rules, paste your page addresses, and download both files — with the cross-check that catches a page your sitemap lists and your robots rules block. List mode only: the page never crawls your site.',
+    benefit: 'Two files search engines can actually use — and the blocked-page clash caught before you publish.',
+    status: 'live',
+    phase: 'Free · no sign-up',
+  },
 ];
 
 /* ------------------------------------------------------------------ */
