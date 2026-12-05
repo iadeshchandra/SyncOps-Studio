@@ -52,6 +52,7 @@ Every channel is wired on both sides — the browser pixel and the server API be
 
 - [Chrome Extensions](https://syncopsstudio.web.app/extensions): Free Chrome extensions from SyncOps Studio — honest, local-first tools that show you what your tracking is actually doing. No data collected, ever
 - [SyncOps Pixel Auditor](https://syncopsstudio.web.app/extensions/pixel-auditor): Free Chrome extension (v2.0.0) that audits 33 pixel/tag signatures on any page — IDs, duplicates, events — plus a funnel-walk coverage matrix. Pre-store: direct .zip download with manual Developer-mode (Load unpacked) install; not yet in the Chrome Web Store. Browser-side only — cannot verify Conversions API. Privacy: https://syncopsstudio.web.app/privacy/pixel-auditor
+- [SEO Lens](https://syncopsstudio.web.app/extensions/seo-lens): Free Chrome extension (v1.0.1) that checks any page's SEO and tracking in plain words — fix list ordered by impact, Google + social previews, schema reader, rendered vs raw, and whether its tags really fire. Pre-store: direct .zip download with manual Developer-mode (Load unpacked) install; not yet in the Chrome Web Store. Browser-side only — cannot verify server-side tracking. Privacy: https://syncopsstudio.web.app/privacy/seo-lens
 
 ## Proof — field notes and case notes
 

@@ -319,6 +319,19 @@ test('quote form shows a name field', async ({ page }) => {
   done();
 });
 
+test('seo lens extension page shows the hero, the zip download and the pre-store chip', async ({ page }) => {
+  const done = watchForPageErrors(page);
+  await page.goto('/extensions/seo-lens');
+  await expect(
+    page.getByRole('heading', {
+      name: 'See what search, social and your own tracking actually see — in one click.',
+    }),
+  ).toBeVisible();
+  await expect(page.locator('a[href*="syncops-seo-lens-v1.0.1.zip"]').first()).toBeVisible();
+  await expect(page.getByText('Store listing in preparation').first()).toBeVisible();
+  done();
+});
+
 test('unknown address shows the 404 page', async ({ page }) => {
   const done = watchForPageErrors(page);
   await page.goto('/no-such-page-smoke');

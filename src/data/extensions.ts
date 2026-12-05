@@ -647,4 +647,379 @@ export const PIXEL_AUDITOR_EXTENSION: ExtensionRecord = {
   },
 };
 
-export const DEFAULT_EXTENSIONS: ExtensionRecord[] = [PIXEL_AUDITOR_EXTENSION];
+/**
+ * The SEO Lens record — converted field-for-field from the seed record
+ * (site-handoff/seo-lens-seed-record.json in the SEO Lens workspace,
+ * itself sourced from store/STORE-LISTING.md + store/PRIVACY-POLICY.md
+ * + manifest.json + features.js, audit-corrected 2026-12-05).
+ * Integrator mappings, per the seed notes:
+ *  - identity.version: the seed says "1.0.0" but
+ *    distribution.current_version is "1.0.1" — the console editor's
+ *    rule is "keep equal to Distribution version" (the Pixel Lens
+ *    identity-version trap, 2026-12-04). BOTH are '1.0.1' here.
+ *  - identity.icon: the seed's package-relative 'icons/icon128.png'
+ *    is embedded as a base64 data URI of that exact file's bytes
+ *    (the repo's push channel cannot carry binary assets; the
+ *    console can replace it with a hosted URL at any time).
+ *  - distribution.zip_url was filled only after the live v1.0.1
+ *    Release asset was verified (HTTP 200 after redirect, 32,932 B)
+ *    — never constructed. The audit hold is LIFTED: v1.0.1 shipped
+ *    (tag v1.0.1, commit 23f392aa), so the download button ships on
+ *    this URL. store_url stays null until the store listing is
+ *    actually public.
+ *  - pageContent.updateNote: the seed quotes the popup version line
+ *    as "v1.0.0 — check for updates", but the v1.0.1 popup sets the
+ *    line from manifest.version (popup.js: 'v' + manifest.version),
+ *    and the manifest is 1.0.1 — so the page text reads v1.0.1.
+ *  - privacyPolicy "Nothing else" bullet: the policy doc says "in
+ *    v1.0.0"; corrected to v1.0.1 — the statement is still true (the
+ *    audit fixes added no storage) and the version label was stale.
+ *  - The seed's *_note annotation fields, the handoff block, the
+ *    troubleshooting_note (the pre-audit v1.0.0 F-01 bug — never
+ *    published as troubleshooting) and the orderDoor priceNote are
+ *    integrator instructions, not record data; they live in the seed
+ *    notes, not here. The orderDoor prices ($490 / $1,490 / $2,900)
+ *    were verified against the published Deep Test book in
+ *    src/data/services.ts. The seed's singlePurpose, dataTypes and
+ *    transferStatement have no fields in this record type — same as
+ *    the Pixel Auditor record, which omits them too.
+ *  - pageContent.funnelWalk is '' — SEO Lens has no funnel walk, and
+ *    the page renders that section only when the field is non-empty.
+ */
+export const SEO_LENS_EXTENSION: ExtensionRecord = {
+  identity: {
+    slug: "seo-lens",
+    name: "SEO Lens",
+    tagline: "See what search, social and your own tracking actually see — in plain words",
+    shortDescription:
+      "One click shows what search and social see on this page, plus whether its tracking really fires — read locally, nothing sent.",
+    icon: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAADcElEQVR4nO3cQVLbQBCF4bEqlSvkHsn9suB+yT18BS9MFpQoR9jSWNZMv573f1swctG/2sIgTmWH6fuP9z2PQ1vXy/n07GOqH8DQc6mNYfOTGHxuWyFMqx9k+OltzfBuHQx+TPe2wZcNwPDHdW+2qy8BGN9/AXD2j2854+nRBzCu21nzEmBuKoWz39E8czaAOQIwd2L9e2MDmCMAcwRgjgDMEYA5AjBHAOYIwBwBmCMAcwRgjgDMEYA5AjBHAOYIwBwBmCMAc9+in8DRfv552/ycv79+d3gmOaT/m8CagW9xDiJtAEcMfskxhHQBtBj8klMIqS4Cewy/53EUpNgAkQMZfRvIb4DoszH6+K1JB6DyzVd5Hi3IvgTs/abXrOyWXzsbyQD2DGjPcHodR1n6dwJfGcj82JFX/Ba5DVA7jBZnYuSxo0hdBEYPoPbrjrQxpAKo0frsG+nsriETgNJv8Vr+JKFGJgDEkAhA6ex/5ngjbAGJABAnRQBRF2YOF4QpAkA74QFsvY5Gn4Vbx89+HRAeAGIRgDkCMEcA5gjAHAGYIwBzBGAuPAD1N1rU36h6VXgAiJUigKgtEL19ekgRANqRCEDxjy8U/0ilBYkAEEcmAKUt4HL2lyIUQK3WEThc+N2SCiD6xozoG1MiyN0aVspzAz5iGL2PpyR9ALNedwfvPZYqyQBK0fz/AM8eJwPZAErRvyAbIQKpi8Al9W+weqA1pAMohQhakw+glI8IFO8NnGWOIEUAs963hztEIH0RuKbn/woe+X2CtAHMev1IN2oE6QNYavmLnBEjGC6A1kaLINVFoILRLgwJYIeRIiCAnUaJgABeMEIEBPCi7BEQwAEyR0AAB8kaAQEcKGMEBHCwbBEQQAOZIiCARrJEQAANZYiAABpTj4AAOlCOgAA6UY2AADpSjIAAOlOLgAACKEVAAEFUIiCAQAoREECw6AgIQEBkBAQgIioCAhASEQEBiKmN4KibTghA0NZwj7zjiABEPRry0bebEYCw5bBb3GtIAOL2/LOKZ3B3sDk2gDkCMEcA5qbr5XyKfhKIcb2cT2wAcwRgbirlYxVEPxH0Nc+cDWDuMwC2gI/bWU+PPoAxLWfMS4C5LwGwBcZ1b7arw+YXRWNYO6lXXwLYBvltzbB6wGyDXGpP3l1nODFo2rOx/wE7ils1U4yMaQAAAABJRU5ErkJggg==",
+    version: "1.0.1",
+    browsers: ["Chrome"],
+    priceLabel: "Free",
+    category: "Developer Tools",
+  },
+  visibility: {
+    visible: true,
+    archived: false,
+    order: 2,
+    featured: false,
+  },
+  distribution: {
+    store_status: "pre-store",
+    store_url: null,
+    current_version: "1.0.1",
+    zip_url:
+      "https://github.com/iadeshchandra/syncops-seo-lens/releases/download/v1.0.1/syncops-seo-lens-v1.0.1.zip",
+    github_repo_url: "https://github.com/iadeshchandra/syncops-seo-lens",
+    download_label: "Download the extension (.zip)",
+    store_chip_text: "Store listing in preparation",
+    store_status_changed_at: null,
+    changelog: [
+      {
+        version: "1.0.1",
+        date: "2026-12-05",
+        notes:
+          "Audit fixes — the collector now returns its snapshot in real Chrome; robots.txt no longer falsely fails pages; GA4 installed-but-not-firing is a warning, never a pass; sitemap indexes and refused link checks are reported honestly; privacy text discloses the Open Graph image load.",
+      },
+      {
+        version: "1.0.0",
+        date: "2026-12-05",
+        notes:
+          "Single-page SEO audit in plain words: fix list ordered by impact, Google + social previews, JSON-LD reader, rendered-vs-raw comparison, same-site broken-link check, page-weight hints, tracking lane (GTM, GA4, Meta, TikTok, Pinterest, duplicates, consent), copy/printable report, side-panel workspace. Free, no account, fail-open feature registry, no score, no accuracy percentage.",
+      },
+    ],
+  },
+  pageContent: {
+    hero: {
+      headline: "See what search, social and your own tracking actually see — in one click.",
+      subline:
+        "SEO Lens checks the page you are viewing, in your own browser, and tells you in plain words what to fix first: title and description with lengths, headings, canonical and robots signals, the Open Graph and social cards, structured data, images and links — and whether the page's tracking tags are actually firing. Every finding is pass, fix, check, note or not-checked, with the evidence shown. There is no score.",
+      coverageSummary:
+        "One check, one page: basics (title, description, canonical, headings, robots, sitemap) · social (Google snippet + Open Graph card preview) · schema (JSON-LD by type, validated) · images & links (alt text, width/height attributes, same-site broken links) · rendered vs raw HTML · page-weight hints · tracking lane (GTM, GA4, Meta, TikTok, Pinterest, duplicates, dataLayer, consent). Free · Chrome · No account, no sign-up, nothing sent (one disclosed exception: the social preview loads the page's Open Graph image from its host).",
+    },
+    installSteps: [
+      {
+        n: 1,
+        title: "Download the ZIP and unzip it.",
+        body: "You get one folder. Keep it somewhere it can stay — Chrome loads the extension from this folder, so don't delete or move it afterwards.",
+        screenshotRef: "I-1",
+      },
+      {
+        n: 2,
+        title: "Open chrome://extensions",
+        body: "Type or paste chrome://extensions into Chrome's address bar and press Enter.",
+        screenshotRef: "I-2",
+      },
+      {
+        n: 3,
+        title: "Turn on Developer mode (top-right)",
+        body: "Use the Developer mode toggle at the top right of that page.",
+        screenshotRef: "I-3",
+      },
+      {
+        n: 4,
+        title: "Click “Load unpacked” and select the folder that contains manifest.json",
+        body: "The Load unpacked button appears once Developer mode is on. In the folder picker, select the unzipped folder — the one that contains manifest.json.",
+        screenshotRef: "I-4",
+      },
+      {
+        n: 5,
+        title: "Pin the icon",
+        body: "Click the puzzle-piece icon on Chrome's toolbar, then the pin next to SEO Lens, so it's always one click away.",
+        screenshotRef: "I-5",
+      },
+    ],
+    useSteps: [
+      {
+        n: 1,
+        title: "Open any page",
+        body: "Your store, a product page, a blog post, any site you want to check.",
+      },
+      {
+        n: 2,
+        title: "Click the SEO Lens icon",
+        body: "On Chrome's toolbar (you pinned it in step 5 of the install — it's the emerald magnifier).",
+      },
+      {
+        n: 3,
+        title: "Click “Check this page.”",
+        body: "You get the result on the spot: the fix-first list in order of impact, with what each fix means and what to do about it; the Google search preview and the social card preview built from the page's real tags; the JSON-LD blocks by type; the tracking lane — which tags are installed, which actually fired, which are present but not running, and any duplicates; and the rendered-vs-raw comparison. One click on Copy report copies the whole check as plain text, or open the printable report and save it as a PDF.",
+      },
+    ],
+    funnelWalk: "",
+    updateNote:
+      "How updates reach you depends on how you installed. From the Chrome Web Store: nothing to do — Chrome updates the extension automatically. From the direct download: direct installs don't auto-update. When a new version is released, updating takes a minute: (1) download the new ZIP (the button in the Install section always serves the current version) and unzip it; (2) open chrome://extensions and remove the old install — click Remove on the SEO Lens card; (3) click Load unpacked and select the new folder — the one that contains manifest.json. The popup carries a small version line — “v1.0.1 — check for updates” — that links to the extension's releases page; if the version shown there is higher than the one in your popup, an update is waiting.",
+    removeLine:
+      "To remove SEO Lens, open chrome://extensions, find SEO Lens, and click Remove — it collected nothing while it was installed, so there is nothing left behind to clean up.",
+    troubleshooting: [
+      {
+        problem: "“This page cannot be checked”",
+        fix: "Some pages can't be checked at all: Chrome's own pages (chrome://…), the Chrome Web Store, and file:// pages. Open a normal website (http/https) and try again.",
+      },
+      {
+        problem: "The folder won't select — or Chrome says the folder is invalid",
+        fix: "You picked the wrong folder. Load unpacked needs the folder that contains manifest.json — not the .zip file itself, and not a folder one level above or below it. Unzip the download first, open the unzipped folder, and check you can see manifest.json inside it; then select that folder.",
+      },
+      {
+        problem: "Chrome shows a Developer-mode extension warning when it starts",
+        fix: "That's normal for direct installs. Chrome reminds you that an extension loaded through Developer mode is installed — it is not an error, and nothing is wrong with the extension. You can dismiss it. The Chrome Web Store version doesn't show this warning.",
+      },
+      {
+        problem: "There is no Developer mode toggle",
+        fix: "You're not on desktop Chrome. The toggle exists only in Chrome on a computer — it isn't there on a phone or tablet, and on a managed work computer your IT admin may have switched Developer mode off entirely. Use a personal computer, or — once its listing is live — install from the Chrome Web Store instead, which needs no Developer mode.",
+      },
+    ],
+    honesty: {
+      limits: [
+        "This is a browser-side check of one page. Server-side tracking happens away from the browser and cannot be verified from a page.",
+        "It cannot see tags inside cross-origin iframes, and it does not check traffic, backlinks, keywords or rankings — it cannot see them, and it does not pretend to.",
+        "There is no score here: every finding is pass, fix, check, note or not-checked, with the evidence shown.",
+        "Title and description length guidance is display guidance, not Google rules. Page weight is a hint from the page's own resource log, not a speed score — there is no Lighthouse score here.",
+        "The social preview loads the page's Open Graph image from its host so you can see it — that is the one network load outside the same-site fetches.",
+        "Link checks HEAD-check same-site links only; a link that refuses HEAD requests or times out is reported as not-checked, never guessed. Sites that throttle rapid checks can make a live link look broken at check time.",
+      ],
+      privacy: [
+        "The check runs only when you click. The last check is kept in your browser's session storage so the report page and side panel can show it, and is cleared when the browser closes.",
+        "Nothing is sent to any server: there is no server, no analytics and no account. The one exception is the social preview, which loads the page's Open Graph image from its host, so that host sees one image request.",
+        "The extension reads no page you have not asked it to check, and never browses or records your browsing history — the only URL it reads is the page you ask it to check.",
+      ],
+    },
+    orderDoor: {
+      headline: "Want the server-side half checked properly?",
+      body: "SEO Lens covers the browser side, honestly and for free. The server-side half — Conversions API and server-side tagging — can't be seen from a browser at all; checking it properly means verifying it inside each platform's own test tools, as a structured audit, with the findings in writing. That is the Deep Test.",
+      ctaLabel: "Get the server-side half checked → Deep Test",
+      url: "/services/deep-test",
+    },
+    screenshots: [
+      {
+        ref: "H-1",
+        filename: "seo-lens-hero-fix-first-list.webp",
+        subject: "Fix-first list on a real page — the core action and its result",
+        alt: "SEO Lens popup showing the fix-first list on a page, with findings ordered by impact",
+        caption: "Fix first: every finding ordered by impact, with what it means and what to do.",
+        status: "pending-owner-chrome-capture",
+      },
+      {
+        ref: "H-2",
+        filename: "seo-lens-hero-social-preview.webp",
+        subject: "Google snippet + Open Graph card side by side",
+        alt: "SEO Lens social preview showing a Google search snippet and an Open Graph card built from the page's real tags",
+        caption: "How the page looks when shared — Google and social, from the page's real tags.",
+        status: "pending-owner-chrome-capture",
+      },
+      {
+        ref: "U-1",
+        filename: "seo-lens-use-tracking-lane.webp",
+        subject: "Tracking lane — a pixel found and firing, one present but not running",
+        alt: "SEO Lens tracking lane showing a pixel found and firing and another installed but not running",
+        caption: "A tag installed but never fired is reported as present but not running — never counted as working.",
+        status: "pending-owner-chrome-capture",
+      },
+      {
+        ref: "U-2",
+        filename: "seo-lens-use-printable-report.webp",
+        subject: "Printable report — saved as PDF",
+        alt: "SEO Lens printable report, saved as a PDF to send to a client",
+        caption: "One click copies the whole check as plain text — or save the printable report as a PDF.",
+        status: "pending-owner-chrome-capture",
+      },
+      {
+        ref: "I-1",
+        filename: "seo-lens-install-1-download-unzip.webp",
+        subject: "The downloaded ZIP and the unzipped folder beside it, with manifest.json visible inside the folder",
+        alt: "The downloaded SEO Lens ZIP unzipped, showing the folder that contains manifest.json",
+        caption: "Step 1 — Download the ZIP and unzip it. The folder you'll select is the one containing manifest.json.",
+        status: "pending-owner-chrome-capture",
+      },
+      {
+        ref: "I-2",
+        filename: "seo-lens-install-2-extensions-page.webp",
+        subject: "Chrome at chrome://extensions, address bar showing the URL",
+        alt: "Chrome's extensions page, opened by typing chrome://extensions in the address bar",
+        caption: "Step 2 — Open chrome://extensions in Chrome's address bar.",
+        status: "pending-owner-chrome-capture",
+      },
+      {
+        ref: "I-3",
+        filename: "seo-lens-install-3-developer-mode.webp",
+        subject: "The Developer mode toggle at the top right of chrome://extensions, switched on",
+        alt: "The Developer mode toggle at the top right of Chrome's extensions page, switched on",
+        caption: "Step 3 — Turn on Developer mode, top-right.",
+        status: "pending-owner-chrome-capture",
+      },
+      {
+        ref: "I-4",
+        filename: "seo-lens-install-4-load-unpacked.webp",
+        subject: "The Load unpacked button (visible after Developer mode) and/or the folder picker with the unzipped folder selected",
+        alt: "Clicking Load unpacked and selecting the unzipped SEO Lens folder",
+        caption: "Step 4 — Click “Load unpacked” and select the folder that contains manifest.json.",
+        status: "pending-owner-chrome-capture",
+      },
+      {
+        ref: "I-5",
+        filename: "seo-lens-install-5-pin-icon.webp",
+        subject: "Chrome's puzzle-piece extensions menu open, the pin next to SEO Lens being clicked / the magnifier icon pinned on the toolbar",
+        alt: "Pinning the SEO Lens icon to Chrome's toolbar from the extensions menu",
+        caption: "Step 5 — Pin the icon, so the checker is always one click away.",
+        status: "pending-owner-chrome-capture",
+      },
+    ],
+  },
+  seo: {
+    title: "SEO Lens — SEO & Tracking Checker | SyncOps Studio",
+    metaDescription:
+      "Free Chrome extension that checks any page's SEO and tracking in plain words — fix list, social previews, schema, rendered vs raw, and whether its tags really fire. Collects nothing.",
+    canonical: "/extensions/seo-lens",
+    faq: [
+      {
+        q: "Is SEO Lens free?",
+        a: "Yes. It is a free extension from SyncOps Studio, with no account and no sign-up, and no feature locked behind a payment.",
+      },
+      {
+        q: "Why isn't it in the Chrome Web Store yet?",
+        a: "The listing is being prepared for submission. Until it is approved, the extension is offered as a direct download with a manual Developer-mode install (about a minute, steps on this page). When the Store listing is live, a one-click Add to Chrome button will appear here.",
+      },
+      {
+        q: "Does it collect my browsing data?",
+        a: "No. Checks run locally in your browser; the last check stays in your browser's session storage and is cleared when the browser closes. Nothing is sent to any server — the one exception is the social preview, which loads the page's Open Graph image from its host so you can see it. Full details: the privacy policy (/privacy/seo-lens).",
+      },
+      {
+        q: "Can it check my Conversions API (CAPI)?",
+        a: "No — and no browser extension can. CAPI is server-side; it is verified inside each platform's own test tools. SEO Lens says so on its face, and the Deep Test exists for that half.",
+      },
+      {
+        q: "Why does a tag I installed show as “present but not running”?",
+        a: "The tag's code is on the page, but no request from it was seen during the check — it may fire only on an action you didn't take, it may be blocked by consent, or it may load inside a cross-origin iframe, which no browser extension can see into. It is reported as present but not running — never counted as working.",
+      },
+      {
+        q: "What is the rendered vs raw check?",
+        a: "The check fetches the page's raw HTML as a crawler receives it and compares it with what the browser shows after JavaScript runs. If the title or description only exists after JavaScript, it says so — because some crawlers read raw HTML only.",
+      },
+    ],
+  },
+  storeListingMirror: {
+    name: "SEO Lens — SEO & Tracking Checker",
+    shortDescription:
+      "One click shows what search and social see on this page, plus whether its tracking really fires — read locally, nothing sent.",
+    longDescription:
+      "See what search, social and your own tracking actually see — in plain words.\n\nSEO Lens by SyncOps does one job: it checks the page you are viewing and tells you, in plain words, what to fix first. Open any page, click Check this page, and it inspects that page in your own browser — the title, meta description, headings, canonical and robots signals, the Open Graph and social cards, the structured data, the images and links, whether the page can be indexed, and whether its tracking tags are actually firing.\n\nThe basics, with the evidence. Title and meta description with lengths, and whether they are likely to be cut off in search results. Headings — one clear H1, levels in order. Canonical — self-referencing, missing, or pointing elsewhere. Whether the page tells search engines not to index it, and whether robots.txt or the sitemap help or block it.\n\nHow the page looks when shared. A Google search preview and one social card preview built from the page's real title, description and Open Graph tags — the Google preview falls back to the page title and meta description when Open Graph tags are missing — so you can see the missing image or the cut-off headline before your visitors do.\n\nStructured data, readable. JSON-LD blocks are shown by type and validated — a broken block is reported as broken, not silently ignored.\n\nImages and links. Which images have no alt text, which have no width/height attributes, which links go nowhere, and which same-site links return an error. Cross-site links are listed, never fetched.\n\nRendered vs raw. The check fetches the page's raw HTML as a crawler receives it and compares it with what the browser shows after JavaScript. If the title or description only exists after JavaScript runs, it says so — because some crawlers read raw HTML only.\n\nThe tracking lane — what nobody else checks. The same check also answers whether the page's tracking works: Google Tag Manager containers, GA4 measurement IDs and whether GA4 actually fired, Meta, TikTok and Pinterest pixels and whether each fired, duplicate installs that double-count conversions, dataLayer presence, and Consent Mode state, reported as seen and never judged. A tag that is installed but never fires is reported as present but not running — never counted as working.\n\nWhat it honestly cannot see. This is a browser-side check of one page. Server-side tracking happens away from the browser and cannot be verified from a page. It cannot see tags inside cross-origin iframes, and it does not check traffic, backlinks, keywords or rankings — it cannot see them, and it does not pretend to. There is no score here: every finding is pass, fix, check, note or not-checked, with the evidence shown. If you want the server-side half verified properly, SyncOps Studio offers a separate paid Deep Test service on its website. The extension is complete and fully functional without it. There are no referral codes and no affiliate links anywhere in this extension or in its reports.\n\nProof you can keep. Copy the report as plain text, or open the printable report and save it as a PDF to send to a client or attach to a Deep Test order. The report lists the fixes in order of impact, with what each one means and what to do about it.\n\nPrivacy — read locally, sent nowhere (one exception). The extension reads the page you ask it to check, locally, in your browser, at the moment you click. It transmits nothing to any server: there is no server, no analytics and no account. To judge them, it also fetches the checked site's own robots.txt, sitemap.xml and raw HTML, and HEAD-checks that site's own links — all to the site you are checking, never to SyncOps. One exception: the social preview loads the page's Open Graph image from wherever it is hosted, so that image host sees one image request — that is the only network load outside the same-site fetches. The last check is kept in your browser's session storage so the report page and side panel can show it, and is cleared when the browser closes. You can verify all of this yourself: the package makes no network calls of its own beyond those same-site fetches and the Open Graph image load, and the permission list below is complete.\n\nFree, from SyncOps Studio. SEO Lens by SyncOps is free: no account, and no feature locked behind a payment. It is built by SyncOps Studio, a tracking and analytics practice. If you choose to buy a service from the studio's website, SyncOps Studio — not Google — is the seller.\n\nSupport and the full permission list: https://syncopsstudio.web.app",
+    category: "Developer Tools",
+    categoryFallback: "Productivity",
+    language: "English",
+    audience:
+      "Marketers, store owners and small-business owners who need to know what search and social see on their page — and whether its tracking works — before trusting its numbers.",
+    privacyDeclarations: {
+      collectsUserData: true,
+      summary:
+        "The extension reads the checked page locally to run the check; under the User Data Policy, local-only handling is still handling, so Website content and Web history are declared — none of it is transmitted off the device. The last check remains in session storage until the browser closes. The one exception is the social preview, which loads the page's Open Graph image from its host.",
+      dataSoldToThirdParties: false,
+      dataTransferredToThirdParties: false,
+      dataUsedForUnrelatedPurposes: false,
+      dataUsedForCreditworthinessOrLending: false,
+    },
+    permissionJustifications: [
+      {
+        permission: "activeTab",
+        justification:
+          "Temporary access to the one tab the user is viewing, only after the user opens the popup and clicks \"Check this page\". No standing access to any site.",
+      },
+      {
+        permission: "scripting",
+        justification:
+          "One user-triggered use: inject the read-only collector into the active tab for a single-page check. Nothing is modified on any page, and no remote code is ever fetched or run.",
+      },
+      {
+        permission: "storage",
+        justification:
+          "One local-only use: chrome.storage.session holds the last check so the report page and side panel can show it; cleared when the browser closes. No sync, nothing transmitted, ever.",
+      },
+      {
+        permission: "sidePanel",
+        justification:
+          "The workspace lives in the side panel at the user's request: it opens only when the user clicks the right-click \"Check this page\" entry. It never opens automatically.",
+      },
+      {
+        permission: "contextMenus",
+        justification:
+          "Adds a single right-click entry, \"Check this page\", which opens the side-panel workspace for the page the user right-clicked. No other menu items, no background reading of pages.",
+      },
+      {
+        permission: "optional_host_permissions (http://*/*, https://*/*)",
+        justification:
+          "No host permission is held by default. Declared as optional only, so the extension holds no standing access to any site; no feature in V1 requests host access.",
+      },
+    ],
+    privacyPolicyUrl: "/privacy/seo-lens",
+  },
+  privacyPolicy: {
+    enabled: true,
+    updatedAt: "2026-12-05",
+    summary:
+      "Reads locally, transmits nothing — with one disclosed exception. The extension reads the page you ask it to check, in your browser, at the moment you ask, and stores the last check only in your browser's session storage, cleared when the browser closes. The social preview loads the page's Open Graph image from its host, so that host sees one image request.",
+    intro:
+      "SEO Lens by SyncOps is a Chrome extension built by SyncOps Studio. It checks the search, social and tracking state of a web page at the user's request. This policy explains exactly what the extension reads, what it stores, and what it never does.",
+    limitedUse:
+      "SEO Lens by SyncOps reads the page the user asks it to check, locally in the user's browser, and transmits nothing to any server. The one exception is the social preview, which loads the page's Open Graph image from its host. User data is not sold, not shared with any third party beyond that image load, not used for purposes unrelated to the extension's single purpose (checking the page the user is viewing), and not used to determine creditworthiness or for lending purposes.",
+    sections: [
+      {
+        heading: "What the extension reads",
+        body: "When you click \"Check this page\", the extension reads the page you are viewing — its title, meta tags, headings, canonical and robots signals, Open Graph and social tags, structured data, images, links, scripts, the page globals its tracking libraries set, and the entries in the page's own resource log — to identify what search and social see on the page and whether its tracking tags are firing.\n\nTo judge them, it also fetches the checked site's own robots.txt, sitemap.xml and raw HTML, and HEAD-checks that site's own links. Those fetches go to the site you are checking, never to SyncOps Studio, and cross-site links are never fetched.\n\nThe social preview loads the page's Open Graph image from wherever it is hosted, so that image host sees one image request for the image itself. That is the only network load outside the same-site fetches above.\n\nAll of this reading happens **locally, in your browser, at the moment you ask for it**. The extension reads no page you have not asked it to check.",
+      },
+      {
+        heading: "What the extension stores — on your device only",
+        body: "- **The last check.** The most recent check result is kept in your browser's session storage so the printable report page and the side panel can show it. Session storage is cleared when the browser closes.\n- **Nothing else.** There is no history, no account, no settings stored by this extension in v1.0.1.",
+      },
+      {
+        heading: "What the extension never does",
+        body: "- It **transmits nothing to any server**. The extension has no server, makes no network calls except the same-site fetches described above and the Open Graph image load for the social preview, and contains no analytics or tracking of its own.\n- It **never sells** user data, and never shares it with any third party — there is no transfer of any kind beyond the Open Graph image load described above.\n- It never uses data for purposes unrelated to the check, and never for creditworthiness or lending purposes.\n- It never browses or records your browsing history — the only URL it reads is the page you ask it to check, and that URL is part of that check's result. It never reads your identity, your cookies, your passwords, or the contents of pages you have not asked it to check.",
+      },
+      {
+        heading: "Contact",
+        body: "SyncOps Studio — https://syncopsstudio.web.app",
+      },
+    ],
+  },
+};
+
+export const DEFAULT_EXTENSIONS: ExtensionRecord[] = [PIXEL_AUDITOR_EXTENSION, SEO_LENS_EXTENSION];

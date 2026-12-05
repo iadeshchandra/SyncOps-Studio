@@ -626,6 +626,20 @@
    "store_url": null,
    "privacyUrl": "https://syncopsstudio.web.app/privacy/pixel-auditor",
    "description": "Chrome extension that audits the browser pixels and tags on a page against 33 known signatures — found or missing, exact IDs, duplicate warnings, events observed — and records a funnel walk into a platforms × funnel-events coverage matrix. Runs locally; collects no data. Browser-side only: it cannot verify server-side Conversions API, and says so."
+  },
+  {
+   "name": "SEO Lens",
+   "slug": "seo-lens",
+   "type": "chrome-extension",
+   "version": "1.0.1",
+   "price": "Free",
+   "store_status": "pre-store",
+   "url": "https://syncopsstudio.web.app/extensions/seo-lens",
+   "hub": "https://syncopsstudio.web.app/extensions",
+   "zip_url": "https://github.com/iadeshchandra/syncops-seo-lens/releases/download/v1.0.1/syncops-seo-lens-v1.0.1.zip",
+   "store_url": null,
+   "privacyUrl": "https://syncopsstudio.web.app/privacy/seo-lens",
+   "description": "One click shows what search and social see on this page, plus whether its tracking really fires — read locally, nothing sent."
   }
  ],
  "proof": [

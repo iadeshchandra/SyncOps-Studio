@@ -124,6 +124,31 @@ export const DEFAULT_EXT_FEATURES: Record<string, ExtFeaturesDoc> = {
       { id: 'fix_library', label: 'Fix library (step-by-step repairs)' },
     ],
   },
+  /* SEO Lens — mirrored field-for-field from the shipped registry
+   * (features.js in the extension package, v1.0.1): feature IDs only,
+   * no plan data. The three `future` entries carry their marker in
+   * the label on purpose — they are planning-only (history,
+   * scheduled re-checks, multi-client workspaces) and the page must
+   * never promise them; the marker stops anyone including one in a
+   * plan matrix thinking it ships. */
+  'seo-lens': {
+    registryVersion: '1.0.1',
+    features: [
+      { id: 'seo_audit', label: 'Single-page SEO audit' },
+      { id: 'fix_list', label: 'Plain-words fix list, ordered by impact' },
+      { id: 'social_preview', label: 'Search + social previews (Google snippet + Open Graph card)' },
+      { id: 'schema_view', label: 'Schema / JSON-LD reader' },
+      { id: 'tracking_lane', label: 'Tracking lane (GTM, GA4, pixels, consent)' },
+      { id: 'rendered_raw', label: 'Rendered vs raw HTML check' },
+      { id: 'link_check', label: 'Same-site broken-link check' },
+      { id: 'page_weight', label: 'Page-weight hints (no speed score)' },
+      { id: 'report_export', label: 'Copy / printable report export' },
+      { id: 'side_panel', label: 'Side-panel workspace' },
+      { id: 'history', label: 'Local audit history (future — continuity)' },
+      { id: 'scheduled_recheck', label: 'Scheduled re-checks (future — continuity)' },
+      { id: 'client_workspaces', label: 'Multi-client workspaces (future — continuity)' },
+    ],
+  },
 };
 
 export function defaultExtFeatures(slug: string): ExtFeaturesDoc {
