@@ -68,7 +68,7 @@ export const SERVICE_LINES: ServiceLine[] = [
   {
     id: 'capi',
     name: 'Server-Side Tracking & CAPI Setup',
-    tagline: 'Server-side tracking that survives signal loss',
+    tagline: 'Tracking that proves itself.',
     description:
       'Server-side tagging and Conversions API setup for 7–9 figure e-commerce brands. ' +
       'Deterministic deduplication, first-party data pipelines, and SLA-backed handovers — ' +
