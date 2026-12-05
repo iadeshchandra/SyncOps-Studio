@@ -4,6 +4,7 @@ import Header from '../../components/Header';
 import Footer from '../../components/Footer';
 import ToolCta from '../../components/ToolCta';
 import ExportButtons from '../../components/ExportButtons';
+import ReportShareButtons from '../../components/ReportShareButtons';
 import { useConfigPageMeta } from '../../lib/meta';
 import { trackEvent } from '../../lib/measurement';
 import { saveLead, tooFastToBeHuman, hasLeadThrottle, setLeadThrottle, ALREADY_SENT_NOTE } from '../../lib/leads';
@@ -384,6 +385,19 @@ export default function ConsentModeTool() {
                     nothing else unless you ask. Reply &apos;stop&apos; to any email and we stop.
                   </p>
                   {gateNote && <p className="mt-3 text-sm leading-relaxed text-slate-300">{gateNote}</p>}
+                  {gateState === 'done' && (
+                    <ReportShareButtons
+                      report={buildReport(analysis)}
+                      filename={`${reportFileStem('consent-mode-checker')}.pdf`}
+                      summaryBullets={[
+                        `Verdict: ${buildReport(analysis).subtitle}`,
+                        ...analysis.findings
+                          .filter((f) => f.severity !== 'note')
+                          .map((f) => f.title)
+                          .slice(0, 8),
+                      ]}
+                    />
+                  )}
                 </div>
                 <ExportButtons
                   tool="consent-mode-checker"

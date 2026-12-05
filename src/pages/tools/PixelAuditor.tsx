@@ -21,6 +21,7 @@ import Footer from '../../components/Footer';
 import ToolCta from '../../components/ToolCta';
 import RelatedNotes from '../../components/RelatedNotes';
 import ExportButtons from '../../components/ExportButtons';
+import ReportShareButtons from '../../components/ReportShareButtons';
 import { useConfigPageMeta } from '../../lib/meta';
 import { trackEvent } from '../../lib/measurement';
 import { useHireModal } from '../../components/HireModal';
@@ -724,6 +725,21 @@ export default function PixelAuditor() {
                   &apos;stop&apos; to any email and we stop.
                 </p>
                 {scanGateNote && <p className="mt-3 text-sm leading-relaxed text-slate-300">{scanGateNote}</p>}
+                {scanGateState === 'done' && (
+                  <ReportShareButtons
+                    report={buildScanReport()}
+                    filename={`${reportFileStem(TOOL)}.pdf`}
+                    summaryBullets={[
+                      ...matrix.entries
+                        .filter((e) => e.state === 'found' || e.state === 'partial')
+                        .map((e) => `Found in source: ${e.name}${e.ids.length ? ` (${e.ids.join(', ')})` : ''}`),
+                      ...matrix.entries
+                        .filter((e) => e.state === 'not-found')
+                        .map((e) => `Not found in source: ${e.name}`),
+                      ...outcome.duplicates,
+                    ]}
+                  />
+                )}
               </div>
 
               <ExportButtons

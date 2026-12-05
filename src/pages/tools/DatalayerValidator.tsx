@@ -6,6 +6,7 @@ import Footer from '../../components/Footer';
 import ToolCta from '../../components/ToolCta';
 import RelatedNotes from '../../components/RelatedNotes';
 import ExportButtons from '../../components/ExportButtons';
+import ReportShareButtons from '../../components/ReportShareButtons';
 import { copyText, downloadCsv, downloadPdf, plainSummary, reportFileStem, type ToolReport } from '../../lib/report';
 import { useConfigPageMeta } from '../../lib/meta';
 import { trackEvent } from '../../lib/measurement';
@@ -320,6 +321,18 @@ export default function DatalayerValidator() {
                   nothing else unless you ask. Reply &apos;stop&apos; to any email and we stop.
                 </p>
                 {gateNote && <p className="mt-3 text-sm leading-relaxed text-slate-300">{gateNote}</p>}
+                {gateState === 'done' && (
+                  <ReportShareButtons
+                    report={buildValidatorReport(result, verdict?.text ?? '')}
+                    filename={`${reportFileStem('datalayer-validator')}.pdf`}
+                    summaryBullets={[
+                      `Verdict: ${verdict?.text} — ${result.events.length} event(s) checked, ${result.errors} errors, ${result.warnings} warnings.`,
+                      ...result.events.flatMap((ev) =>
+                        ev.findings.filter((f) => f.severity !== 'note').map((f) => `${ev.name}: ${f.title}`),
+                      ).slice(0, 8),
+                    ]}
+                  />
+                )}
               </div>
 
               <ExportButtons

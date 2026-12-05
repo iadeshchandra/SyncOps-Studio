@@ -6,6 +6,7 @@ import Footer from '../../components/Footer';
 import ToolCta from '../../components/ToolCta';
 import RelatedNotes from '../../components/RelatedNotes';
 import ExportButtons from '../../components/ExportButtons';
+import ReportShareButtons from '../../components/ReportShareButtons';
 import { useConfigPageMeta } from '../../lib/meta';
 import { trackEvent } from '../../lib/measurement';
 import { CHECKER_HONEST_COPY } from '../../data/tools';
@@ -534,6 +535,20 @@ export default function TrackingChecker() {
                 nothing else unless you ask. Reply 'stop' to any email and we stop.
               </p>
               {gateNote && <p className="mt-3 text-sm leading-relaxed text-slate-300">{gateNote}</p>}
+              {gateState === 'done' && (
+                <ReportShareButtons
+                  report={buildReport()}
+                  filename={`${reportFileStem(TOOL)}.pdf`}
+                  summaryBullets={[
+                    ...(outcome.score
+                      ? [`Public-signals score ${outcome.score.pct}/100 (grade ${outcome.score.grade}) — ${outcome.score.found} of ${outcome.score.evaluable} core signals found.`]
+                      : []),
+                    ...found.map((f) => `Found: ${f.label}${f.ids.length ? ` (${f.ids.join(', ')})` : ''}`),
+                    ...notFound.map((f) => `Not found in public code: ${f.label}`),
+                    ...outcome.duplicates,
+                  ]}
+                />
+              )}
             </div>
 
             <ExportButtons

@@ -1,9 +1,10 @@
 import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, Copy, Download, Loader2, Mail, Printer, Share2 } from 'lucide-react';
+import { Check, Copy, Download, Loader2, Mail } from 'lucide-react';
 import Header from '../../components/Header';
 import Footer from '../../components/Footer';
 import ToolCta from '../../components/ToolCta';
+import ReportShareButtons from '../../components/ReportShareButtons';
 import { useConfigPageMeta } from '../../lib/meta';
 import { trackEvent } from '../../lib/measurement';
 import { saveLead, tooFastToBeHuman, hasLeadThrottle, setLeadThrottle } from '../../lib/leads';
@@ -12,7 +13,7 @@ import { postLeadToBrevo } from '../../lib/brevo';
 import { UTM_PRESETS } from '../../data/tools';
 import { buildUtmUrl, cleanUtmValue } from '../../lib/utm';
 import ExportButtons from '../../components/ExportButtons';
-import { copyText, downloadCsv as downloadCsvFile, downloadPdf, pdfBlob, plainSummary, reportFileStem, type ToolReport } from '../../lib/report';
+import { copyText, downloadCsv as downloadCsvFile, downloadPdf, plainSummary, reportFileStem, type ToolReport } from '../../lib/report';
 
 const TOOL = 'utm-builder';
 
@@ -43,7 +44,6 @@ export default function UtmBuilder() {
       ? 'Your details were already sent from this browser — the link sheet above is yours again any time.'
       : '',
   );
-  const [actionNote, setActionNote] = useState('');
   const shownAt = useRef(Date.now());
   const started = useRef(false);
   const completed = useRef(false);
@@ -233,65 +233,6 @@ export default function UtmBuilder() {
     trackEvent('report_exported', { tool: TOOL, format: 'pdf' });
   };
 
-  const shareSheet = async (rows: Array<{ base: string; url: string }>) => {
-    try {
-      const blob = await pdfBlob(buildUtmReport(rows));
-      const file = new File([blob], `${reportFileStem(TOOL)}.pdf`, { type: 'application/pdf' });
-      if (typeof navigator !== 'undefined' && navigator.canShare?.({ files: [file] })) {
-        try {
-          await navigator.share({
-            files: [file],
-            title: 'UTM Campaign Links',
-            text: 'My UTM link sheet from SyncOps Studio',
-          });
-          return;
-        } catch {
-          /* cancelled or failed — fall through to the copy fallback */
-        }
-      }
-      await copyText(plainSummary(buildUtmReport(rows), rows.map((r) => r.url)));
-      setActionNote('Link sheet copied — paste it anywhere.');
-    } catch {
-      setActionNote('Sharing is not available in this browser — the free PDF above still downloads.');
-    }
-  };
-
-  const printSheet = async (rows: Array<{ base: string; url: string }>) => {
-    try {
-      const blob = await pdfBlob(buildUtmReport(rows));
-      const url = URL.createObjectURL(blob);
-      const iframe = document.createElement('iframe');
-      iframe.style.position = 'fixed';
-      iframe.style.width = '0';
-      iframe.style.height = '0';
-      iframe.style.border = '0';
-      iframe.setAttribute('aria-hidden', 'true');
-      iframe.onload = () => {
-        window.setTimeout(() => {
-          try {
-            iframe.contentWindow?.focus();
-            iframe.contentWindow?.print();
-          } catch {
-            window.open(url, '_blank');
-          }
-          window.setTimeout(() => {
-            URL.revokeObjectURL(url);
-            iframe.remove();
-          }, 5000);
-        }, 400);
-      };
-      iframe.onerror = () => {
-        window.open(url, '_blank');
-        URL.revokeObjectURL(url);
-        iframe.remove();
-      };
-      iframe.src = url;
-      document.body.appendChild(iframe);
-    } catch {
-      setActionNote('Printing is not available in this browser — the free PDF above still downloads.');
-    }
-  };
-
   const emailForm = (rows: Array<{ base: string; url: string }>) => (
     <div className="glass mt-6 rounded-lg p-6">
       <h3 className="h-display text-lg">Want the link sheet in your inbox too?</h3>
@@ -346,30 +287,25 @@ export default function UtmBuilder() {
           <p className="mt-1 text-sm leading-relaxed text-slate-400">
             Download it, share it with a colleague, or print it — right here, no waiting.
           </p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => void downloadSheet(rows)}
-              className="btn-ghost inline-flex items-center gap-1.5"
-            >
-              <Download className="h-4 w-4" /> Download PDF
-            </button>
-            <button
-              type="button"
-              onClick={() => void shareSheet(rows)}
-              className="btn-ghost inline-flex items-center gap-1.5"
-            >
-              <Share2 className="h-4 w-4" /> Share
-            </button>
-            <button
-              type="button"
-              onClick={() => void printSheet(rows)}
-              className="btn-ghost inline-flex items-center gap-1.5"
-            >
-              <Printer className="h-4 w-4" /> Print
-            </button>
-          </div>
-          {actionNote && <p className="mt-3 text-sm leading-relaxed text-slate-300">{actionNote}</p>}
+          <ReportShareButtons
+            report={buildUtmReport(rows)}
+            filename={`${reportFileStem(TOOL)}.pdf`}
+            shareTitle="UTM Campaign Links"
+            shareText="My UTM link sheet from SyncOps Studio"
+            summaryBullets={rows.map((r) => r.url)}
+            copyNote="Link sheet copied — paste it anywhere."
+            shareUnavailableNote="Sharing is not available in this browser — the free PDF above still downloads."
+            printUnavailableNote="Printing is not available in this browser — the free PDF above still downloads."
+            leadingButton={
+              <button
+                type="button"
+                onClick={() => void downloadSheet(rows)}
+                className="btn-ghost inline-flex items-center gap-1.5"
+              >
+                <Download className="h-4 w-4" /> Download PDF
+              </button>
+            }
+          />
         </div>
       )}
     </div>

@@ -6,6 +6,7 @@ import Footer from '../../components/Footer';
 import ToolCta from '../../components/ToolCta';
 import RelatedNotes from '../../components/RelatedNotes';
 import ExportButtons from '../../components/ExportButtons';
+import ReportShareButtons from '../../components/ReportShareButtons';
 import { useConfigPageMeta } from '../../lib/meta';
 import { trackEvent } from '../../lib/measurement';
 import { LEAKAGE_HONEST_COPY, LEAKAGE_RATE_PRESETS } from '../../data/tools';
@@ -353,6 +354,16 @@ export default function SignalLeakageEstimator() {
                   nothing else unless you ask. Reply &apos;stop&apos; to any email and we stop.
                 </p>
                 {gateNote && <p className="mt-3 text-sm leading-relaxed text-slate-300">{gateNote}</p>}
+                {gateState === 'done' && (
+                  <ReportShareButtons
+                    report={buildReport()}
+                    filename={`${reportFileStem(TOOL)}.pdf`}
+                    summaryBullets={[
+                      `At a ${pct(preset.rate)} assumed pixel loss, about ${money(r.leakage)} of revenue a month never reaches the ad platforms — ${money(r.leakageYear)} a year.`,
+                      `Reported revenue ${money(r.reportedRevenue)}/mo is the captured share; estimated true revenue is ${money(r.trueRevenue)}/mo. Across the 25–35% range the leak runs ${money(r.bandLow)}–${money(r.bandHigh)}/mo.`,
+                    ]}
+                  />
+                )}
               </div>
             )}
 

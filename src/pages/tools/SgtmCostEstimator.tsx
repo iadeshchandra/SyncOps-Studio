@@ -4,6 +4,7 @@ import Header from '../../components/Header';
 import Footer from '../../components/Footer';
 import ToolCta from '../../components/ToolCta';
 import ExportButtons from '../../components/ExportButtons';
+import ReportShareButtons from '../../components/ReportShareButtons';
 import { useConfigPageMeta } from '../../lib/meta';
 import { trackEvent } from '../../lib/measurement';
 import { saveLead, tooFastToBeHuman, hasLeadThrottle, setLeadThrottle, ALREADY_SENT_NOTE } from '../../lib/leads';
@@ -341,6 +342,13 @@ export default function SgtmCostEstimator() {
               nothing else unless you ask. Reply &apos;stop&apos; to any email and we stop.
             </p>
             {gateNote && <p className="mt-3 text-sm leading-relaxed text-slate-300">{gateNote}</p>}
+            {gateState === 'done' && (
+              <ReportShareButtons
+                report={report}
+                filename={`${reportFileStem('sgtm-cost-estimator')}.pdf`}
+                summaryBullets={[verdict]}
+              />
+            )}
           </div>
         </div>
 

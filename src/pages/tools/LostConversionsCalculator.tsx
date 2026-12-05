@@ -13,6 +13,7 @@ import { postLeadToBrevo } from '../../lib/brevo';
 import { PLATFORM_PRESETS } from '../../data/tools';
 import { computeLostConversions } from '../../lib/lostConversions';
 import ExportButtons from '../../components/ExportButtons';
+import ReportShareButtons from '../../components/ReportShareButtons';
 import { copyText, downloadCsv, downloadPdf, plainSummary, reportFileStem, type ToolReport } from '../../lib/report';
 
 const money = (n: number) =>
@@ -332,6 +333,19 @@ export default function LostConversionsCalculator() {
                     nothing else unless you ask. Reply &apos;stop&apos; to any email and we stop.
                   </p>
                   {gateNote && <p className="mt-3 text-sm leading-relaxed text-slate-300">{gateNote}</p>}
+                  {gateState === 'done' && (
+                    <ReportShareButtons
+                      report={buildCalcReport()}
+                      filename={`${reportFileStem('lost-conversions-calculator')}.pdf`}
+                      summaryBullets={[
+                        `${num(r.missed)} conversions a month never reach ${preset.label} at a ${missedPct}% miss rate.`,
+                        `Recoverable with server-side tracking: ${num(r.recLow)}–${num(r.recHigh)} conversions, worth ${money(r.revLow)}–${money(r.revHigh)} a month (${money(r.yearlyLow)}–${money(r.yearlyHigh)} a year).`,
+                        ...(r.blindSpend !== null
+                          ? [`About ${money(r.blindSpend)} of monthly ad spend is optimised against conversions the platform cannot see.`]
+                          : []),
+                      ]}
+                    />
+                  )}
                 </div>
                 <ExportButtons
                   tool="lost-conversions-calculator"
