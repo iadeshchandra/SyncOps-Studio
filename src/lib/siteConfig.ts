@@ -4,6 +4,7 @@ import { logAudit } from './admin';
 import type { LinkItem, Package, PageWords, PageWordsKey, PipelineStep, ProofQuote, ProofStat, SeoKey } from '../data/content';
 import { withDefaultDeliverables } from '../data/content';
 import { SERVICE_LINES, type ServiceLine } from '../data/services';
+import type { ToolVisibilityMap } from '../data/tools';
 
 /**
  * Studio-wide site configuration (the "GodMode-lite" layer).
@@ -76,6 +77,16 @@ export interface SiteConfig {
   services: ServiceLine[] | null;
   enableLabs?: boolean;
   enableHireModal?: boolean;
+  /**
+   * Console-set tool visibility overrides (Studio Console → Tools tab).
+   * Sparse map: slug → 'live' | 'soon' | 'hidden'. A saved entry wins
+   * for its slug; an absent slug keeps its code default from
+   * data/tools.ts; an unknown slug is ignored. Empty = code defaults
+   * everywhere. Saved via saveSiteConfig like every other console
+   * field — no new collection, no rules change. Public surfaces read
+   * it through usePublicTools() (src/lib/tools.ts).
+   */
+  toolVisibility?: ToolVisibilityMap;
   /** IFTTT Webhooks key for lead alerts. Deliberately in the PUBLIC config:
    *  anonymous visitors' browsers send the ping, so the key must be
    *  client-readable. Blast radius is notification spam only (see
@@ -134,6 +145,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   proofQuotes: null,
   testimonials: null,
   services: null,
+  toolVisibility: {},
 };
 
 const LOCAL_KEY = 'syncops_site_config';

@@ -20,6 +20,20 @@ export interface ToolMeta {
   phase: string;
 }
 
+/**
+ * Console-set visibility for one tool. 'live' is the tool's normal
+ * state; 'soon' shows it as coming soon on the hub (no link, no page
+ * in the menus); 'hidden' removes it from the hub, the menus and its
+ * own route entirely. The map lives in `platformConfig/public` as
+ * `toolVisibility` (see src/lib/siteConfig.ts) — a saved entry wins
+ * for its slug, an absent slug keeps its code default, and an unknown
+ * slug is ignored. No new collection, no rules change.
+ */
+export type ToolVisibility = 'live' | 'soon' | 'hidden';
+
+/** Sparse override map: slug → visibility. Empty = every tool uses its code default. */
+export type ToolVisibilityMap = Partial<Record<string, ToolVisibility>>;
+
 export const TOOLS: ToolMeta[] = [
   {
     slug: 'lost-conversions-calculator',

@@ -14,7 +14,7 @@ import {
   Wrench,
   type LucideIcon,
 } from 'lucide-react';
-import { TOOLS, type ToolMeta } from '../data/tools';
+import { usePublicTools, type PublicTool } from '../lib/tools';
 import { cx } from '../lib/format';
 import { usePublicExtensions } from '../lib/extensions';
 import { extensionPath, type ExtensionRecord } from '../data/extensions';
@@ -23,8 +23,9 @@ import { ExtensionIcon } from './ExtensionCard';
 /**
  * The header Tools mega menu — structural code on purpose: it is NOT part
  * of the console-editable nav links, so it can never be shadowed or
- * deleted from the console. Live tools link; upcoming tools carry their
- * honest phase badge and are not links.
+ * deleted from the console. It lists LIVE tools only, from the merged
+ * list (console-saved visibility over code defaults): a hidden or
+ * coming-soon tool never appears here, even as a row.
  */
 
 const ICONS: Record<string, LucideIcon> = {
@@ -38,11 +39,11 @@ const ICONS: Record<string, LucideIcon> = {
   'pixel-auditor': ScanSearch,
 };
 
-function iconFor(tool: ToolMeta): LucideIcon {
+function iconFor(tool: PublicTool): LucideIcon {
   return ICONS[tool.slug] ?? Wrench;
 }
 
-function ToolRow({ tool, onNavigate }: { tool: ToolMeta; onNavigate?: () => void }) {
+function ToolRow({ tool, onNavigate }: { tool: PublicTool; onNavigate?: () => void }) {
   const Icon = iconFor(tool);
   const inner = (
     <>
@@ -110,7 +111,7 @@ function ExtensionRow({
   );
 }
 
-function HeroCard({ tool, onNavigate }: { tool: ToolMeta; onNavigate?: () => void }) {
+function HeroCard({ tool, onNavigate }: { tool: PublicTool; onNavigate?: () => void }) {
   const Icon = iconFor(tool);
   return (
     <Link
@@ -167,9 +168,12 @@ export function ToolsMenuDesktop() {
     };
   }, [open ]);
 
-  const live = TOOLS.filter((t) => t.status === 'live');
+  // Live tools only, from the merged list (console visibility over code
+  // defaults): hidden and coming-soon tools never appear in the menu.
+  const { tools } = usePublicTools();
+  const live = tools.filter((t) => t.status === 'live');
   const heroes = live.slice(0, 2);
-  const rest = TOOLS.filter((t) => !heroes.includes(t));
+  const rest = live.filter((t) => !heroes.includes(t));
   const { extensions } = usePublicExtensions();
 
   return (
@@ -248,13 +252,16 @@ export function ToolsMenuDesktop() {
 
 export function ToolsMenuMobile({ onNavigate }: { onNavigate?: () => void }) {
   const { extensions } = usePublicExtensions();
+  // Live tools only — same merged list as the desktop menu.
+  const { tools } = usePublicTools();
+  const live = tools.filter((t) => t.status === 'live');
   return (
     <div className="pt-3">
       <p className="flex items-center gap-2 px-3 pb-1 font-mono text-[10px] uppercase tracking-[0.16em] text-emerald-300">
         <Wrench className="h-3.5 w-3.5" /> Free tools
       </p>
       <div className="space-y-1">
-        {TOOLS.map((t) => (
+        {live.map((t) => (
           <ToolRow key={t.slug} tool={t} onNavigate={onNavigate} />
         ))}
       </div>

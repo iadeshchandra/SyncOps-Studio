@@ -3,10 +3,14 @@ import { ArrowRight, Wrench } from 'lucide-react';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import { useConfigPageMeta } from '../lib/meta';
-import { TOOLS } from '../data/tools';
+import { usePublicTools } from '../lib/tools';
 
 export default function Tools() {
   useConfigPageMeta('tools');
+  // Console-saved visibility (Tools tab) over the code defaults; hidden
+  // tools never reach this list. The hub is the one place a 'soon' tool
+  // is shown at all — as a card with no link, labelled coming soon.
+  const { tools } = usePublicTools();
 
   return (
     <div className="min-h-screen bg-slate-950">
@@ -21,7 +25,7 @@ export default function Tools() {
         </p>
 
         <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {TOOLS.map((tool) =>
+          {tools.map((tool) =>
             tool.status === 'live' ? (
               <Link
                 key={tool.slug}
@@ -40,7 +44,12 @@ export default function Tools() {
               </Link>
             ) : (
               <div key={tool.slug} className="glass rounded-lg p-6 opacity-70">
-                <p className="telemetry text-slate-400">{tool.phase}</p>
+                <p className="flex items-center gap-2">
+                  <span className="telemetry text-slate-400">{tool.phase}</span>
+                  <span className="rounded-full border border-slate-700 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-slate-400">
+                    Coming soon
+                  </span>
+                </p>
                 <h2 className="h-display mt-3 text-xl text-slate-300">{tool.name}</h2>
                 <p className="mt-2 text-sm leading-relaxed text-slate-400">{tool.blurb}</p>
               </div>

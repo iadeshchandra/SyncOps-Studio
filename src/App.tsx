@@ -9,6 +9,7 @@ import Measurement from './components/Measurement';
 import PwaNudges from './components/PwaNudges';
 import { ClientProtectedRoute } from './components/ProtectedRoute';
 import { AdminRoute } from './components/AdminRoute';
+import ToolGate from './components/ToolGate';
 import { useSiteConfig } from './lib/siteConfig';
 import { recordEntryPage } from './lib/leads';
 import Landing from './pages/Landing';
@@ -164,19 +165,19 @@ export default function App() {
               <Route path="/pricing" element={<Pricing />} />
               <Route path="/quote" element={<Quote />} />
               <Route path="/tools" element={<Tools />} />
-              <Route path="/tools/lost-conversions-calculator" element={<LostConversionsCalculator />} />
-              <Route path="/tools/utm-builder" element={<UtmBuilder />} />
-              <Route path="/tools/datalayer-validator" element={<DatalayerValidator />} />
-              <Route path="/tools/tracking-checker" element={<TrackingChecker />} />
-              <Route path="/tools/consent-mode-checker" element={<ConsentModeTool />} />
-              <Route path="/tools/sgtm-cost-estimator" element={<SgtmCostEstimator />} />
-              <Route path="/tools/signal-leakage-estimator" element={<SignalLeakageEstimator />} />
-              <Route path="/tools/pixel-auditor" element={<PixelAuditor />} />
-              <Route path="/tools/og-preview-generator" element={<OgPreviewGenerator />} />
-              <Route path="/tools/image-compressor" element={<ImageCompressor />} />
-              <Route path="/tools/robots-sitemap-generator" element={<RobotsSitemapGenerator />} />
-              <Route path="/tools/drive-download-generator" element={<DriveDownloadGenerator />} />
-              <Route path="/tools/qr-generator" element={<QrGenerator />} />
+              <Route path="/tools/lost-conversions-calculator" element={<ToolGate slug="lost-conversions-calculator"><LostConversionsCalculator /></ToolGate>} />
+              <Route path="/tools/utm-builder" element={<ToolGate slug="utm-builder"><UtmBuilder /></ToolGate>} />
+              <Route path="/tools/datalayer-validator" element={<ToolGate slug="datalayer-validator"><DatalayerValidator /></ToolGate>} />
+              <Route path="/tools/tracking-checker" element={<ToolGate slug="tracking-checker"><TrackingChecker /></ToolGate>} />
+              <Route path="/tools/consent-mode-checker" element={<ToolGate slug="consent-mode-checker"><ConsentModeTool /></ToolGate>} />
+              <Route path="/tools/sgtm-cost-estimator" element={<ToolGate slug="sgtm-cost-estimator"><SgtmCostEstimator /></ToolGate>} />
+              <Route path="/tools/signal-leakage-estimator" element={<ToolGate slug="signal-leakage-estimator"><SignalLeakageEstimator /></ToolGate>} />
+              <Route path="/tools/pixel-auditor" element={<ToolGate slug="pixel-auditor"><PixelAuditor /></ToolGate>} />
+              <Route path="/tools/og-preview-generator" element={<ToolGate slug="og-preview-generator"><OgPreviewGenerator /></ToolGate>} />
+              <Route path="/tools/image-compressor" element={<ToolGate slug="image-compressor"><ImageCompressor /></ToolGate>} />
+              <Route path="/tools/robots-sitemap-generator" element={<ToolGate slug="robots-sitemap-generator"><RobotsSitemapGenerator /></ToolGate>} />
+              <Route path="/tools/drive-download-generator" element={<ToolGate slug="drive-download-generator"><DriveDownloadGenerator /></ToolGate>} />
+              <Route path="/tools/qr-generator" element={<ToolGate slug="qr-generator"><QrGenerator /></ToolGate>} />
               <Route path="/extensions" element={<Extensions />} />
               <Route path="/extensions/:slug" element={<ExtensionDetail />} />
               <Route path="/privacy/:slug" element={<ExtensionPrivacy />} />

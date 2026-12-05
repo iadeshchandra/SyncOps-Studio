@@ -40,6 +40,7 @@ execFileSync(
     'src/lib/robotsSitemap.ts',
     'src/lib/driveDownload.ts',
     'src/lib/qrGenerator.ts',
+    'src/lib/toolVisibility.ts',
     'src/data/tools.ts',
     'src/data/content.ts',
     '--outDir', out,
@@ -62,6 +63,8 @@ const { analyseImage, buildImageReport, fitDimensions, formatBytes, formatWord, 
 const { analyseRobotsSitemap, blockedUrls, buildRobotsReport, buildRobotsTxt, buildSitemapXml, decidingRule, hostOfUrl, parseUrlList, robotsLeadLabel, ruleMatchesPath, siteHostFromList } = require(join(out, 'lib/robotsSitemap.js'));
 const { analyseDrive, buildDriveOutput, buildDriveReport, driveBulkLeadLabel, driveLeadLabel, kindWord, parseDriveLines, parseDriveLink, shortFileId, DRIVE_BULK_MAX } = require(join(out, 'lib/driveDownload.js'));
 const { analyseQr, buildQrReport, contrastRatio, hasFinderPatterns, hostOfQrUrl, isQrUrl, makeQrMatrix, parseHexColor, printSizeCm, printSizeLabel, qrLeadLabel } = require(join(out, 'lib/qrGenerator.js'));
+const { TOOLS } = require(join(out, 'data/tools.js'));
+const { applyToolVisibility, cleanToolVisibilityMap, effectiveToolStatus, isToolVisibility, liveTools, publicTools } = require(join(out, 'lib/toolVisibility.js'));
 const { PIPELINE_STEPS, withDefaultDeliverables } = require(join(out, 'data/content.js'));
 
 let passed = 0;
@@ -597,6 +600,33 @@ console.log('Pipeline step deliverables inherit');
   // A step that carries its own list keeps it untouched.
   const own = [{ title: 'Audit', desc: 'd', mono: 'm', deliverables: ['Mine only'] }];
   check('pipeline: saved step with its own deliverables keeps them', JSON.stringify(withDefaultDeliverables(own)[0].deliverables) === JSON.stringify(['Mine only']));
+}
+
+console.log('Tool visibility (console override map over code defaults)');
+{
+  const sample = [
+    { slug: 'utm-builder', name: 'UTM Builder', status: 'live' },
+    { slug: 'qr-generator', name: 'QR Code Generator', status: 'live' },
+    { slug: 'future-tool', name: 'Future Tool', status: 'soon' },
+  ];
+  check('saved hidden wins over code live', effectiveToolStatus(sample[0], { 'utm-builder': 'hidden' }) === 'hidden');
+  check('saved soon wins over code live', effectiveToolStatus(sample[0], { 'utm-builder': 'soon' }) === 'soon');
+  check('saved live wins over code soon', effectiveToolStatus(sample[2], { 'future-tool': 'live' }) === 'live');
+  check('missing slug keeps code default', effectiveToolStatus(sample[0], {}) === 'live' && effectiveToolStatus(sample[2], {}) === 'soon');
+  check('unknown slug in map is ignored', JSON.stringify(applyToolVisibility(sample, { 'no-such-tool': 'hidden' }).map((t) => t.status)) === JSON.stringify(['live', 'live', 'soon']));
+  check('invalid saved value falls back to code default', effectiveToolStatus(sample[0], { 'utm-builder': 'archived' }) === 'live' && effectiveToolStatus(sample[0], { 'utm-builder': '' }) === 'live' && effectiveToolStatus(sample[0], { 'utm-builder': 42 }) === 'live');
+  check('isToolVisibility accepts only live/soon/hidden', isToolVisibility('live') && isToolVisibility('soon') && isToolVisibility('hidden') && !isToolVisibility('archived') && !isToolVisibility(null));
+  check('public list drops hidden, keeps soon', (() => {
+    const out = publicTools(sample, { 'utm-builder': 'hidden' });
+    return out.length === 2 && out.every((t) => t.status !== 'hidden') && out.some((t) => t.slug === 'future-tool' && t.status === 'soon');
+  })());
+  check('live list keeps only live', (() => {
+    const out = liveTools(sample, { 'qr-generator': 'hidden', 'future-tool': 'live' });
+    return out.length === 2 && out.map((t) => t.slug).join(',') === 'utm-builder,future-tool';
+  })());
+  check('clean map drops unknown slugs, invalid values and code-default entries', JSON.stringify(cleanToolVisibilityMap({ 'utm-builder': 'hidden', 'qr-generator': 'live', 'no-such-tool': 'hidden', 'future-tool': 'archived' }, sample)) === JSON.stringify({ 'utm-builder': 'hidden' }));
+  check('clean map of an empty map is empty', JSON.stringify(cleanToolVisibilityMap({})) === '{}' && JSON.stringify(cleanToolVisibilityMap(null)) === '{}');
+  check('all 13 shipped tools are live by default', TOOLS.length === 13 && TOOLS.every((t) => t.status === 'live') && publicTools(TOOLS, {}).length === 13 && liveTools(TOOLS, {}).length === 13);
 }
 
 rmSync(out, { recursive: true, force: true });

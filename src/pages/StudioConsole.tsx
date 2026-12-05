@@ -15,6 +15,7 @@ import {
   MailOpen,
   Users,
   Wrench,
+  Hammer,
   Newspaper,
   Puzzle,
   Sparkles,
@@ -29,6 +30,7 @@ import LeadsTab from '../components/console/LeadsTab';
 import ProjectsTab from '../components/console/ProjectsTab';
 import ProductsTab from '../components/console/ProductsTab';
 import ExtensionsTab from '../components/console/ExtensionsTab';
+import ToolsTab from '../components/console/ToolsTab';
 import ServicesTab from '../components/console/ServicesTab';
 import ArticlesTab from '../components/console/ArticlesTab';
 import ContentTab from '../components/console/ContentTab';
@@ -52,6 +54,7 @@ const TABS: ConsoleTab[] = [
   { id: 'projects', label: 'Projects', icon: KanbanSquare, node: <ProjectsTab /> },
   { id: 'products', label: 'Products', icon: Package, node: <ProductsTab /> },
   { id: 'extensions', label: 'Extensions', icon: Puzzle, node: <ExtensionsTab /> },
+  { id: 'tools', label: 'Tools', icon: Hammer, node: <ToolsTab /> },
   { id: 'services', label: 'Services', icon: Wrench, node: <ServicesTab /> },
   { id: 'articles', label: 'Field Notes', icon: Newspaper, node: <ArticlesTab /> },
   { id: 'content', label: 'Content', icon: FileText, node: <ContentTab /> },
