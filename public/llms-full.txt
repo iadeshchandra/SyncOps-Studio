@@ -123,6 +123,7 @@ Store platforms the studio works with (from the studio FAQ): Shopify, WooCommerc
 - [Open Graph & Meta Tag Preview Generator](https://syncopsstudio.web.app/tools/og-preview-generator): Type in your page's title, description and image and see the share cards Google, X, LinkedIn, Facebook, WhatsApp, Slack and Discord would show — plus the tags to paste and plain-words checks. The preview is built from the tags you enter; the page does not crawl or fetch your URL
 - [Image Compressor](https://syncopsstudio.web.app/tools/image-compressor): Choose a picture and download a smaller one — resized and recompressed in your browser, with the exact bytes before and after and plain-words checks. Your images never leave this browser
 - [Robots.txt & Sitemap Generator](https://syncopsstudio.web.app/tools/robots-sitemap-generator): Write the robots rules, paste your page addresses, and download robots.txt and sitemap.xml — with the cross-check that catches a page your sitemap lists and your robots rules block. List mode only: the page never crawls your site
+- [Google Drive Direct-Download Generator](https://syncopsstudio.web.app/tools/drive-download-generator): Paste a Google Drive share link and get the link that downloads the file — Docs, Sheets and Slides as export links, bulk up to 200, and the sharing warnings that decide whether anyone can open it. Pure string rewrite: the page never touches Google's servers
 
 ## Chrome extensions
 

@@ -182,6 +182,30 @@ test('robots and sitemap generator cross-checks the list against the rules', asy
   done();
 });
 
+test('drive download generator rewrites a share link into a direct link', async ({ page }) => {
+  const done = watchForPageErrors(page);
+  await page.goto('/tools/drive-download-generator');
+  await expect(page.getByRole('heading', { name: 'Turn a Google Drive share link into a direct download' })).toBeVisible();
+  await expect(page.getByText('This page never fetches, opens or checks anything on Google’s servers — it rewrites the link you paste, in your browser. Nothing you paste leaves this page.')).toBeVisible();
+  // The direct link only exists once a link is pasted — assert it after
+  // the fill, never on the empty page. The fill is judged on its
+  // output (the direct URL), and filled once more if the first fill
+  // lands before hydration.
+  const fillLink = async () => {
+    await page.locator('#dd-links').fill('https://drive.google.com/file/d/1AbC2dEfGhIjKlMnOpQrStUvWxYz/view?usp=sharing');
+  };
+  await fillLink();
+  try {
+    await expect(page.getByText('https://drive.google.com/uc?export=download&id=1AbC2dEfGhIjKlMnOpQrStUvWxYz')).toBeVisible({ timeout: 5_000 });
+  } catch {
+    await fillLink();
+    await expect(page.getByText('https://drive.google.com/uc?export=download&id=1AbC2dEfGhIjKlMnOpQrStUvWxYz')).toBeVisible({ timeout: 30_000 });
+  }
+  await expect(page.getByText('“Anyone with the link” — or nobody gets in')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Email me the full report' })).toBeVisible();
+  done();
+});
+
 test('lost-conversions calculator returns the verified band', async ({ page }) => {
   const done = watchForPageErrors(page);
   await page.goto('/tools/lost-conversions-calculator');

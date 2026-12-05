@@ -117,6 +117,15 @@ export const TOOLS: ToolMeta[] = [
     status: 'live',
     phase: 'Free · no sign-up',
   },
+  {
+    slug: 'drive-download-generator',
+    name: 'Google Drive Direct-Download Generator',
+    blurb:
+      'Paste a Google Drive share link and get the link that downloads the file — Docs, Sheets and Slides as export links, bulk up to 200, and the sharing warnings that decide whether anyone can open it. Pure string rewrite: the page never touches Google’s servers.',
+    benefit: 'A download link that works for everyone — plus the sharing checklist that proves it.',
+    status: 'live',
+    phase: 'Free · no sign-up',
+  },
 ];
 
 /* ------------------------------------------------------------------ */

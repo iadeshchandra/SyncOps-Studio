@@ -200,6 +200,12 @@ const TOOL_LEADS: Record<
     ran: 'built a robots.txt and sitemap from a pasted list with the Robots & Sitemap Generator',
     limit: 'This checks a pasted list against the robots rules on the page — it never crawled the site, so it cannot confirm any address returns 200, is indexed, or is the canonical version.',
   },
+  'drive-download-generator': {
+    tool: 'Google Drive Direct-Download Generator',
+    offer: 'deep-test',
+    ran: 'turned a Google Drive share link into a direct download link with the Drive Download Generator',
+    limit: 'This rewrites link text only — it never opened Google Drive, so it cannot confirm the file exists, is shared with Anyone with the link, or will actually download.',
+  },
 };
 
 /** The follow-up drafts, split into subject + body so the brief can offer

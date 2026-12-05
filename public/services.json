@@ -598,6 +598,12 @@
    "name": "Robots.txt & Sitemap Generator",
    "url": "https://syncopsstudio.web.app/tools/robots-sitemap-generator",
    "blurb": "Write the robots rules, paste your page addresses, and download robots.txt and sitemap.xml — with the cross-check that catches a page your sitemap lists and your robots rules block. List mode only: the page never crawls your site."
+  },
+  {
+   "slug": "drive-download-generator",
+   "name": "Google Drive Direct-Download Generator",
+   "url": "https://syncopsstudio.web.app/tools/drive-download-generator",
+   "blurb": "Paste a Google Drive share link and get the link that downloads the file — Docs, Sheets and Slides as export links, bulk up to 200, and the sharing warnings that decide whether anyone can open it. Pure string rewrite: the page never touches Google’s servers."
   }
  ],
  "extensions": [

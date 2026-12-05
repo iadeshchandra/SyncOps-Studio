@@ -38,6 +38,7 @@ execFileSync(
     'src/lib/ogPreview.ts',
     'src/lib/imageCompressor.ts',
     'src/lib/robotsSitemap.ts',
+    'src/lib/driveDownload.ts',
     'src/data/tools.ts',
     'src/data/content.ts',
     '--outDir', out,
@@ -58,6 +59,7 @@ const { computeSignalLeakage } = require(join(out, 'lib/signalLeakage.js'));
 const { analyseOg, buildMetaTags, buildOgReport, hostOf, ogLeadLabel, truncateTitle, truncateDescription } = require(join(out, 'lib/ogPreview.js'));
 const { analyseImage, buildImageReport, fitDimensions, formatBytes, formatWord, imageLeadLabel, mimeForFormat, outputFileName, percentSaved } = require(join(out, 'lib/imageCompressor.js'));
 const { analyseRobotsSitemap, blockedUrls, buildRobotsReport, buildRobotsTxt, buildSitemapXml, decidingRule, hostOfUrl, parseUrlList, robotsLeadLabel, ruleMatchesPath, siteHostFromList } = require(join(out, 'lib/robotsSitemap.js'));
+const { analyseDrive, buildDriveOutput, buildDriveReport, driveBulkLeadLabel, driveLeadLabel, kindWord, parseDriveLines, parseDriveLink, shortFileId, DRIVE_BULK_MAX } = require(join(out, 'lib/driveDownload.js'));
 const { PIPELINE_STEPS, withDefaultDeliverables } = require(join(out, 'data/content.js'));
 
 let passed = 0;
@@ -447,6 +449,77 @@ console.log('Robots & sitemap generator');
   check('robots: report carries the slug and the no-crawl scope', (() => {
     const r = buildRobotsReport(threeList, defaultRules, 'example.com', analyseRobotsSitemap(threeList, defaultRules, 'example.com', 0), buildRobotsTxt(defaultRules, ''), buildSitemapXml(threeList.valid));
     return r.tool === 'robots-sitemap-generator' && r.scopeNote.includes('never crawled') && r.sections.some((s) => s.heading === 'What was blocked, and by which rule');
+  })());
+}
+
+console.log('Google Drive direct-download generator');
+{
+  const ids = (checks) => checks.map((c) => c.id);
+  const levels = (checks) => Object.fromEntries(checks.map((c) => [c.id, c.level]));
+  const ID = '1AbC2dEfGhIjKlMnOpQrStUvWxYz';
+  const FILE_LINK = `https://drive.google.com/file/d/${ID}/view?usp=sharing`;
+  const FILE_LINK_RK = `https://drive.google.com/file/d/${ID}/view?usp=sharing&resourcekey=0-AbCdEfGhIjKlMn`;
+  const DOC_LINK = `https://docs.google.com/document/d/${ID}/edit?usp=sharing`;
+  const SHEET_LINK = `https://docs.google.com/spreadsheets/d/${ID}/edit?usp=sharing&gid=123456789#gid=123456789`;
+  const SLIDE_LINK = `https://docs.google.com/presentation/d/${ID}/edit?usp=sharing`;
+  const FOLDER_LINK = `https://drive.google.com/drive/folders/${ID}?usp=sharing`;
+  const OPEN_LINK = `https://drive.google.com/open?id=${ID}`;
+  const DIRECT_LINK = `https://drive.google.com/uc?export=download&id=${ID}`;
+  const EXPORT_LINK = `https://docs.google.com/document/d/${ID}/export?format=pdf`;
+  const USERCONTENT_LINK = `https://drive.usercontent.google.com/download?id=${ID}&export=download`;
+  const FORMATS = { doc: 'pdf', sheet: 'xlsx', slide: 'pdf' };
+  const out = (line, formats = FORMATS) => buildDriveOutput(parseDriveLink(line), formats);
+
+  check('drive: file share link parses as a file with its ID', parseDriveLink(FILE_LINK).kind === 'file' && parseDriveLink(FILE_LINK).fileId === ID);
+  check('drive: doc, sheet and slide links parse by their path', parseDriveLink(DOC_LINK).kind === 'doc' && parseDriveLink(SHEET_LINK).kind === 'sheet' && parseDriveLink(SLIDE_LINK).kind === 'slide' && parseDriveLink(DOC_LINK).fileId === ID);
+  check('drive: folder link parses as a folder, never a file', parseDriveLink(FOLDER_LINK).kind === 'folder' && parseDriveLink(FOLDER_LINK).fileId === ID);
+  check('drive: old open?id link still works', parseDriveLink(OPEN_LINK).kind === 'file' && parseDriveLink(OPEN_LINK).fileId === ID);
+  check('drive: a bare file ID parses as a file', parseDriveLink(ID).kind === 'file' && parseDriveLink(ID).fileId === ID);
+  check('drive: resourcekey and gid are read from the link', parseDriveLink(FILE_LINK_RK).resourcekey === '0-AbCdEfGhIjKlMn' && parseDriveLink(SHEET_LINK).gid === '123456789' && parseDriveLink(FILE_LINK).resourcekey === null);
+  check('drive: a non-Drive link, plain text and empty input have no ID', parseDriveLink('https://example.com/file/d/1AbC2dEfGhIjKlMnOpQrStUvWxYz/view').kind === 'unknown' && parseDriveLink('hello world').kind === 'unknown' && parseDriveLink('').kind === 'unknown' && parseDriveLink('').fileId === null);
+  check('drive: file transforms to uc?export=download with the ID', out(FILE_LINK).primaryUrl === `https://drive.google.com/uc?export=download&id=${ID}` && out(FILE_LINK).primaryLabel === 'Direct download link');
+  check('drive: resourcekey is carried onto the direct link', out(FILE_LINK_RK).primaryUrl === `https://drive.google.com/uc?export=download&id=${ID}&resourcekey=0-AbCdEfGhIjKlMn`);
+  check('drive: doc exports to the picked format, all four listed', (() => {
+    const o = out(DOC_LINK, { doc: 'docx', sheet: 'xlsx', slide: 'pdf' });
+    return o.primaryUrl === `https://docs.google.com/document/d/${ID}/export?format=docx` && o.exportUrls.length === 4 && o.exportUrls.map((e) => e.format).join(',') === 'docx,pdf,txt,md';
+  })());
+  check('drive: sheet export carries the tab gid', out(SHEET_LINK).primaryUrl === `https://docs.google.com/spreadsheets/d/${ID}/export?format=xlsx&gid=123456789`);
+  check('drive: slide exports as /export/pdf, not ?format=', out(SLIDE_LINK).primaryUrl === `https://docs.google.com/presentation/d/${ID}/export/pdf` && out(SLIDE_LINK, { doc: 'pdf', sheet: 'xlsx', slide: 'pptx' }).primaryUrl === `https://docs.google.com/presentation/d/${ID}/export/pptx`);
+  check('drive: thumbnail link is built for files, not for docs', out(FILE_LINK).thumbnailUrl === `https://drive.google.com/thumbnail?id=${ID}&sz=w1000` && out(DOC_LINK).thumbnailUrl === null);
+  check('drive: an already-direct link is shown as-is', out(DIRECT_LINK).alreadyDirect === true && out(DIRECT_LINK).primaryUrl === DIRECT_LINK);
+  check('drive: an already-export link is shown as-is', out(EXPORT_LINK).alreadyDirect === true && out(EXPORT_LINK).primaryUrl === EXPORT_LINK);
+  check('drive: drive.usercontent download link is already direct', out(USERCONTENT_LINK).alreadyDirect === true && out(USERCONTENT_LINK).primaryUrl === USERCONTENT_LINK);
+  check('drive: folder output carries the folder error and no link', out(FOLDER_LINK).primaryUrl === null && (out(FOLDER_LINK).error || '').includes('Folders don’t work'));
+  check('drive: a line with no ID errors and guesses nothing', out('not a drive link').primaryUrl === null && (out('not a drive link').error || '').includes('No file ID found'));
+  check('drive: lead label shows kind, short ID and format — never the full ID', (() => {
+    const fileLabel = driveLeadLabel(out(FILE_LINK));
+    const docLabel = driveLeadLabel(out(DOC_LINK));
+    return fileLabel === 'Drive file · 1AbC2dEf… · direct download' && docLabel === 'Google Doc · 1AbC2dEf… · PDF export' && !fileLabel.includes(ID) && driveLeadLabel(out(FOLDER_LINK)) === 'Drive folder · 1AbC2dEf… · folders don’t work' && driveLeadLabel(out('nope')) === 'No file ID found · pasted text had no Drive link';
+  })());
+  check('drive: bulk label counts ready, folders and no-ID lines', (() => {
+    const { outputs } = parseDriveLines(`${FILE_LINK}\n${DOC_LINK}\n${FOLDER_LINK}\nnot a link`, FORMATS);
+    return driveBulkLeadLabel(outputs) === 'Bulk · 2 links ready · 1 folder flagged · 1 line had no file ID';
+  })());
+  check('drive: bulk caps at 200 with the rest counted', (() => {
+    const lines = Array.from({ length: 201 }, () => FILE_LINK).join('\n');
+    const { outputs, capped } = parseDriveLines(lines, FORMATS);
+    return outputs.length === 200 && capped === 1;
+  })());
+  check('drive: checks flag folders and no-ID lines as Fix-now', (() => {
+    const { outputs } = parseDriveLines(`${FILE_LINK}\n${FOLDER_LINK}\nnot a link`, FORMATS);
+    const lv = levels(analyseDrive(outputs, 0));
+    return lv['folder-links'] === 'error' && lv['no-file-id'] === 'error';
+  })());
+  check('drive: checks say links ready and resourcekey carried as Good', (() => {
+    const { outputs } = parseDriveLines(FILE_LINK_RK, FORMATS);
+    const lv = levels(analyseDrive(outputs, 0));
+    return lv['links-ready'] === 'ok' && lv['resourcekey-carried'] === 'ok';
+  })());
+  check('drive: empty input is an error, not a silent empty result', levels(analyseDrive([], 0))['empty-list'] === 'error');
+  check('drive: report carries the slug, the links and the no-fetch scope', (() => {
+    const { outputs } = parseDriveLines(`${FILE_LINK}\n${DOC_LINK}`, FORMATS);
+    const r = buildDriveReport(outputs, analyseDrive(outputs, 0), 0);
+    return r.tool === 'drive-download-generator' && r.scopeNote.includes('never opened Google Drive') && r.sections.some((s) => s.heading === 'The sharing checklist — do this before you send a link') && r.sections.some((s) => s.heading === 'Your direct links');
   })());
 }
 

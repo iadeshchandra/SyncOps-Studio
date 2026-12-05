@@ -81,7 +81,7 @@ export interface Lead {
    *  'pixel-auditor-scan' | 'lost-conversions' | 'utm-builder' |
    *  'datalayer-validator' | 'consent-mode-checker' |
    *  'sgtm-cost-estimator' | 'og-preview-generator' | 'image-compressor' |
-   *  'robots-sitemap-generator'.
+   *  'robots-sitemap-generator' | 'drive-download-generator'.
    *  Absent on leads captured before source tracking (2026-11-30).
    *  Estimator leads follow the quote precedent: score 0 / grade '—'
    *  (a model is not an assessment), with `domain` carrying the inputs
