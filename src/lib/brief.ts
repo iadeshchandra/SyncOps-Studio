@@ -138,15 +138,18 @@ const CLOSING = ['Best regards,', 'Adesh Chandra', 'SyncOps Studio'];
 const STOP_LINE = "If you'd rather not hear from us, just reply 'stop' and we won't write again.";
 
 /** The five free tools that capture leads by gated PDF (2026-12-05
- *  batch): each lead is unscored by design (a model / a static check
+ *  batch), plus the OG Preview Generator (2026-12-05): each lead is
+ *  unscored by design (a model / a static check / a typed-in preview
  *  is not an assessment), so no branch below may quote a score or a
  *  grade for them — the draft quotes the result label in `domain`
  *  instead. `offer` names which line's entry package the follow-up
- *  offers: the fix the tool itself points at. `limit` is the honest
- *  limit the draft states, taken from the tool's own scope copy. */
+ *  offers: the fix the tool itself points at ('deep-test' for the OG
+ *  tool — only a live-page check settles what the preview cannot see).
+ *  `limit` is the honest limit the draft states, taken from the tool's
+ *  own scope copy. */
 const TOOL_LEADS: Record<
   string,
-  { tool: string; offer: 'capi' | 'analytics'; ran: string; limit: string }
+  { tool: string; offer: 'capi' | 'analytics' | 'deep-test'; ran: string; limit: string }
 > = {
   'lost-conversions': {
     tool: 'Lost-Conversions Calculator',
@@ -177,6 +180,12 @@ const TOOL_LEADS: Record<
     offer: 'capi',
     ran: 'ran the sGTM Cost Estimator',
     limit: 'This covers hosting only — the build and maintenance time behind a server-side setup is not in this number.',
+  },
+  'og-preview-generator': {
+    tool: 'OG Preview Generator',
+    offer: 'deep-test',
+    ran: 'previewed their page’s share cards with the OG Preview Generator',
+    limit: 'This preview is built from the tags typed in — it cannot confirm the tags actually on the live page, and it cannot see schema, pixels or consent.',
   },
 };
 
@@ -284,7 +293,12 @@ function draftParts(
     // or grade is ever quoted — the draft talks about what the result
     // says, in plain words. The offer follows the tool: the fix the
     // tool itself points at. Book prices only.
-    const offerLine = toolLead.offer === 'capi' ? lines.find((l) => l.id === 'capi') : analytics;
+    const offerLine =
+      toolLead.offer === 'capi'
+        ? lines.find((l) => l.id === 'capi')
+        : toolLead.offer === 'deep-test'
+          ? lines.find((l) => l.id === 'deep-test')
+          : analytics;
     const offerAnchor = offerLine?.packages?.[0];
     return {
       subject: `Following up — your ${toolLead.tool} result`,
@@ -365,7 +379,12 @@ function decideFollowUp(lead: LeadFacts, lines: ServiceLine[]): string {
     // static check is never scored) — the score thresholds below must
     // never see them, or the brief would call every tool lead "cold".
     // The strategy is read from the result label instead.
-    const offerLine = toolLead.offer === 'capi' ? lines.find((l) => l.id === 'capi') : analytics;
+    const offerLine =
+      toolLead.offer === 'capi'
+        ? lines.find((l) => l.id === 'capi')
+        : toolLead.offer === 'deep-test'
+          ? lines.find((l) => l.id === 'deep-test')
+          : analytics;
     const offerAnchor = offerLine?.packages?.[0];
     return `Tool lead — ${toolLead.tool}: ${lead.domain}. The draft quotes the result as stated and offers ${offer(offerAnchor)}, the fix for what the tool flagged. The result is unscored by design, so no score is quoted.`;
   }

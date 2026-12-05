@@ -120,6 +120,7 @@ Store platforms the studio works with (from the studio FAQ): Shopify, WooCommerc
 - [GA4 dataLayer Validator](https://syncopsstudio.web.app/tools/datalayer-validator): Paste a dataLayer event and check it against the GA4 ecommerce specification
 - [UTM Builder for Ecommerce](https://syncopsstudio.web.app/tools/utm-builder): Campaign URLs with Shopify, Meta, Google and TikTok presets, lowercase enforcement, bulk mode and CSV export
 - [Server-Side GTM Cost Estimator](https://syncopsstudio.web.app/tools/sgtm-cost-estimator): Sessions and events in, an honest monthly hosting-cost range out — before anyone sells you a server
+- [Open Graph & Meta Tag Preview Generator](https://syncopsstudio.web.app/tools/og-preview-generator): Type in your page's title, description and image and see the share cards Google, X, LinkedIn, Facebook, WhatsApp, Slack and Discord would show — plus the tags to paste and plain-words checks. The preview is built from the tags you enter; the page does not crawl or fetch your URL
 
 ## Chrome extensions
 

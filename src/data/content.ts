@@ -115,7 +115,7 @@ export type SeoKey =
   | 'home' | 'about' | 'process' | 'agencies' | 'contact' | 'faq' | 'pricing' | 'quote'
   | 'reviews' | 'case-studies' | 'notes' | 'work' | 'compare' | 'labs'
   | 'status' | 'terms' | 'privacy'
-  | 'tools' | 'toolLostConversions' | 'toolUtmBuilder' | 'toolDatalayerValidator' | 'toolTrackingChecker' | 'toolConsentChecker' | 'toolSgtmEstimator' | 'toolSignalLeakage' | 'toolPixelAuditor' | 'pixelAuditorPrivacy' | 'servicePinterest'
+  | 'tools' | 'toolLostConversions' | 'toolUtmBuilder' | 'toolDatalayerValidator' | 'toolTrackingChecker' | 'toolConsentChecker' | 'toolSgtmEstimator' | 'toolSignalLeakage' | 'toolPixelAuditor' | 'toolOgPreviewGenerator' | 'pixelAuditorPrivacy' | 'servicePinterest'
   | 'serviceMeta' | 'serviceTiktok' | 'serviceSnapchat' | 'serviceGoogle' | 'serviceMicrosoft' | 'serviceX' | 'serviceReddit';
 
 /**
@@ -227,6 +227,10 @@ export const PAGE_SEO: Record<SeoKey, { title: string; description: string }> = 
   toolPixelAuditor: {
     title: 'Pixel Auditor — SyncOps Studio',
     description: 'Scan your own site’s public source for the pixels and tags it runs — found vs missing across 33 known signatures, with the gaps in plain words and the fix one click away. Plus the free Chrome extension for the full in-browser audit.',
+  },
+  toolOgPreviewGenerator: {
+    title: 'Open Graph & Meta Tag Preview Generator — SyncOps Studio',
+    description: 'Preview how your page looks when shared: Google, X, LinkedIn, Facebook, WhatsApp, Slack and Discord cards from the tags you type, plus copy-paste meta tags and plain-words checks. Free, in your browser — no crawl, no fetch.',
   },
   pixelAuditorPrivacy: {
     title: 'Pixel Auditor Privacy Policy — SyncOps Studio',

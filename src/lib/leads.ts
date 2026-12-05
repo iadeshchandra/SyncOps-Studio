@@ -80,7 +80,7 @@ export interface Lead {
    *  'signal-leakage-estimator' | 'quote' | 'pixel-auditor-launch' |
    *  'pixel-auditor-scan' | 'lost-conversions' | 'utm-builder' |
    *  'datalayer-validator' | 'consent-mode-checker' |
-   *  'sgtm-cost-estimator'.
+   *  'sgtm-cost-estimator' | 'og-preview-generator'.
    *  Absent on leads captured before source tracking (2026-11-30).
    *  Estimator leads follow the quote precedent: score 0 / grade '—'
    *  (a model is not an assessment), with `domain` carrying the inputs

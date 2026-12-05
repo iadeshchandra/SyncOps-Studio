@@ -7,7 +7,7 @@
  * studio — can see how fresh the assumptions are.
  */
 
-export const TOOLS_UPDATED = '2026-12-04';
+export const TOOLS_UPDATED = '2026-12-05';
 export const TOOLS_UPDATED_LABEL = 'December 2026';
 
 export interface ToolMeta {
@@ -89,6 +89,15 @@ export const TOOLS: ToolMeta[] = [
     benefit: 'See every pixel and tag on a page — the real ones, in your own browser.',
     status: 'live',
     phase: 'Free · Chrome extension',
+  },
+  {
+    slug: 'og-preview-generator',
+    name: 'Open Graph & Meta Tag Preview Generator',
+    blurb:
+      'Type in your page’s title, description and image and see the share cards Google, X, LinkedIn, Facebook, WhatsApp, Slack and Discord would show — plus the tags to paste and plain-words checks.',
+    benefit: 'See your share cards before you publish — and fix the tags that break them.',
+    status: 'live',
+    phase: 'Free · no sign-up',
   },
 ];
 

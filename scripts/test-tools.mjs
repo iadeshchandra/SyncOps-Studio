@@ -3,7 +3,7 @@
  * Golden battery for the Studio Tools engines.
  *
  * Compiles the pure engines (lostConversions, utm, datalayerValidator,
- * trackingChecker, consentMode, sgtmCost, signalLeakage)
+ * trackingChecker, consentMode, sgtmCost, signalLeakage, ogPreview)
  * with the project's own TypeScript, then asserts hand-computed expected
  * values — including Google's documented GA4 examples and the edge cases
  * where free tools usually lie (duplicate UTM params, legal item-less
@@ -35,6 +35,7 @@ execFileSync(
     'src/lib/consentMode.ts',
     'src/lib/sgtmCost.ts',
     'src/lib/signalLeakage.ts',
+    'src/lib/ogPreview.ts',
     'src/data/tools.ts',
     'src/data/content.ts',
     '--outDir', out,
@@ -52,6 +53,7 @@ const { scanTracking, normaliseSiteUrl, extractGtmIds } = require(join(out, 'lib
 const { analyseConsent, generateConsentSnippets } = require(join(out, 'lib/consentMode.js'));
 const { estimateSgtm, requestsFromSessions } = require(join(out, 'lib/sgtmCost.js'));
 const { computeSignalLeakage } = require(join(out, 'lib/signalLeakage.js'));
+const { analyseOg, buildMetaTags, buildOgReport, hostOf, ogLeadLabel, truncateTitle, truncateDescription } = require(join(out, 'lib/ogPreview.js'));
 const { PIPELINE_STEPS, withDefaultDeliverables } = require(join(out, 'data/content.js'));
 
 let passed = 0;
@@ -255,6 +257,58 @@ console.log('Signal leakage estimator');
   check('leakage: negative inputs clamp to zero', neg.valid === false && near(neg.reportedRevenue, 0));
   const cap = computeSignalLeakage({ monthlySpend: 1000, roas: 1, lossRate: 1 });
   check('leakage: a 100% loss rate clamps instead of dividing by zero', Number.isFinite(cap.leakage) && cap.capturedShare >= 0.05 - 1e-9);
+}
+
+console.log('OG preview generator');
+{
+  const base = {
+    url: 'https://example.com/page',
+    title: 'A Good Title',
+    description: 'A description long enough to say what the page offers and who it is for, in one full sentence.',
+    imageUrl: 'https://example.com/img.jpg',
+    twitterCard: 'summary_large_image',
+  };
+  const ids = (checks) => checks.map((c) => c.id);
+  const levels = (checks) => Object.fromEntries(checks.map((c) => [c.id, c.level]));
+
+  check('og: 70-char title truncates at 60', truncateTitle('x'.repeat(70)).truncated === true && truncateTitle('x'.repeat(70)).display.length === 61);
+  check('og: 60-char title shows in full', truncateTitle('x'.repeat(60)).truncated === false);
+  check('og: 170-char description truncates at 160', truncateDescription('y'.repeat(170)).truncated === true && truncateDescription('y'.repeat(170)).display.length === 161);
+  check('og: empty everything → title/description/image errors + no-url warning', (() => {
+    const c = analyseOg({ url: '', title: '', description: '', imageUrl: '', twitterCard: 'summary_large_image' }, { status: 'none' });
+    const l = levels(c);
+    return l['no-title'] === 'error' && l['no-description'] === 'error' && l['no-image'] === 'error' && l['no-url'] === 'warning';
+  })());
+  check('og: empty label names the host gap and the top findings', ogLeadLabel({ url: '', title: '', description: '', imageUrl: '', twitterCard: 'summary_large_image' }, analyseOg({ url: '', title: '', description: '', imageUrl: '', twitterCard: 'summary_large_image' }, { status: 'none' })) === 'no URL given · no title · no description · no OG image');
+  check('og: 800×400 image is too small but the ratio passes', (() => {
+    const c = analyseOg(base, { status: 'loaded', width: 800, height: 400 });
+    return ids(c).includes('image-small') && !ids(c).includes('image-ratio');
+  })());
+  check('og: 800×800 image is too small AND the wrong shape', (() => {
+    const c = analyseOg(base, { status: 'loaded', width: 800, height: 800 });
+    return ids(c).includes('image-small') && ids(c).includes('image-ratio');
+  })());
+  check('og: 1200×630 + large card → every check ok', (() => {
+    const c = analyseOg(base, { status: 'loaded', width: 1200, height: 630 });
+    return c.length > 0 && c.every((x) => x.level === 'ok') && ids(c).includes('image-size-ok') && ids(c).includes('card-matches');
+  })());
+  check('og: summary card + wide image → mismatch warning', ids(analyseOg({ ...base, twitterCard: 'summary' }, { status: 'loaded', width: 1200, height: 630 })).includes('card-mismatch'));
+  check('og: large card + no image → card-no-image warning', ids(analyseOg({ ...base, imageUrl: '' }, { status: 'none' })).includes('card-no-image'));
+  check('og: unloadable image → image-error, never a guessed size', (() => {
+    const c = analyseOg(base, { status: 'error' });
+    return levels(c)['image-error'] === 'error' && !ids(c).some((id) => id.startsWith('image-size') || id === 'image-small' || id === 'image-ratio');
+  })());
+  check('og: tags escape quotes/ampersand and skip empty values', (() => {
+    const tags = buildMetaTags({ ...base, title: 'Tom & "Jerry" <Sale>', imageUrl: '' });
+    return tags.includes('Tom &amp; &quot;Jerry&quot; &lt;Sale&gt;') && !tags.includes('og:image') && tags.includes('og:type') && tags.includes('twitter:card');
+  })());
+  check('og: complete input → label says tags look complete', ogLeadLabel(base, analyseOg(base, { status: 'loaded', width: 1200, height: 630 })) === 'example.com · tags look complete');
+  check('og: 30-char description is too short', ids(analyseOg({ ...base, description: 'Short. Too short to say much.' }, { status: 'loaded', width: 1200, height: 630 })).includes('description-short'));
+  check('og: hostOf parses, rejects nonsense', hostOf('https://shop.com/p') === 'shop.com' && hostOf('not a url') === null && hostOf('') === null);
+  check('og: report carries the slug and the honest scope', (() => {
+    const r = buildOgReport(base, analyseOg(base, { status: 'loaded', width: 1200, height: 630 }), { status: 'loaded', width: 1200, height: 630 });
+    return r.tool === 'og-preview-generator' && r.scopeNote.includes('cannot see schema, pixels, consent');
+  })());
 }
 
 console.log('Pipeline step deliverables inherit');

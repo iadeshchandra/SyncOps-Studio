@@ -109,10 +109,28 @@ test('UTM builder produces the exact expected URL', async ({ page }) => {
     await expect(panel).toContainText(expected, { timeout: 30_000 });
   }
   // The PDF report is free — no email needed — and the optional email
-  // form sits under it: it only asks the studio to follow up once.
+  // form sits under it: it emails the link sheet and asks the studio
+  // to follow up once.
   await expect(page.getByRole('button', { name: 'PDF report' })).toBeVisible();
   await expect(page.locator('#utm-email')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Email me the link sheet' })).toBeVisible();
+  done();
+});
+
+test('OG preview generator shows previews and checks from the form', async ({ page }) => {
+  const done = watchForPageErrors(page);
+  await page.goto('/tools/og-preview-generator');
+  // Values differ from the tool's defaults so a lost fill can never
+  // hide behind a default that happens to match. The image is left
+  // empty on purpose: the missing-image check is the deterministic
+  // assertion (a real image URL would depend on the network).
+  await page.locator('#og-title').fill('Test Product — Example Store');
+  await page.locator('#og-description').fill('A test description for the preview, long enough to say what the page offers.');
+  await page.locator('#og-url').fill('https://example.com/test-product');
+  await expect(page.getByRole('heading', { name: 'Google search' })).toBeVisible();
+  await expect(page.getByText('Test Product — Example Store').first()).toBeVisible();
+  await expect(page.getByText('No OG image').first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Email me the full report' })).toBeVisible();
   done();
 });
 

@@ -25,6 +25,7 @@ function sourceLabel(l: Lead): string {
   if (l.source === 'datalayer-validator') return 'GA4 dataLayer Validator';
   if (l.source === 'consent-mode-checker') return 'Consent Mode v2 Checker';
   if (l.source === 'sgtm-cost-estimator') return 'sGTM Cost Estimator';
+  if (l.source === 'og-preview-generator') return 'OG Preview Generator';
   if (l.source === 'quote') return 'Quote request';
   return 'Web (early)';
 }
@@ -145,6 +146,7 @@ function sourceKey(l: Lead): string {
     l.source === 'datalayer-validator' ||
     l.source === 'consent-mode-checker' ||
     l.source === 'sgtm-cost-estimator' ||
+    l.source === 'og-preview-generator' ||
     l.source === 'quote'
     ? l.source
     : 'web-early';
@@ -365,6 +367,7 @@ export default function LeadsTab() {
                 <option value="datalayer-validator">GA4 dataLayer Validator</option>
                 <option value="consent-mode-checker">Consent Mode v2 Checker</option>
                 <option value="sgtm-cost-estimator">sGTM Cost Estimator</option>
+                <option value="og-preview-generator">OG Preview Generator</option>
                 <option value="pixel-auditor-launch">Pixel Auditor launch list</option>
                 <option value="pixel-auditor-scan">Pixel Auditor scan</option>
                 <option value="quote">Quote request</option>
