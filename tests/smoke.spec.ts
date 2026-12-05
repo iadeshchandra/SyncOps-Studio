@@ -108,9 +108,11 @@ test('UTM builder produces the exact expected URL', async ({ page }) => {
     await fillAll();
     await expect(panel).toContainText(expected, { timeout: 30_000 });
   }
-  // The full link sheet is a gated PDF: the capture form (not a free
-  // download button) sits under the result.
-  await expect(page.getByRole('button', { name: 'Get the full PDF links' })).toBeVisible();
+  // The PDF report is free — no email needed — and the optional email
+  // form sits under it: it only asks the studio to follow up once.
+  await expect(page.getByRole('button', { name: 'PDF report' })).toBeVisible();
+  await expect(page.locator('#utm-email')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Email me the link sheet' })).toBeVisible();
   done();
 });
 

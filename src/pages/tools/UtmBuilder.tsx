@@ -32,11 +32,11 @@ export default function UtmBuilder() {
   const [copied, setCopied] = useState<string | null>(null);
   const [email, setEmail] = useState('');
   // Honeypot: a field no human ever sees or fills. A value here means
-  // a bot — the gate then behaves exactly as normal (PDF downloads,
-  // same note) but saves nothing. Never stored.
+  // a bot — the form then shows the normal success note but saves
+  // nothing and posts nothing. Never stored.
   const [trap, setTrap] = useState('');
-  const [gateState, setGateState] = useState<'idle' | 'saving' | 'done'>('idle');
-  const [gateNote, setGateNote] = useState('');
+  const [emailState, setEmailState] = useState<'idle' | 'saving' | 'done'>('idle');
+  const [emailNote, setEmailNote] = useState('');
   const started = useRef(false);
   const completed = useRef(false);
 
@@ -160,14 +160,15 @@ export default function UtmBuilder() {
     }
   };
 
-  // The gated PDF — the same capture the Tracking Checker and Signal
-  // Leakage Estimator use: an email unlocks the branded PDF, and the
-  // lead is saved with the result in plain words (the
-  // pixel-auditor-scan pattern). Built links are never scored.
-  const gatedPdf = async (rows: Array<{ base: string; url: string }>) => {
+  // Optional email capture — the PDF above is free, so this form only
+  // asks the studio to follow up once, personally, with anything
+  // these links cannot fix. The lead is saved with the result in
+  // plain words (the pixel-auditor-scan pattern). Built links are
+  // never scored. The form never downloads the PDF itself.
+  const emailLinkSheet = async (rows: Array<{ base: string; url: string }>) => {
     const em = email.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) {
-      setGateNote('Enter a valid email and the full PDF is yours — it downloads straight away.');
+      setEmailNote('Please enter a valid email — the links and the free PDF above are yours either way.');
       return;
     }
     const label =
@@ -175,18 +176,16 @@ export default function UtmBuilder() {
         ? `${hostOf(rows[0].base)} · ${cSource}/${cMedium} · ${cCampaign}`
         : `${rows.length} links · ${cSource}/${cMedium} · ${cCampaign}`;
     if (trap.trim()) {
-      // Honeypot tripped: the normal success behaviour (the PDF is the
-      // visitor's either way), but no lead is saved and nothing is
-      // posted anywhere — a bot should not learn it was caught.
-      await downloadPdf(buildUtmReport(rows));
-      trackEvent('report_exported', { tool: TOOL, format: 'pdf' });
-      setGateState('done');
-      setGateNote(
-        'Your links are downloading. The studio may follow up once, personally, with anything these links cannot fix — no newsletter, no spam.',
+      // Honeypot tripped: show the normal success note, but no lead is
+      // saved and nothing is posted anywhere — a bot should not learn
+      // it was caught.
+      setEmailState('done');
+      setEmailNote(
+        'Thanks — the studio may follow up once, personally, with anything these links cannot fix — no newsletter, no spam.',
       );
       return;
     }
-    setGateState('saving');
+    setEmailState('saving');
     const saved = await saveLead({
       email: em,
       domain: label,
@@ -197,23 +196,21 @@ export default function UtmBuilder() {
     if (saved) trackEvent('lead_captured', { tool: TOOL, source: TOOL });
     if (saved) pingLeadAlert('UTM Builder', label, `${rows.length} link${rows.length === 1 ? '' : 's'} · ${cSource}/${cMedium}`);
     if (saved) postLeadToBrevo({ email: em, source: TOOL, domain: label, score: 0, grade: '—' });
-    await downloadPdf(buildUtmReport(rows));
-    trackEvent('report_exported', { tool: TOOL, format: 'pdf' });
-    setGateState('done');
-    setGateNote(
+    setEmailState('done');
+    setEmailNote(
       saved
-        ? 'Your links are downloading. The studio may follow up once, personally, with anything these links cannot fix — no newsletter, no spam.'
-        : 'Your links are downloading. (Your email could not be saved just now — the links are yours regardless.)',
+        ? 'Thanks — the studio may follow up once, personally, with anything these links cannot fix — no newsletter, no spam.'
+        : 'Your email could not be saved just now — the links and the free PDF above are yours regardless.',
     );
   };
 
-  const gatedForm = (rows: Array<{ base: string; url: string }>) => (
+  const emailForm = (rows: Array<{ base: string; url: string }>) => (
     <div className="glass mt-6 rounded-lg p-6">
-      <h3 className="h-display text-lg">The full link sheet, as a PDF</h3>
+      <h3 className="h-display text-lg">Want the link sheet in your inbox too?</h3>
       <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-400">
-        Your parameters and every built link, in one branded document you can hand to a partner,
-        a boss or your media buyer. It downloads the moment you give an email — the email lets
-        the studio follow up once, personally, with anything these links cannot fix.
+        The PDF above downloads free — no email needed. Leave yours only if you want the
+        studio to follow up once, personally, with anything these links cannot fix.
+        Nothing automatic is sent to your inbox.
       </p>
       {/* Honeypot — off-screen, aria-hidden, never stored. */}
       <div aria-hidden="true" className="absolute -left-[9999px] top-0 h-px w-px overflow-hidden">
@@ -238,23 +235,23 @@ export default function UtmBuilder() {
           placeholder="you@your-store.com"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter') void gatedPdf(rows); }}
+          onKeyDown={(e) => { if (e.key === 'Enter') void emailLinkSheet(rows); }}
         />
         <button
           type="button"
-          onClick={() => void gatedPdf(rows)}
-          disabled={gateState === 'saving'}
+          onClick={() => void emailLinkSheet(rows)}
+          disabled={emailState === 'saving'}
           className="btn-primary inline-flex items-center justify-center gap-2 disabled:opacity-50"
         >
-          {gateState === 'saving' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
-          {gateState === 'done' ? 'Download the PDF again' : 'Get the full PDF links'}
+          {emailState === 'saving' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
+          {emailState === 'done' ? 'Thanks — noted' : 'Email me the link sheet'}
         </button>
       </div>
       <p className="mt-3 text-xs leading-relaxed text-slate-500">
-        We&apos;ll email nothing beyond these links and one personal follow-up — and
-        nothing else unless you ask. Reply &apos;stop&apos; to any email and we stop.
+        One personal follow-up at most, nothing else unless you ask — and no automatic
+        email is sent. Reply &apos;stop&apos; to any email and we stop.
       </p>
-      {gateNote && <p className="mt-3 text-sm leading-relaxed text-slate-300">{gateNote}</p>}
+      {emailNote && <p className="mt-3 text-sm leading-relaxed text-slate-300">{emailNote}</p>}
     </div>
   );
 
@@ -354,10 +351,10 @@ export default function UtmBuilder() {
                   {copied === 'single' ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                   {copied === 'single' ? 'Copied' : 'Copy link'}
                 </button>
-                {singleUrl && gatedForm([{ base, url: singleUrl }])}
                 {singleUrl && (
                   <ExportButtons
                     tool={TOOL}
+                    onPdf={() => downloadPdf(buildUtmReport([{ base, url: singleUrl }]))}
                     onCsv={() => {
                       downloadCsvFile(
                         `${reportFileStem(TOOL)}.csv`,
@@ -374,6 +371,7 @@ export default function UtmBuilder() {
                     }}
                   />
                 )}
+                {singleUrl && emailForm([{ base, url: singleUrl }])}
               </div>
             ) : (
               <div className="glass rounded-lg p-6">
@@ -399,10 +397,10 @@ export default function UtmBuilder() {
                   ))}
                   {bulkRows.length === 0 && <p className="text-sm text-slate-400">Add at least one landing page URL.</p>}
                 </div>
-                {bulkRows.length > 0 && gatedForm(bulkRows)}
                 {bulkRows.length > 0 && (
                   <ExportButtons
                     tool={TOOL}
+                    onPdf={() => downloadPdf(buildUtmReport(bulkRows))}
                     onCopy={async () => {
                       await copyText(
                         plainSummary(buildUtmReport(bulkRows), bulkRows.slice(0, 10).map((r) => r.url)),
@@ -410,6 +408,7 @@ export default function UtmBuilder() {
                     }}
                   />
                 )}
+                {bulkRows.length > 0 && emailForm(bulkRows)}
               </div>
             )}
 
