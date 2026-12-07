@@ -640,6 +640,20 @@
    "store_url": null,
    "privacyUrl": "https://syncopsstudio.web.app/privacy/seo-lens",
    "description": "One click shows what search and social see on this page, plus whether its tracking really fires — read locally, nothing sent."
+  },
+  {
+   "name": "QA Lens",
+   "slug": "qa-lens",
+   "type": "chrome-extension",
+   "version": "1.0.0",
+   "price": "Free",
+   "store_status": "pre-store",
+   "url": "https://syncopsstudio.web.app/extensions/qa-lens",
+   "hub": "https://syncopsstudio.web.app/extensions",
+   "zip_url": "https://github.com/iadeshchandra/syncops-qa-lens/releases/download/v1.0.0/syncops-qa-lens-v1.0.0.zip",
+   "store_url": null,
+   "privacyUrl": "https://syncopsstudio.web.app/privacy/qa-lens",
+   "description": "One click captures a full-page screenshot you can pin comments on, with console, requests, tags and vitals attached — all local."
   }
  ],
  "proof": [

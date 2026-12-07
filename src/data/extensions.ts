@@ -1028,4 +1028,339 @@ export const SEO_LENS_EXTENSION: ExtensionRecord = {
   },
 };
 
-export const DEFAULT_EXTENSIONS: ExtensionRecord[] = [PIXEL_AUDITOR_EXTENSION, SEO_LENS_EXTENSION];
+/**
+ * The QA Lens record — converted field-for-field from the seed
+ * record (site-handoff/qa-lens-seed-record.json in the QA Lens
+ * workspace, itself sourced from store/STORE-LISTING.md +
+ * store/PRIVACY-POLICY.md + manifest.json + features.js).
+ * Integrator mappings, per the seed notes:
+ *  - identity.version and distribution.current_version are BOTH
+ *    '1.0.0' (the console editor's keep-equal rule).
+ *  - identity.icon: the seed's package-relative 'icons/icon128.png'
+ *    is embedded as a base64 data URI of that exact file's bytes
+ *    (the repo's push channel cannot carry binary assets; the
+ *    console can replace it with a hosted URL at any time).
+ *  - distribution.zip_url carries the verified live v1.0.0 Release
+ *    asset URL (tag v1.0.0, 2026-12-07, 35,537 B, sha256
+ *    1bbb621a…, verified via the GitHub API) — never constructed.
+ *    The audit hold is LIFTED, so the download button ships on this
+ *    URL. store_url stays null until the store listing is actually
+ *    public.
+ *  - The seed's *_note annotation fields, the handoff block, the
+ *    changelog entries' title field and the orderDoor priceNote are
+ *    integrator instructions, not record data; they live in the seed
+ *    notes, not here. The orderDoor prices ($490 / $1,490 / $2,900)
+ *    match the published Deep Test book in src/data/services.ts.
+ *    The seed's singlePurpose, dataTypes and transferStatement have
+ *    no fields in this record type — same as the Pixel Auditor and
+ *    SEO Lens records, which omit them too.
+ *  - pageContent.funnelWalk is '' — QA Lens has no funnel walk, and
+ *    the page renders that section only when the field is non-empty.
+ *  - Screenshots carry no url: every capture is still
+ *    pending-owner-chrome-capture, and a shot without a URL is never
+ *    rendered (no placeholders, ever).
+ */
+export const QA_LENS_EXTENSION: ExtensionRecord = {
+    identity: {
+      slug: "qa-lens",
+      name: "QA Lens",
+      tagline: "One click turns any page into a client-ready QA report — in plain words",
+      shortDescription: "One click captures a full-page screenshot you can pin comments on, with console, requests, tags and vitals attached — all local.",
+      icon: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAADR0lEQVR4nO2dS1LjQBBE04qJucLcA+7HgvvBPXwFL8wsJjQYWZb16Za6Kt/bGhvsfJXdiA5x0gq633++1jwP6nK9nE9LnzP7CYQei7kyPP0igo/NMxG6yQcJPzzPMhy1g+BzMtYGdw1A+HkZy3ZyCYD8/BCA6c/PMOPu0QOQl9usWQLM6SSm35E+cxrAHAQw50T9e0MDmIMA5iCAOQhgDgKYgwDmIIA5v/b4Ji8f71Ve9/P1rcrrLiH6e6MBzEEAcxDAnCp7gFrrohPDz7DWnoAGMAcBzEEAcxDAnF0uBI3RwkWcEpR4H0dummkAcxDAHAQwBwHMQQBzEMAcBDAHAcxBAHMQwBwEMAcBzEGAgkQ8CYUAhejDjyYBAhRgGPrLx3sYERCgIhEk4A4hG5kTcsuHXxBgA0snvEURWAJWsqbeW1wSEGBHaIAkrJnkFsOXEGAxLdb4FhBgAWvDb3X6JQSYTcbwJQSoSuvhSwgwi2zr/i0I8ISs1d+DABNkD19CgIc4hC8hQFGihS8hwCiZN31DEGCAS/X3hBag9KS6hS8FFqCVM3iRw5cCHgh5FPjWIDL9hW8JoRpgKqQtTXB0ixxJGAHmhLTnKZ0M0y8deJewudScTvfwpcYboMVzd5nClxoXYO2HXWu5yEjTAkh1JKD6v2leAKmsBIT/kxACSGUkIPx7wgiwhS3rfebwpWACbAmDTd84oQSQ9p3I7NMvBRRA2icYh/CloAJIdQNyCV8KLIBUJyin8KUD/21cqQ/68/Ut/AbvyJtMhG6AnpIyuZFCgBI4hi8lEmBLgK7hS4kEkLyDXEsqAaTlErhLk04AaX6o7uFLAY6EraUPd+xXLIL/Jq0APYQ9TcolAOaDAOYggDkIYA4CmIMA5iCAOQhgzmEXgkoc4mjhIk/0wyg0gDkIYA4CmIMA5lTZBA43Z9E3Skew1waXBjAHAcxBAHPC3SgSykIDmIMA5iCAOQhgDgKYgwDmIIA5CGBOd72cT0f/EHAM18v5RAOYgwDmdNK/Kjj6B4F96TOnAcz5LwAt4MNt1t2jByAnw4xZAsy5E4AWyMtYtpNhc1ooB1NDPbkE0AbxeZbh7IBpg1jMHd5VE44MbbKmsf8CxAQC7zhxZAUAAAAASUVORK5CYII=",
+      version: "1.0.0",
+      browsers: [
+        "Chrome"
+      ],
+      priceLabel: "Free",
+      category: "Developer Tools"
+    },
+    visibility: {
+      visible: true,
+      archived: false,
+      order: 3,
+      featured: false
+    },
+    distribution: {
+      store_status: "pre-store",
+      store_url: null,
+      current_version: "1.0.0",
+      zip_url: "https://github.com/iadeshchandra/syncops-qa-lens/releases/download/v1.0.0/syncops-qa-lens-v1.0.0.zip",
+      github_repo_url: "https://github.com/iadeshchandra/syncops-qa-lens",
+      download_label: "Download the extension (.zip)",
+      store_chip_text: "Store listing in preparation",
+      store_status_changed_at: null,
+      changelog: [
+        {
+          version: "1.0.0",
+          date: "2026-12-07",
+          notes: "First public release: full-page scroll-and-stitch screenshot with numbered pin comments, technical snapshot (URL, viewport, browser, page size), console errors and warnings captured from injection onward, failed requests from the page resource log, tags and pixels snapshot (GTM, GA4, Google Ads, Meta, TikTok, Pinterest, dataLayer, consent), SEO basics snapshot, Core Web Vitals graded only against published web.dev thresholds, printable / copy-as-text report, local report history (up to 10, on-device only). Free, no account, fail-open feature registry, no score, nothing transmitted."
+        }
+      ]
+    },
+    pageContent: {
+      hero: {
+        coverageSummary: "One capture, one page: screenshot (full-page stitched, viewport fallback stated on the report) · pins (numbered comments on the screenshot, printed with the report) · page facts (URL, title, time, viewport, browser, page size) · console (errors and warnings from capture onward) · failed requests (browser resource log, status shown or not-checked) · tags & pixels (GTM, GA4, Google Ads, Meta, TikTok, Pinterest, duplicates, dataLayer, consent) · SEO basics (title, description, canonical, headings, alt coverage) · Core Web Vitals (this load only, published thresholds, no score). Free · Chrome · No account to make a report, no account to read one, nothing sent.",
+        headline: "One click turns the page you're looking at into a QA report a client can actually read.",
+        subline: "QA Lens captures the page you are viewing, in your own browser: a full-page screenshot you can pin numbered comments on, auto-attached with the page facts, console errors and warnings, failed requests, the tags and pixels present, SEO basics, and Core Web Vitals for that load — graded only against the published thresholds, never an invented score. Print it or save it as a PDF and send it. No site snippet to install, and no account needed to read the report."
+      },
+      installSteps: [
+        {
+          body: "You get one folder. Keep it somewhere it can stay — Chrome loads the extension from this folder, so don't delete or move it afterwards.",
+          n: 1,
+          screenshotRef: "I-1",
+          title: "Download the ZIP and unzip it."
+        },
+        {
+          body: "Type or paste chrome://extensions into Chrome's address bar and press Enter.",
+          n: 2,
+          screenshotRef: "I-2",
+          title: "Open chrome://extensions"
+        },
+        {
+          body: "Use the Developer mode toggle at the top right of that page.",
+          n: 3,
+          screenshotRef: "I-3",
+          title: "Turn on Developer mode (top-right)"
+        },
+        {
+          body: "The Load unpacked button appears once Developer mode is on. In the folder picker, select the unzipped folder — the one that contains manifest.json.",
+          n: 4,
+          screenshotRef: "I-4",
+          title: "Click “Load unpacked” and select the folder that contains manifest.json"
+        },
+        {
+          body: "Click the puzzle-piece icon on Chrome's toolbar, then the pin next to QA Lens, so it's always one click away.",
+          n: 5,
+          screenshotRef: "I-5",
+          title: "Pin the icon"
+        }
+      ],
+      useSteps: [
+        {
+          body: "A client's site, a staging page, a launch candidate — any page you are reviewing.",
+          n: 1,
+          title: "Open any page"
+        },
+        {
+          body: "Click the QA Lens icon (or the right-click entry “Capture QA report with QA Lens”) and click Capture. QA Lens scrolls and stitches a full-page screenshot, reads the technical snapshot, and opens the report.",
+          n: 2,
+          title: "Capture it"
+        },
+        {
+          body: "Click anywhere on the screenshot to drop a numbered pin and write what is wrong or what should change. Then print the report or save it as a PDF and send it — the pins, the comment list and the whole snapshot travel with it. No account needed to make it, and no account needed to read it.",
+          n: 3,
+          title: "Pin comments & share the report"
+        }
+      ],
+      funnelWalk: "",
+      updateNote: "How updates reach you depends on how you installed. From the Chrome Web Store: nothing to do — Chrome updates the extension automatically. From the direct download: direct installs don't auto-update. When a new version is released, updating takes a minute: (1) download the new ZIP (the button in the Install section always serves the current version) and unzip it; (2) open chrome://extensions and remove the old install — click Remove on the QA Lens card (your saved reports are removed with it, so export any report you need first); (3) click Load unpacked and select the new folder — the one that contains manifest.json.",
+      removeLine: "To remove QA Lens, open chrome://extensions, find QA Lens, and click Remove. Your reports live only in the extension's local storage, so removing the extension removes them too — nothing was ever sent anywhere, so there is nothing elsewhere to clean up.",
+      troubleshooting: [
+        {
+          fix: "Some pages can't be captured at all: Chrome's own pages (chrome://…), the Chrome Web Store, and file:// pages without access. Open a normal website (http/https) and try again.",
+          problem: "“This page cannot be captured”"
+        },
+        {
+          fix: "Stitching couldn't complete on this page — infinite scroll, lazy loading, fixed elements and heavy single-page apps can defeat it. The report says so on its face and carries a viewport screenshot instead, labelled with the capture mode used. Scroll the page fully once so lazy content loads, then capture again.",
+          problem: "The screenshot is viewport-only, not full-page"
+        },
+        {
+          fix: "Console capture starts the moment you open QA Lens on the page — it cannot recover console history from before that, and it never reconstructs it. If you need the errors from page load, reload the page with QA Lens open, reproduce the problem, then capture.",
+          problem: "The console section shows nothing from before I opened QA Lens"
+        },
+        {
+          fix: "Very tall pages are scaled to fit the browser's canvas limit, and beyond the tile cap the capture is truncated — the report states which happened. Capture the page in sections (top, then scroll and capture again) if you need full resolution throughout.",
+          problem: "A very tall page looks scaled down or cut off"
+        },
+        {
+          fix: "You picked the wrong folder. Load unpacked needs the folder that contains manifest.json — not the .zip file itself, and not a folder one level above or below it. Unzip the download first, open the unzipped folder, and check you can see manifest.json inside it; then select that folder.",
+          problem: "The folder won't select — or Chrome says the folder is invalid"
+        },
+        {
+          fix: "That's normal for direct installs. Chrome reminds you that an extension loaded through Developer mode is installed — it is not an error, and nothing is wrong with the extension. You can dismiss it. The Chrome Web Store version doesn't show this warning.",
+          problem: "Chrome shows a Developer-mode extension warning when it starts"
+        },
+        {
+          fix: "You're not on desktop Chrome. The toggle exists only in Chrome on a computer — it isn't there on a phone or tablet, and on a managed work computer your IT admin may have switched Developer mode off entirely. Use a personal computer, or — once its listing is live — install from the Chrome Web Store instead, which needs no Developer mode.",
+          problem: "There is no Developer mode toggle"
+        }
+      ],
+      honesty: {
+        limits: [
+          "Screenshot stitching can misalign on infinite-scroll, lazy-loading, fixed/sticky-element and heavy single-page-app pages. The report states which capture mode was used (full-page stitched or viewport); when stitching cannot complete, it carries a viewport screenshot and says so on its face.",
+          "Console capture covers the period from injection onward — from the moment you open QA Lens on the page. Earlier console history cannot be recovered and is never reconstructed.",
+          "A request is only called failed when the browser exposes a status for it. Where the status is not exposed, the entry is listed as not-checked, never guessed.",
+          "Core Web Vitals are this load, this device, this network — a snapshot of one page load, not lab data and not field data. A vital the browser had not observed is shown as not measured, never estimated. There is no overall score.",
+          "Pages Chrome forbids extensions on (chrome:// pages, the Chrome Web Store, file:// pages without access) cannot be captured — the extension says so plainly instead of failing silently.",
+          "Server-side tracking, server logs and the inside of cross-origin iframes cannot be seen from a page, and the report does not pretend to see them."
+        ],
+        privacy: [
+          "Everything runs locally in your browser, only when you click Capture. The extension makes no network calls and has no server — nothing is transmitted, ever.",
+          "Reports (screenshot, snapshot and your pins) are stored only in your browser's local extension storage — at most 10, oldest dropped first — and you can delete any report at any time from the side panel.",
+          "The extension reads no page you have not asked it to capture, and never browses or records your browsing history — the only URL it reads is the page you ask it to capture."
+        ]
+      },
+      orderDoor: {
+        headline: "Want the tracking behind this page verified properly?",
+        body: "QA Lens shows you the page and its browser-side tracking, honestly and for free. Whether that tracking is actually right — events, consent, deduplication, the server-side half no browser can see — is a verification job: checked inside each platform's own test tools, as a structured audit, with the findings in writing. That is the Deep Test.",
+        ctaLabel: "Get the tracking behind this page verified → Deep Test",
+        url: "/services/deep-test"
+      },
+      screenshots: [
+        {
+          ref: "H-1",
+          filename: "qa-lens-hero-capture.webp",
+          subject: "Hero capture — the popup on a real page, before capture",
+          alt: "QA Lens popup on a real page, about to capture it",
+          caption: "One click: capture the page you're looking at.",
+          status: "pending-owner-chrome-capture"
+        },
+        {
+          ref: "H-2",
+          filename: "qa-lens-hero-pinned-comments.webp",
+          subject: "Pinned comments on the screenshot, with the numbered comment list",
+          alt: "A QA Lens report screenshot with numbered pins and the numbered comment list beside it",
+          caption: "Pin the problem where it sits: numbered pins on the screenshot, comments printed with the report.",
+          status: "pending-owner-chrome-capture"
+        },
+        {
+          ref: "U-1",
+          filename: "qa-lens-use-tech-snapshot-vitals.webp",
+          subject: "Technical snapshot + Core Web Vitals sections of a report",
+          alt: "The QA Lens report's technical snapshot and Core Web Vitals sections, graded against the published thresholds",
+          caption: "The facts a dev needs: page facts, tags present, and vitals for this load — no invented score.",
+          status: "pending-owner-chrome-capture"
+        },
+        {
+          ref: "U-2",
+          filename: "qa-lens-use-console-failed-requests.webp",
+          subject: "Console + failed requests sections of a report",
+          alt: "The QA Lens report's console and failed-requests sections, with statuses shown",
+          caption: "Console errors and failed requests, attached automatically — only ever called failed when the browser showed a status.",
+          status: "pending-owner-chrome-capture"
+        },
+        {
+          ref: "U-3",
+          filename: "qa-lens-use-printable-report.webp",
+          subject: "Printable report — saved as PDF",
+          alt: "The printable QA Lens report, saved as a PDF to send to a client",
+          caption: "Print it or save it as a PDF — the report is the artefact that travels to the client.",
+          status: "pending-owner-chrome-capture"
+        },
+        {
+          ref: "U-4",
+          filename: "qa-lens-use-side-panel-history.webp",
+          subject: "Side-panel workspace with local report history",
+          alt: "The QA Lens side-panel workspace showing the local report history",
+          caption: "Your last 10 reports, on this device only — reopen or delete any of them.",
+          status: "pending-owner-chrome-capture"
+        }
+      ]
+    },
+    seo: {
+      title: "QA Lens — Client QA Report Pack | SyncOps Studio",
+      metaDescription: "Free Chrome extension: one click makes a client-ready QA report — pinned screenshot, console, failed requests, tags, SEO basics & vitals. Nothing sent.",
+      canonical: "/extensions/qa-lens",
+      faq: [
+        {
+          a: "Yes. It is a free extension from SyncOps Studio, with no account and no sign-up, and no feature locked behind a payment.",
+          q: "Is QA Lens free?"
+        },
+        {
+          a: "No. A report is a printable page you save as a PDF (or copy as text) — whoever receives the file can read it with no account, no extension and no sign-in. Hosted share links are a future continuity feature, not part of v1.",
+          q: "Does the person I send a report to need an account to read it?"
+        },
+        {
+          a: "A stitched full-page screenshot (viewport-only if stitching can't complete — the report says which), your numbered pin comments, the page facts (URL, title, time, viewport, browser, page size), console errors and warnings from the moment you opened it on the page, failed requests from the browser's own resource log, the tags and pixels present (GTM, GA4, Google Ads, Meta, TikTok, Pinterest), SEO basics, and Core Web Vitals for that load graded against the published thresholds.",
+          q: "What does a QA Lens report capture?"
+        },
+        {
+          a: "Server-side tracking, server logs and the inside of cross-origin iframes — none of that is visible from a page. Stitching can misalign on infinite-scroll and heavy app-like pages, console history from before you opened QA Lens can't be recovered, and vitals are one load on your device and network, not a lab score. Every report prints its limits on its face.",
+          q: "What can't it see?"
+        },
+        {
+          a: "Only in your browser. Reports are kept in the extension's local storage on your device — at most 10, oldest dropped first — and nothing is transmitted to any server. Delete any report from the side panel, or remove the extension and they are gone.",
+          q: "Where do my reports live?"
+        },
+        {
+          a: "Bug trackers manage a backlog — boards, assignees, integrations, seats. QA Lens makes one thing: the report itself, a client-ready artefact that travels to the client and carries the evidence a developer needs to act. There are no boards, no team accounts and no integrations in v1, by design.",
+          q: "How is this different from a bug tracker like BugHerd or Jam?"
+        }
+      ]
+    },
+    storeListingMirror: {
+      name: "QA Lens — Client QA Report Pack",
+      shortDescription: "One click captures a full-page screenshot you can pin comments on, with console, requests, tags and vitals attached — all local.",
+      longDescription: "One click turns the page you are looking at into a QA report a client can actually read.\n\nQA Lens by SyncOps does one job: it captures the page you are viewing and attaches everything a developer needs to act on it. Click Capture and it takes a full-page screenshot, reads the page's technical snapshot, and opens one report you can pin comments on and print or save as a PDF. No site snippet to install. No account needed to make a report, and no account needed to read one.\n\nWHAT THE REPORT CARRIES\n\nThe screenshot, with your pins. A stitched full-page screenshot of the page as you saw it. Click anywhere on it to drop a numbered pin and write the comment — what is wrong, what should change. The pins and the numbered comment list print with the report.\n\nThe page facts, automatically. URL, page title, capture time, viewport and device pixel ratio, browser, and page size — the context every bug report usually forgets.\n\nConsole entries. Errors and warnings the page produced, captured from the moment you opened QA Lens on the page, plus uncaught errors and unhandled promise rejections.\n\nFailed requests. Requests the browser's own resource log shows with an error status, plus failures observed while the report was being made. A request is only called failed when the browser showed a status — never guessed.\n\nTags and pixels present. Google Tag Manager, GA4, Google Ads, Meta, TikTok and Pinterest — which are installed, which actually fired, duplicate installs, the dataLayer, and the Consent Mode state, reported exactly as seen and never judged.\n\nSEO basics. Title and its length, meta description, canonical, robots meta, heading outline and H1 count, and image alt coverage — a snapshot, not a full SEO audit.\n\nCore Web Vitals, honestly graded. LCP, CLS, INP, FCP and TTFB from this page load, graded only against the published web.dev thresholds. A metric the browser had not observed is shown as \"not measured\" — never estimated. There is no invented overall score.\n\nWHAT IT HONESTLY CANNOT DO\n\nScreenshot stitching can misalign on infinite-scroll, lazy-loading, fixed-element and heavy single-page-app pages. When stitching cannot complete, the report carries a viewport screenshot and says so on its face, including which capture mode was used. Console capture covers the period from when you opened QA Lens on the page; earlier console history cannot be recovered and is never reconstructed. Server-side tracking, server logs and the inside of cross-origin iframes cannot be seen from a page, and the report does not pretend to see them. Pages Chrome forbids extensions on cannot be captured.\n\nPRIVATE BY DESIGN\n\nEverything runs locally in your browser. The extension makes no network calls and has no server. Reports — screenshot, snapshot and your pins — are stored only in your browser's local storage (up to 10, oldest dropped first) and can be deleted at any time. Nothing about your browsing is collected or sent anywhere.\n\nEvery report carries a quiet line at the end: if you want the tracking behind a page verified and fixed by a person, SyncOps Studio offers a separate paid Deep Test service on its website. The extension is complete and fully functional without it. There are no referral codes and no affiliate links anywhere in this extension or in its reports.\n\nSupport and the full permission list: https://syncopsstudio.web.app",
+      category: "Developer Tools",
+      categoryFallback: "Productivity",
+      language: "English",
+      audience: "Agencies, freelancers and QA reviewers who run client review rounds and launch checks — and need a report a client can actually read, with the evidence a developer needs to act.",
+      privacyDeclarations: {
+        collectsUserData: true,
+        summary: "The extension reads and screenshots the page the user asks it to capture, locally in the user's browser; under the User Data Policy, local-only handling is still handling, so Website content and Web history are declared — none of it is transmitted off the device. Reports remain in the extension's local storage (up to 10) until the user deletes them or removes the extension. The extension makes no network calls of its own.",
+        dataSoldToThirdParties: false,
+        dataTransferredToThirdParties: false,
+        dataUsedForUnrelatedPurposes: false,
+        dataUsedForCreditworthinessOrLending: false
+      },
+      permissionJustifications: [
+        {
+          justification: "Capture and read only the tab the user clicked on, only when they click. No standing access to any site.",
+          permission: "activeTab"
+        },
+        {
+          justification: "Inject the snapshot collector and console hook into that one tab, on click only. Nothing is modified on any page, and no remote code is ever fetched or run.",
+          permission: "scripting"
+        },
+        {
+          justification: "Keep the user's reports (screenshot, snapshot, pins) in local browser storage (chrome.storage.local, up to 10 reports) so they can reopen them from the workspace. Nothing leaves the device.",
+          permission: "storage"
+        },
+        {
+          justification: "The workspace panel with the capture button and the local report history; it opens only at the user's request (icon or right-click entry), never automatically.",
+          permission: "sidePanel"
+        },
+        {
+          justification: "Adds a single right-click entry, “Capture QA report with QA Lens by SyncOps”, which opens the workspace for the page the user right-clicked. No other menu items, no background reading of pages.",
+          permission: "contextMenus"
+        },
+        {
+          justification: "No host permission is held by default. Requested only so the capture can run on the site the user is viewing when they click; there is no standing host access and no background reading.",
+          permission: "optional_host_permissions (http://*/*, https://*/*)"
+        }
+      ],
+      privacyPolicyUrl: "/privacy/qa-lens"
+    },
+    privacyPolicy: {
+      enabled: true,
+      updatedAt: "2026-12-07",
+      summary: "Everything runs locally in your browser, only when you click Capture. The extension makes no network calls and has no server — nothing is transmitted, ever. Reports are stored only in your browser’s local extension storage — at most 10, oldest dropped first — and you can delete any report at any time from the side panel.",
+      intro: "QA Lens by SyncOps is a Chrome extension built by SyncOps Studio. It makes a client-ready QA report of the page you are viewing: a full-page screenshot you can pin comments on, plus the page’s technical snapshot (console entries, failed requests, tags and pixels, SEO basics, and Core Web Vitals for that load). This policy explains exactly what the extension reads, what it stores, and what it never does.",
+      limitedUse: "QA Lens by SyncOps reads and screenshots the page the user asks it to capture, locally in the user’s browser, and transmits nothing to any server. Reports are stored only in the user’s local browser storage. User data is not sold, not shared with any third party, not used for purposes unrelated to the extension’s single purpose (making a QA report of the page the user is viewing), and not used to determine creditworthiness or for lending purposes.",
+      sections: [
+        {
+          heading: "What the extension reads",
+          body: "When you click \"Capture this page\", the extension reads the page you are viewing — its URL, title, meta tags, headings, images, scripts, the page globals its tracking libraries set, the entries in the page’s own Performance resource log, and its buffered Web Vitals entries — and it captures screenshots of the page by scrolling it, so the report can carry a full-page image.\n\nFrom the moment the capture starts, a small hook in the page also notes console errors and warnings, uncaught errors, and failed network requests the page itself makes, so they can be attached to the report. The hook only observes; it changes nothing about how the page behaves, and it sees nothing from before it was installed.\n\nAll of this reading happens **locally, in your browser, at the moment you ask for it**. The extension reads no page you have not asked it to capture, and it makes no network requests of its own — none."
+        },
+        {
+          heading: "What the extension stores — on your device only",
+          body: "- **Your reports.** Captured reports (screenshot, snapshot and your pinned comments) are kept in your browser’s local extension storage (`chrome.storage.local`) so you can reopen them from the workspace. At most 10 reports are kept; the oldest is dropped when the cap is reached. You can delete any report at any time from the side panel.\n- **Nothing else.** There is no account, no sign-in, and no settings stored by this extension in v1.0.0."
+        },
+        {
+          heading: "What the extension never does",
+          body: "- It **transmits nothing to any server**. The extension has no server, makes no network calls, and contains no analytics or tracking of its own.\n- It **never sells** user data, and never shares it with any third party — there is no transfer of any kind.\n- It never uses data for purposes unrelated to making the report you asked for, and never for creditworthiness or lending purposes.\n- It never browses or records your browsing history — the only URL it reads is the page you ask it to capture, and that URL is part of that report. It never reads your identity, your cookies, or your passwords."
+        },
+        {
+          heading: "Contact",
+          body: "SyncOps Studio — https://syncopsstudio.web.app"
+        }
+      ]
+    }
+};
+
+export const DEFAULT_EXTENSIONS: ExtensionRecord[] = [
+  PIXEL_AUDITOR_EXTENSION,
+  SEO_LENS_EXTENSION,
+  QA_LENS_EXTENSION,
+];

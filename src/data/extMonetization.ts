@@ -149,6 +149,31 @@ export const DEFAULT_EXT_FEATURES: Record<string, ExtFeaturesDoc> = {
       { id: 'client_workspaces', label: 'Multi-client workspaces (future — continuity)' },
     ],
   },
+  /* QA Lens — mirrored field-for-field from the shipped registry
+   * (features.js in the extension package, v1.0.0): feature IDs only,
+   * no plan data. The two `future` entries carry their marker in the
+   * label on purpose — they are planning-only (branded reports,
+   * hosted share links) and the page must never promise them; the
+   * marker stops anyone including one in a plan matrix thinking it
+   * ships. */
+  'qa-lens': {
+    registryVersion: '1.0.0',
+    features: [
+      { id: 'capture_fullpage', label: 'Full-page screenshot capture (scroll-and-stitch)' },
+      { id: 'annotate_pins', label: 'Pin comments on the screenshot' },
+      { id: 'tech_snapshot', label: 'Technical snapshot (URL, viewport, browser, page size)' },
+      { id: 'console_capture', label: 'Console errors and warnings, captured from injection onward' },
+      { id: 'failed_requests', label: 'Failed requests from the page resource log' },
+      { id: 'tags_snapshot', label: 'Tags and pixels present (GTM, GA4, Meta, TikTok, Pinterest)' },
+      { id: 'seo_basics', label: 'SEO basics snapshot (title, description, canonical, headings, alt)' },
+      { id: 'web_vitals', label: 'Core Web Vitals from this page load, graded on published thresholds' },
+      { id: 'report_export', label: 'Printable report / copy-as-text / screenshot download' },
+      { id: 'side_panel', label: 'Side-panel workspace' },
+      { id: 'local_history', label: 'Local report history on this device' },
+      { id: 'branded_reports', label: 'Branded reports (future — continuity)' },
+      { id: 'hosted_links', label: 'Hosted share links (future — continuity)' },
+    ],
+  },
 };
 
 export function defaultExtFeatures(slug: string): ExtFeaturesDoc {
