@@ -235,7 +235,7 @@ export default function NoteDetail() {
           <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6 lg:py-20">
             <Link
               to="/notes"
-              className="inline-flex items-center gap-1.5 font-mono text-xs tracking-[0.14em] text-slate-400 transition-colors hover:text-slate-200"
+              className="inline-flex items-center gap-1.5 py-1 font-mono text-xs tracking-[0.14em] text-slate-400 transition-colors hover:text-slate-200"
             >
               <ArrowLeft className="h-4 w-4" />
               ALL FIELD NOTES
@@ -349,7 +349,7 @@ export default function NoteDetail() {
                   <li key={h.id}>
                     <a
                       href={`#${h.id}`}
-                      className="text-sm text-slate-300 underline-offset-4 transition-colors hover:text-white hover:underline"
+                      className="inline-block py-1 text-sm text-slate-300 underline-offset-4 transition-colors hover:text-white hover:underline"
                     >
                       {h.text}
                     </a>

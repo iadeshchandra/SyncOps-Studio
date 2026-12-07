@@ -242,7 +242,7 @@ export default function LostConversionsCalculator() {
             </label>
             <input
               id="lc-missed" type="range" min="5" max="55" step="1" value={missedPct}
-              className="w-full accent-cyan-400"
+              className="slider-dark"
               onChange={(e) => { markStarted(); setMissedPct(Number(e.target.value)); }}
             />
             <p className="mt-1 flex justify-between text-xs text-slate-400">

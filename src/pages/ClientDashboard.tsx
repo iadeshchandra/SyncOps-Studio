@@ -59,7 +59,7 @@ function VerifyEmailBanner() {
             setBusy(false);
           }
         }}
-        className="btn-ghost px-3.5 py-2 text-xs"
+        className="btn-ghost px-3.5 py-2.5 text-xs"
       >
         {sent ? 'Verification email sent' : busy ? 'Sending…' : 'Resend verification email'}
       </button>
@@ -162,10 +162,10 @@ export default function ClientDashboard() {
               <span className="text-slate-500">Signed in as </span>
               <span className="font-semibold">{user?.name ?? user?.email}</span>
             </p>
-            <Link to="/client/profile" className="btn-ghost px-3.5 py-2 text-xs">
+            <Link to="/client/profile" className="btn-ghost px-3.5 py-2.5 text-xs">
               Profile
             </Link>
-            <button onClick={handleSignOut} className="btn-ghost px-3.5 py-2 text-xs">
+            <button onClick={handleSignOut} className="btn-ghost px-3.5 py-2.5 text-xs">
               <LogOut className="h-3.5 w-3.5" />
               Sign out
             </button>
@@ -205,7 +205,7 @@ export default function ClientDashboard() {
                     <Link
                       key={g.id}
                       to="/client/profile"
-                      className="rounded-md border border-slate-700 bg-slate-900/60 px-3 py-1.5 text-xs font-semibold text-slate-200 transition-colors hover:border-emerald-600"
+                      className="rounded-md border border-slate-700 bg-slate-900/60 px-3 py-2 text-xs font-semibold text-slate-200 transition-colors hover:border-emerald-600"
                     >
                       Add: {g.label}
                     </Link>
@@ -298,7 +298,7 @@ export default function ClientDashboard() {
                   <p className="mt-3 font-semibold text-slate-50">
                     {r.order.packageName || r.order.packageId}
                   </p>
-                  <p className="telemetry mt-1">{r.order.brandUrl}</p>
+                  <p className="telemetry mt-1 min-w-0 truncate">{r.order.brandUrl}</p>
                   <p className="mt-3 flex items-center gap-1.5 text-sm text-slate-400">
                     <Clock3 className="h-4 w-4 text-slate-500" />
                     Stage {r.order.stageIndex + 1} of {stagesForOrder(r.order).length} ·{' '}

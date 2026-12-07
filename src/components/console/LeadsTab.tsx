@@ -501,7 +501,7 @@ export default function LeadsTab() {
                     {sourceLabel(l)}
                   </span>
                   <select
-                    className={`inline-flex items-center rounded border px-1.5 py-0.5 font-mono text-[11px] ${stageStyle(leadStage(l))}`}
+                    className={`inline-flex items-center rounded border px-1.5 py-1 font-mono text-xs ${stageStyle(leadStage(l))}`}
                     value={leadStage(l)}
                     onChange={(e) => void changeStage(l, e.target.value as LeadStage)}
                     aria-label={`Lifecycle stage for ${l.email}`}
@@ -587,7 +587,7 @@ export default function LeadsTab() {
                       </span>
                       <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
                         <select
-                          className={`inline-flex items-center rounded border px-1.5 py-0.5 font-mono text-[10px] ${stageStyle(leadStage(l))}`}
+                          className={`inline-flex items-center rounded border px-1.5 py-1 font-mono text-xs ${stageStyle(leadStage(l))}`}
                           value={leadStage(l)}
                           onChange={(e) => void changeStage(l, e.target.value as LeadStage)}
                           aria-label={`Lifecycle stage for ${l.email}`}

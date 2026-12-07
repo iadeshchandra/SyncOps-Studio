@@ -200,7 +200,7 @@ export function ToolsMenuDesktop() {
           <div
             role="menu"
             aria-label="Free tools"
-            className="overflow-hidden rounded-lg border border-slate-800 bg-slate-950/95 shadow-2xl shadow-black/60 backdrop-blur-xl"
+            className="max-h-[calc(100dvh-5rem)] overflow-y-auto rounded-lg border border-slate-800 bg-slate-950/95 shadow-2xl shadow-black/60 backdrop-blur-xl"
           >
             <div className="grid grid-cols-2 gap-3 p-4">
               {heroes.map((t) => (

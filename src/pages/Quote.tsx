@@ -255,7 +255,7 @@ export default function Quote() {
                       type="button"
                       onClick={() => togglePlatform(p)}
                       aria-pressed={on}
-                      className={`rounded-md border px-3 py-1.5 text-sm font-medium transition-colors ${
+                      className={`rounded-md border px-3 py-2.5 text-sm font-medium transition-colors ${
                         on
                           ? 'border-cyan-600/70 bg-cyan-950/60 text-cyan-200'
                           : 'border-slate-700/70 bg-slate-900/40 text-slate-300 hover:border-slate-500 hover:text-slate-100'

@@ -217,7 +217,7 @@ export default function SgtmCostEstimator() {
                     setPerSession(Number(e.target.value));
                     touch();
                   }}
-                  className="mt-3 w-full accent-emerald-500"
+                  className="slider-dark mt-3"
                 />
                 <p className="mt-1 text-sm text-slate-400">
                   Script loads plus the events of a typical visit. 8 is a fair middle for an ecommerce site;

@@ -318,7 +318,7 @@ export default function QrGenerator() {
                   <input
                     id="qr-fg"
                     type="color"
-                    className="h-9 w-10 cursor-pointer rounded border border-slate-700 bg-slate-900"
+                    className="h-10 w-10 cursor-pointer rounded border border-slate-700 bg-slate-900"
                     value={fg}
                     onChange={(e) => { markStarted(); setFg(e.target.value); }}
                     aria-label="QR code colour"
@@ -329,7 +329,7 @@ export default function QrGenerator() {
                   <input
                     id="qr-bg"
                     type="color"
-                    className="h-9 w-10 cursor-pointer rounded border border-slate-700 bg-slate-900"
+                    className="h-10 w-10 cursor-pointer rounded border border-slate-700 bg-slate-900"
                     value={bg}
                     onChange={(e) => { markStarted(); setBg(e.target.value); }}
                     aria-label="QR background colour"

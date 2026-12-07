@@ -208,7 +208,7 @@ function UpdatesCapture({ rec }: { rec: ExtensionRecord }) {
             placeholder="you@example.com"
             className="input-dark flex-1"
           />
-          <button type="submit" className="btn-ghost whitespace-nowrap" disabled={state === 'saving'}>
+          <button type="submit" className="btn-ghost whitespace-normal min-[420px]:whitespace-nowrap" disabled={state === 'saving'}>
             {state === 'saving' && <Loader2 className="h-4 w-4 animate-spin" />}
             Email me install help + update alerts
           </button>
@@ -274,10 +274,10 @@ function PaymentInstructions({
           <div key={m.id} className="rounded-md border border-slate-800 bg-slate-950/60 p-4">
             <p className="text-sm font-semibold text-slate-100">{m.label}</p>
             {m.number && (
-              <p className="mt-1 font-mono text-sm text-emerald-200">{m.number}</p>
+              <p className="mt-1 break-all font-mono text-sm text-emerald-200">{m.number}</p>
             )}
             {m.details && (
-              <p className="mt-1 whitespace-pre-line text-sm text-slate-300">{m.details}</p>
+              <p className="mt-1 whitespace-pre-line break-words text-sm text-slate-300">{m.details}</p>
             )}
             {m.qrDataUrl && (
               <img
@@ -895,7 +895,7 @@ export default function ExtensionDetail() {
                       loading="lazy"
                     />
                   </button>
-                  <figcaption className="mt-2 max-w-[420px] text-xs leading-relaxed text-slate-500">
+                  <figcaption className="mt-2 max-w-[82vw] text-xs leading-relaxed text-slate-500">
                     {s.caption}
                   </figcaption>
                 </figure>

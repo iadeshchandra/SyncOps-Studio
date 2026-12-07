@@ -43,11 +43,14 @@ html {
   scrollbar-gutter: stable;
   color-scheme: dark;
   scroll-behavior: smooth;
+  /* Safety net: no element may ever push the page sideways (clip, not hidden, so position: sticky keeps working) */
+  overflow-x: clip;
 }
 
 body {
   @apply bg-slate-950 text-slate-200 font-sans antialiased;
   text-rendering: optimizeLegibility;
+  overflow-x: clip;
 }
 
 ::selection {

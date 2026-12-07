@@ -315,7 +315,7 @@ export default function ArticleBody({ body }: { body: string }) {
               <h2
                 key={i}
                 id={block.id}
-                className="h-display mt-10 scroll-mt-24 text-xl first:mt-0 sm:text-2xl"
+                className="h-display mt-10 scroll-mt-24 break-words text-xl first:mt-0 sm:text-2xl"
               >
                 {block.text}
               </h2>
@@ -332,7 +332,7 @@ export default function ArticleBody({ body }: { body: string }) {
                       aria-hidden="true"
                       className="mt-[0.72em] h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400/80"
                     />
-                    <span>{renderInline(item, `li-${i}-${j}`)}</span>
+                    <span className="break-words">{renderInline(item, `li-${i}-${j}`)}</span>
                   </li>
                 ))}
               </ul>
@@ -350,7 +350,7 @@ export default function ArticleBody({ body }: { body: string }) {
           case 'paragraph':
           default:
             return (
-              <p key={i} className="mt-5 leading-[1.85] text-slate-300 first:mt-0">
+              <p key={i} className="mt-5 break-words leading-[1.85] text-slate-300 first:mt-0">
                 {renderInline(block.text, `p-${i}`)}
               </p>
             );

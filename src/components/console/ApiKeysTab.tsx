@@ -186,7 +186,7 @@ function LeadAlertCard() {
         <label className="block">
           <span className="telemetry">IFTTT WEBHOOKS KEY</span>
           <input
-            className="field mt-1.5"
+            className="input-dark mt-1.5"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             placeholder={savedKey ? 'Key saved — paste a new one to rotate' : 'Paste your IFTTT Webhooks key'}
@@ -265,7 +265,7 @@ function BrevoCard() {
         <label className="block">
           <span className="telemetry">BREVO FORM ENDPOINT URL</span>
           <input
-            className="field mt-1.5"
+            className="input-dark mt-1.5"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             placeholder={savedUrl ? 'Endpoint saved — paste a new one to rotate' : 'https://….sibforms.com/serve/…'}
@@ -341,7 +341,7 @@ function BrevoQuoteCard() {
         <label className="block">
           <span className="telemetry">BREVO QUOTE FORM ENDPOINT URL</span>
           <input
-            className="field mt-1.5"
+            className="input-dark mt-1.5"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             placeholder={savedUrl ? 'Endpoint saved — paste a new one to rotate' : 'https://….sibforms.com/serve/…'}

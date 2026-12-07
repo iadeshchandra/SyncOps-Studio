@@ -40,7 +40,7 @@ export function ArticleCard({ article }: { article: Article }) {
 
       <Link
         to={`/notes/${article.id}`}
-        className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-slate-200 transition-colors hover:text-white"
+        className="mt-6 inline-flex items-center gap-1.5 py-1 text-sm font-semibold text-slate-200 transition-colors hover:text-white"
       >
         Read note
         <ArrowRight className="h-4 w-4" />
@@ -124,7 +124,7 @@ export default function Notes() {
                     type="button"
                     onClick={() => setCategory(c)}
                     className={cx(
-                      'rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors',
+                      'rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors',
                       category === c
                         ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-200'
                         : 'border-slate-700/80 bg-slate-900/60 text-slate-400 hover:border-slate-600 hover:text-slate-200',
@@ -141,7 +141,7 @@ export default function Notes() {
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search titles & topics…"
-                  className="w-full rounded-full border border-slate-700/80 bg-slate-900/60 py-2 pl-9 pr-4 text-sm text-slate-200 placeholder:text-slate-500 focus:border-emerald-500/50 focus:outline-none"
+                  className="w-full rounded-full border border-slate-700/80 bg-slate-900/60 py-2 pl-9 pr-4 text-base text-slate-200 placeholder:text-slate-500 focus:border-emerald-500/50 focus:outline-none"
                 />
               </label>
             </div>

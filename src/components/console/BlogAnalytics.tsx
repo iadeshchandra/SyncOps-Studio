@@ -846,9 +846,9 @@ export default function BlogAnalytics() {
         <p className="mt-6 text-xs font-semibold uppercase tracking-wide text-slate-500">
           Posts published per month — last 6 months
         </p>
-        <div className="mt-3 flex items-end gap-3 sm:gap-5">
+        <div className="mt-3 flex flex-wrap items-end gap-3 sm:gap-5">
           {months.map((m) => (
-            <div key={m.key} className="flex w-14 flex-col items-center">
+            <div key={m.key} className="flex w-10 flex-col items-center sm:w-14">
               <span className="font-mono text-xs text-slate-300">{m.count}</span>
               <div className="mt-1 flex h-20 w-full items-end rounded-sm bg-slate-900/70">
                 <div

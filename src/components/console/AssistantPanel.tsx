@@ -260,7 +260,7 @@ function BriefSection({
                       {item.send.decision}
                     </p>
                     <input
-                      className="field mt-2 !py-1.5 text-xs"
+                      className="input-dark mt-2"
                       value={edits[item.id]?.subject ?? item.send.subject}
                       onChange={(e) =>
                         setEdits((prev) => ({
@@ -274,7 +274,7 @@ function BriefSection({
                       aria-label="Email subject"
                     />
                     <textarea
-                      className="field mt-1.5 min-h-[118px] text-xs leading-relaxed"
+                      className="input-dark mt-1.5 min-h-[118px] leading-relaxed"
                       value={edits[item.id]?.body ?? item.send.body}
                       onChange={(e) =>
                         setEdits((prev) => ({
@@ -600,7 +600,7 @@ export default function AssistantPanel({
                 }}
                 rows={1}
                 placeholder="Ask about your studio…"
-                className="field max-h-28 flex-1 resize-none"
+                className="input-dark max-h-28 flex-1 resize-none"
               />
               <button
                 type="submit"

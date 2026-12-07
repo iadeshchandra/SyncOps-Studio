@@ -70,7 +70,7 @@ function CommentRow({
         <button
           type="button"
           onClick={() => onReply(comment)}
-          className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 transition-colors hover:text-emerald-300"
+          className="-my-1.5 mt-2 inline-flex items-center gap-1.5 py-1.5 text-xs font-semibold text-slate-400 transition-colors hover:text-emerald-300"
         >
           <Reply className="h-3.5 w-3.5" /> Reply
         </button>
@@ -269,7 +269,7 @@ export default function NoteComments({ postId }: { postId: string }) {
                     <button
                       type="button"
                       onClick={() => setReplyTo(null)}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-slate-400 transition-colors hover:text-slate-200"
+                      className="-my-1.5 inline-flex items-center gap-1 py-1.5 text-xs font-semibold text-slate-400 transition-colors hover:text-slate-200"
                     >
                       <X className="h-3.5 w-3.5" /> Cancel reply
                     </button>

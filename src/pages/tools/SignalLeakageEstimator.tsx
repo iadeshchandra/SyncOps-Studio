@@ -197,7 +197,7 @@ export default function SignalLeakageEstimator() {
             </label>
             <input
               id="sle-spend" type="range" min="500" max="500000" step="500" value={sliderSpend}
-              className="mt-2 w-full accent-cyan-400"
+              className="slider-dark mt-2"
               onChange={(e) => { markStarted(); setSpend(e.target.value); }}
             />
             <input
@@ -214,7 +214,7 @@ export default function SignalLeakageEstimator() {
             </label>
             <input
               id="sle-roas" type="range" min="1" max="5" step="0.1" value={sliderRoas}
-              className="mt-2 w-full accent-cyan-400"
+              className="slider-dark mt-2"
               onChange={(e) => { markStarted(); setRoas(e.target.value); }}
             />
             <input

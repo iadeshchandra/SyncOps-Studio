@@ -163,7 +163,7 @@ export default function Header() {
       </div>
 
       {open && (
-        <div className="border-t border-slate-800/80 bg-slate-950/95 backdrop-blur-xl lg:hidden">
+        <div className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-slate-800/80 bg-slate-950/95 backdrop-blur-xl lg:hidden">
           <nav className="space-y-1 px-4 py-4" aria-label="Mobile">
             {JUMPS.map((j) => (
               <JumpLink

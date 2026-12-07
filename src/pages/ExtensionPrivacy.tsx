@@ -44,7 +44,7 @@ function Inline({ text }: { text: string }) {
           return (
             <code
               key={i}
-              className="rounded bg-slate-800/80 px-1.5 py-0.5 font-mono text-[0.85em] text-emerald-200"
+              className="break-all rounded bg-slate-800/80 px-1.5 py-0.5 font-mono text-[0.85em] text-emerald-200"
             >
               {part.slice(1, -1)}
             </code>
@@ -83,7 +83,7 @@ function PolicyBody({ body }: { body: string }) {
         flush(`b-${bi}-${li}`);
         if (line.trim()) {
           out.push(
-            <p key={`p-${bi}-${li}`} className="leading-relaxed">
+            <p key={`p-${bi}-${li}`} className="break-words leading-relaxed">
               <Inline text={line} />
             </p>,
           );
@@ -172,19 +172,19 @@ export default function ExtensionPrivacy() {
             <h2 className="flex items-center gap-2 text-sm font-semibold text-emerald-200">
               <ShieldCheck className="h-4 w-4" /> The short version
             </h2>
-            <p className="mt-2 leading-relaxed text-slate-200">{policy.summary}</p>
+            <p className="mt-2 break-words leading-relaxed text-slate-200">{policy.summary}</p>
           </div>
         )}
 
         {policy.intro && (
-          <p className="mt-8 leading-relaxed text-slate-300">{policy.intro}</p>
+          <p className="mt-8 break-words leading-relaxed text-slate-300">{policy.intro}</p>
         )}
 
         {/* ---- Limited Use — verbatim regulatory statement ---- */}
         {policy.limitedUse && (
           <div className="mt-8 rounded-lg border border-slate-700 bg-slate-900/60 p-5">
             <h2 className="text-sm font-semibold text-slate-100">Limited Use disclosure</h2>
-            <p className="mt-2 leading-relaxed text-slate-300">{policy.limitedUse}</p>
+            <p className="mt-2 break-words leading-relaxed text-slate-300">{policy.limitedUse}</p>
             <p className="mt-3 text-xs leading-relaxed text-slate-500">
               This statement is published in the form required by the Chrome Web Store User
               Data Policy.

@@ -875,9 +875,9 @@ function HireModal({ prefill, onClose }: { prefill: HirePrefill; onClose: () => 
                       {selectedPackage ? selectedPackage.priceLabel : '—'}
                     </span>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">{urlField.summaryLabel}</span>
-                    <span className="font-mono text-slate-200">{storeUrl.trim() || '—'}</span>
+                  <div className="flex justify-between gap-3">
+                    <span className="shrink-0 text-slate-500">{urlField.summaryLabel}</span>
+                    <span className="min-w-0 truncate font-mono text-slate-200">{storeUrl.trim() || '—'}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-500">Monthly ad spend</span>

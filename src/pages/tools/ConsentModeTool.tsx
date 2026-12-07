@@ -256,8 +256,8 @@ export default function ConsentModeTool() {
               onClick={() => setTab(key)}
               className={
                 tab === key
-                  ? 'rounded-lg border border-emerald-400/70 bg-emerald-500/15 px-4 py-2 text-sm font-semibold text-emerald-200 transition-colors'
-                  : 'rounded-lg border border-slate-700 px-4 py-2 text-sm font-semibold text-slate-300 transition-colors hover:border-slate-500'
+                  ? 'rounded-lg border border-emerald-400/70 bg-emerald-500/15 px-4 py-2.5 text-sm font-semibold text-emerald-200 transition-colors'
+                  : 'rounded-lg border border-slate-700 px-4 py-2.5 text-sm font-semibold text-slate-300 transition-colors hover:border-slate-500'
               }
             >
               {label}
@@ -497,7 +497,7 @@ export default function ConsentModeTool() {
                   <button
                     type="button"
                     onClick={() => doCopy(block.key, block.text)}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-900/60 px-3 py-1.5 text-xs font-semibold text-slate-200 transition-colors hover:border-slate-500"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-900/60 px-3 py-2.5 text-xs font-semibold text-slate-200 transition-colors hover:border-slate-500"
                   >
                     <Copy className="h-3.5 w-3.5" />
                     {copied === block.key ? 'Copied' : 'Copy'}

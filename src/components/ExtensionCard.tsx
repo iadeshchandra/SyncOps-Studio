@@ -107,7 +107,7 @@ export default function ExtensionCard({ rec }: { rec: ExtensionRecord }) {
       <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-slate-800/80 pt-4">
         {action &&
           (action.download ? (
-            <a href={action.href} className="btn-primary !px-4 !py-2 text-sm" download>
+            <a href={action.href} className="btn-primary !px-4 !py-2.5 text-sm" download>
               <Download className="h-4 w-4" /> {action.label}
             </a>
           ) : (
@@ -115,14 +115,14 @@ export default function ExtensionCard({ rec }: { rec: ExtensionRecord }) {
               href={action.href}
               target="_blank"
               rel="noreferrer"
-              className="btn-primary !px-4 !py-2 text-sm"
+              className="btn-primary !px-4 !py-2.5 text-sm"
             >
               {action.label}
             </a>
           ))}
         <Link
           to={extensionPath(rec)}
-          className="inline-flex items-center gap-1 text-sm font-semibold text-cyan-300 transition-colors hover:text-cyan-200"
+          className="inline-flex items-center gap-1 py-1 text-sm font-semibold text-cyan-300 transition-colors hover:text-cyan-200"
         >
           Details
           <ArrowUpRight className="h-4 w-4" />
@@ -130,7 +130,7 @@ export default function ExtensionCard({ rec }: { rec: ExtensionRecord }) {
         {privacyUrl && (
           <Link
             to={privacyUrl}
-            className="text-sm font-medium text-slate-400 transition-colors hover:text-slate-200"
+            className="py-1 text-sm font-medium text-slate-400 transition-colors hover:text-slate-200"
           >
             Privacy
           </Link>

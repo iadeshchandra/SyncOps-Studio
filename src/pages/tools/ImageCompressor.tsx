@@ -433,7 +433,7 @@ export default function ImageCompressor() {
                   step={0.05}
                   value={quality}
                   disabled={format === 'png'}
-                  className="w-full accent-emerald-400 disabled:opacity-40"
+                  className="slider-dark disabled:opacity-40"
                   onChange={(e) => { markStarted(); setQuality(Number(e.target.value)); }}
                 />
                 <p className="mt-2 text-xs leading-relaxed text-slate-400">

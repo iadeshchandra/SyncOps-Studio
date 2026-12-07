@@ -358,7 +358,7 @@ export default function UtmBuilder() {
               key={m}
               type="button"
               onClick={() => { markStarted(); setMode(m); }}
-              className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
+              className={`rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors ${
                 mode === m ? 'bg-emerald-500/15 text-emerald-200 border border-emerald-400/70' : 'border border-slate-700 text-slate-300 hover:border-slate-500'
               }`}
             >
@@ -390,7 +390,7 @@ export default function UtmBuilder() {
               </>
             )}
 
-            <div className="mt-5 grid grid-cols-2 gap-3">
+            <div className="mt-5 grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
               <div>
                 <label htmlFor="utm-source" className="label-dark block">Source</label>
                 <input id="utm-source" className="input-dark" value={source} onChange={(e) => { markStarted(); setPresetId(CUSTOM_PRESET.id); setSource(e.target.value); }} />
@@ -406,7 +406,7 @@ export default function UtmBuilder() {
 
             {/* Term and content apply in both modes — single and bulk
                 build the same parameters, so the fields are shared. */}
-            <div className="mt-5 grid grid-cols-2 gap-3">
+            <div className="mt-5 grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
               <div>
                 <label htmlFor="utm-term" className="label-dark block">Term (optional)</label>
                 <input id="utm-term" className="input-dark" value={term} onChange={(e) => { markStarted(); setTerm(e.target.value); }} />

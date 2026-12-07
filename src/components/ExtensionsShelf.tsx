@@ -116,7 +116,7 @@ function KeyCeremony({
           </code>
           <button
             type="button"
-            className="btn-ghost !px-3 !py-1.5 text-xs"
+            className="btn-ghost !px-3 !py-2 text-xs"
             onClick={() => {
               void navigator.clipboard?.writeText(rawKey);
               setCopied(true);
@@ -126,7 +126,7 @@ function KeyCeremony({
           </button>
           <button
             type="button"
-            className="btn-ghost !px-3 !py-1.5 text-xs"
+            className="btn-ghost !px-3 !py-2 text-xs"
             onClick={() => {
               setRawKey('');
               setStage('idle');
@@ -158,7 +158,7 @@ function KeyCeremony({
               </span>
               <button
                 type="button"
-                className="btn-ghost !px-2.5 !py-1.5 text-xs"
+                className="btn-ghost !px-2.5 !py-2 text-xs"
                 disabled={busy}
                 onClick={() => void generate()}
               >
@@ -166,7 +166,7 @@ function KeyCeremony({
               </button>
               <button
                 type="button"
-                className="btn-ghost !px-2.5 !py-1.5 text-xs"
+                className="btn-ghost !px-2.5 !py-2 text-xs"
                 onClick={() => setStage('idle')}
               >
                 Keep current key
@@ -175,7 +175,7 @@ function KeyCeremony({
           ) : (
             <button
               type="button"
-              className="btn-ghost !px-2.5 !py-1.5 text-xs"
+              className="btn-ghost !px-2.5 !py-2 text-xs"
               onClick={() => setStage('confirm')}
             >
               <KeyRound className="h-3.5 w-3.5" /> Reissue key
@@ -187,7 +187,7 @@ function KeyCeremony({
           <p className="text-sm text-amber-200">No key yet — this license is waiting for yours.</p>
           <button
             type="button"
-            className="btn-primary !px-3 !py-1.5 text-xs"
+            className="btn-primary !px-3 !py-2 text-xs"
             disabled={busy}
             onClick={() => void generate()}
           >
@@ -260,7 +260,7 @@ function LicenseDevices({
                   {d.status === 'active' && (
                     <button
                       type="button"
-                      className="btn-ghost ml-auto !px-2.5 !py-1 text-xs"
+                      className="btn-ghost ml-auto !px-2.5 !py-2 text-xs"
                       disabled={busyId === docId}
                       onClick={() => onDeactivate(d)}
                     >
