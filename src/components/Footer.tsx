@@ -28,7 +28,7 @@ function JumpLink({ to, children }: { to: string; children: ReactNode }) {
     <a
       href={to}
       onClick={handle}
-      className="block py-1 text-sm text-slate-400 transition-colors hover:text-slate-100"
+      className="block py-1.5 text-sm text-slate-400 transition-colors hover:text-slate-100"
     >
       {children}
     </a>
@@ -46,7 +46,7 @@ export default function Footer() {
             <Link
               key={l.to}
               to={l.to}
-              className="block py-1 text-sm text-slate-400 transition-colors hover:text-slate-100"
+              className="block py-1.5 text-sm text-slate-400 transition-colors hover:text-slate-100"
             >
               {l.label}
             </Link>
@@ -55,25 +55,25 @@ export default function Footer() {
 
         <div>
           <p className="eyebrow mb-4">Services</p>
-          <Link to="/services/capi" className="block py-1 text-sm text-slate-400 transition-colors hover:text-slate-100">
+          <Link to="/services/capi" className="block py-1.5 text-sm text-slate-400 transition-colors hover:text-slate-100">
             Server-Side Tracking & CAPI Setup
           </Link>
-          <Link to="/services/analytics" className="block py-1 text-sm text-slate-400 transition-colors hover:text-slate-100">
+          <Link to="/services/analytics" className="block py-1.5 text-sm text-slate-400 transition-colors hover:text-slate-100">
             Analytics &amp; Pixel Setup
           </Link>
-          <Link to="/services/appdev" className="block py-1 text-sm text-slate-400 transition-colors hover:text-slate-100">
+          <Link to="/services/appdev" className="block py-1.5 text-sm text-slate-400 transition-colors hover:text-slate-100">
             AI-Accelerated App Builds
           </Link>
-          <Link to="/services/chatgpt-ads" className="block py-1 text-sm text-slate-400 transition-colors hover:text-slate-100">
+          <Link to="/services/chatgpt-ads" className="block py-1.5 text-sm text-slate-400 transition-colors hover:text-slate-100">
             ChatGPT Ads Measurement
           </Link>
-          <Link to="/services/deep-test" className="block py-1 text-sm text-slate-400 transition-colors hover:text-slate-100">
+          <Link to="/services/deep-test" className="block py-1.5 text-sm text-slate-400 transition-colors hover:text-slate-100">
             Deep Test for AI-Built Apps
           </Link>
-          <Link to="/services/assurance" className="block py-1 text-sm text-slate-400 transition-colors hover:text-slate-100">
+          <Link to="/services/assurance" className="block py-1.5 text-sm text-slate-400 transition-colors hover:text-slate-100">
             Measurement Assurance
           </Link>
-          <Link to="/quote" className="block py-1 text-sm text-slate-400 transition-colors hover:text-slate-100">
+          <Link to="/quote" className="block py-1.5 text-sm text-slate-400 transition-colors hover:text-slate-100">
             Get a Quote
           </Link>
           <JumpLink to="#pricing">Single-Platform CAPI Setup</JumpLink>
@@ -83,13 +83,13 @@ export default function Footer() {
 
         <div>
           <p className="eyebrow mb-4">Resources</p>
-          <Link to="/labs" className="block py-1 text-sm text-slate-400 transition-colors hover:text-slate-100">
+          <Link to="/labs" className="block py-1.5 text-sm text-slate-400 transition-colors hover:text-slate-100">
             Payload builder
           </Link>
-          <Link to="/labs" className="block py-1 text-sm text-slate-400 transition-colors hover:text-slate-100">
+          <Link to="/labs" className="block py-1.5 text-sm text-slate-400 transition-colors hover:text-slate-100">
             CNAME record generator
           </Link>
-          <Link to="/client/login" className="block py-1 text-sm text-slate-400 transition-colors hover:text-slate-100">
+          <Link to="/client/login" className="block py-1.5 text-sm text-slate-400 transition-colors hover:text-slate-100">
             Client login
           </Link>
         </div>

@@ -756,7 +756,7 @@ export default function OrdersTab() {
           onClick={() => !nBusy && setShowNew(false)}
         >
           <div
-            className="glass-strong w-full max-w-lg rounded-lg p-6"
+            className="glass-strong max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-lg p-6"
             onClick={(e) => e.stopPropagation()}
           >
             <p className="eyebrow">new_order</p>

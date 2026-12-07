@@ -65,7 +65,7 @@ function TerminalVisualizer() {
           <span className="h-2.5 w-2.5 rounded-full bg-amber-400/70" />
           <span className="h-2.5 w-2.5 rounded-full bg-emerald-500/70" />
         </span>
-        <span className="ml-2 flex items-center gap-1.5 font-mono text-[11px] text-slate-400">
+        <span className="ml-2 flex min-w-0 items-center gap-1.5 truncate font-mono text-[11px] text-slate-400">
           <Terminal className="h-3.5 w-3.5" />
           capi-sim — sample event stream · Meta Graph API v21.0
         </span>
@@ -76,7 +76,7 @@ function TerminalVisualizer() {
       </div>
       <div ref={scrollRef} className="h-72 overflow-y-auto px-4 py-3 font-mono text-[11px] leading-6">
         {lines.map((l) => (
-          <div key={l.id} className="whitespace-nowrap">
+          <div key={l.id} className="whitespace-normal break-all sm:whitespace-nowrap">
             <span className="text-slate-600">{l.time}</span>{' '}
             <span className="text-cyan-400">POST</span>{' '}
             <span className="text-slate-400">/v21.0/&lt;pixel_id&gt;/events</span>{' '}

@@ -776,12 +776,12 @@ export default function ExtensionDetail() {
                   href={d.store_url as string}
                   target="_blank"
                   rel="noreferrer"
-                  className="btn-primary !px-3.5 !py-1.5 text-sm"
+                  className="btn-primary !px-3.5 !py-2.5 text-sm"
                 >
                   Add to Chrome
                 </a>
               ) : d.zip_url ? (
-                <a href={d.zip_url} className="btn-primary !px-3.5 !py-1.5 text-sm" download>
+                <a href={d.zip_url} className="btn-primary !px-3.5 !py-2.5 text-sm" download>
                   <Download className="h-4 w-4" /> Download
                 </a>
               ) : (
@@ -1532,7 +1532,7 @@ export default function ExtensionDetail() {
               <img
                 src={lightbox.url}
                 alt={lightbox.alt}
-                className="max-h-[82vh] w-auto rounded-lg border border-slate-700 object-contain"
+                className="max-h-[82vh] max-w-[92vw] w-auto rounded-lg border border-slate-700 object-contain"
               />
               <figcaption className="mt-3 text-center text-sm leading-relaxed text-slate-400">
                 {lightbox.caption}

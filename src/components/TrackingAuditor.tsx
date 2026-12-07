@@ -81,7 +81,7 @@ function SampleReport() {
           )}
         >
           <span className="font-mono text-3xl font-black">C</span>
-          <span className="mt-0.5 whitespace-nowrap font-mono text-[8px] tracking-[0.12em] text-slate-500">
+          <span className="mt-0.5 whitespace-nowrap font-mono text-[9px] tracking-[0.12em] text-slate-500">
             SIGNAL HEALTH
           </span>
         </div>

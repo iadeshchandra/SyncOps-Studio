@@ -447,7 +447,7 @@ export default function OgPreviewGenerator() {
                 <p className="mt-1 font-semibold text-slate-100">{title.trim() || 'Your page title'}</p>
                 <p className="mt-1 text-sm leading-relaxed text-slate-400">{description.trim() || 'Your page description will show here.'}</p>
                 {imageUrl.trim() && !imageBroken && (
-                  <img src={imageUrl.trim()} alt="Share card image preview" className="mt-3 max-h-32 rounded object-cover" onError={markImageError} />
+                  <img src={imageUrl.trim()} alt="Share card image preview" className="mt-3 max-h-32 max-w-full rounded object-cover" onError={markImageError} />
                 )}
                 {imageUrl.trim() && imageBroken && (
                   <p className="mt-3 text-xs leading-relaxed text-rose-300">Image could not be loaded — check the URL</p>
@@ -461,7 +461,7 @@ export default function OgPreviewGenerator() {
                 <p className="font-semibold text-indigo-300">{title.trim() || 'Your page title'}</p>
                 <p className="mt-1 text-sm leading-relaxed text-slate-400">{description.trim() || 'Your page description will show here.'}</p>
                 {imageUrl.trim() && !imageBroken && (
-                  <img src={imageUrl.trim()} alt="Share card image preview" className="mt-3 max-h-40 rounded object-cover" onError={markImageError} />
+                  <img src={imageUrl.trim()} alt="Share card image preview" className="mt-3 max-h-40 max-w-full rounded object-cover" onError={markImageError} />
                 )}
                 {imageUrl.trim() && imageBroken && (
                   <p className="mt-3 text-xs leading-relaxed text-rose-300">Image could not be loaded — check the URL</p>

@@ -97,7 +97,7 @@ export default function RevisionModal({ open, onClose, onSubmit }: Props) {
       aria-label="Request scope revision"
     >
       <div
-        className="glass-strong w-full max-w-lg rounded-lg p-6 shadow-2xl"
+        className="glass-strong max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-lg p-6 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between">
@@ -107,7 +107,7 @@ export default function RevisionModal({ open, onClose, onSubmit }: Props) {
           </div>
           <button
             onClick={onClose}
-            className="rounded-md p-1.5 text-slate-500 transition-colors hover:bg-slate-800 hover:text-slate-200"
+            className="rounded-md p-2.5 text-slate-500 transition-colors hover:bg-slate-800 hover:text-slate-200"
             aria-label="Close"
           >
             <X className="h-5 w-5" />

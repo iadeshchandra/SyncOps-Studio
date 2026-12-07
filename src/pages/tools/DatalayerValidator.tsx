@@ -211,7 +211,7 @@ export default function DatalayerValidator() {
           rows={12}
           spellCheck={false}
           placeholder={'dataLayer.push({ event: "purchase", ecommerce: { … } })'}
-          className="mt-2 w-full rounded-lg border border-white/10 bg-slate-900/70 p-4 font-mono text-[13px] leading-relaxed text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-emerald-400/50"
+          className="mt-2 w-full rounded-lg border border-white/10 bg-slate-900/70 p-4 font-mono text-base leading-relaxed text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-emerald-400/50"
         />
       </label>
       <button

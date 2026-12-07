@@ -372,7 +372,7 @@ export default function TrackingChecker() {
               <label htmlFor="tc-paste" className="label-dark block">Page source (the &lt;head&gt; is where the truth lives)</label>
               <textarea
                 id="tc-paste"
-                className="input-dark mt-2 min-h-36 font-mono text-xs"
+                className="input-dark mt-2 min-h-36 font-mono"
                 placeholder="Paste your homepage source here — in your browser: right-click → View page source, copy the top part."
                 value={paste}
                 onChange={(e) => { markStarted(); setPaste(e.target.value); }}

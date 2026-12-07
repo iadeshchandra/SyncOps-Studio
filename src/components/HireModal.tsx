@@ -384,7 +384,7 @@ function HireModal({ prefill, onClose }: { prefill: HirePrefill; onClose: () => 
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-slate-700 text-slate-400 transition-colors hover:border-slate-500 hover:text-slate-100"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-slate-700 text-slate-400 transition-colors hover:border-slate-500 hover:text-slate-100"
             aria-label="Close"
           >
             <X className="h-4 w-4" />
