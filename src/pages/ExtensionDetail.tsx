@@ -864,9 +864,14 @@ export default function ExtensionDetail() {
                   {storeChipLabel(rec)}
                 </span>
               )}
-              <p className="text-center text-xs leading-relaxed text-slate-500">
-                No account, no sign-up, nothing collected.
-              </p>
+              {/* True only while the extension is free-only: the day a
+                  paid plan is published, buying needs an account, and
+                  this line must not promise otherwise. */}
+              {!(extPlans.plansPublished && extPlans.plans.some((plan) => plan.active)) && (
+                <p className="text-center text-xs leading-relaxed text-slate-500">
+                  No account, no sign-up, nothing collected.
+                </p>
+              )}
             </div>
           </div>
         </div>

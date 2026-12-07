@@ -12,16 +12,16 @@ import { useNavigate } from 'react-router-dom';
 import { X, ChevronLeft, ChevronRight, Check, AlertCircle, Loader2, Satellite, Radar, AppWindow, Bot, ScanSearch, ShieldCheck, ArrowRight } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { firestoreSdk, getDb, isDemoMode } from '../lib/firebase';
-import { makeOrderRef } from '../lib/portal';
+import { makeOrderRef, deliveryDaysForPackage } from '../lib/portal';
 import { useSiteConfig } from '../lib/siteConfig';
-import { displayPrice } from '../data/services';
+import { displayPrice, VERIFICATION_GUARANTEE } from '../data/services';
 import type { ServiceLine } from '../data/services';
 import { usePublicServiceLines } from '../lib/siteConfig';
 import { cx, fmtUSD } from '../lib/format';
 import { trackEvent } from '../lib/measurement';
 import { pingOrderAlert } from '../lib/leadAlert';
 import { sendOrderWelcome } from '../lib/welcome';
-import { buildOrderSummaryPdfBase64 } from '../lib/orderPdf';
+import { buildOrderSummaryPdfBase64, downloadOrderSummaryPdf, type OrderSummary } from '../lib/orderPdf';
 import { useAuth } from '../lib/auth';
 import { tooFastToBeHuman } from '../lib/leads';
 import { priceForPackageIn } from '../lib/pricing';
@@ -123,6 +123,75 @@ const SCOPES = [
   'Pinterest CAPI',
 ];
 
+/** Scope options per service line, in each line's own vocabulary — a
+ *  Deep Test client is not asked about "architecture", and an app client
+ *  is not asked which CAPI to install. The CAPI list is unchanged. */
+const SCOPES_BY_LINE: Record<string, { heading: string; options: string[] }> = {
+  capi: { heading: 'Architecture scope — select all that apply', options: SCOPES },
+  analytics: {
+    heading: 'Platforms & tools — select all that apply',
+    options: [
+      'Meta Pixel',
+      'TikTok Pixel',
+      'GA4 & Google Tag Manager',
+      'Google Ads conversions',
+      'Pinterest Tag',
+      'Server-side events',
+    ],
+  },
+  'deep-test': {
+    heading: 'What should we test — select all that apply',
+    options: [
+      'Meta (Facebook & Instagram)',
+      'TikTok',
+      'Google / GA4',
+      'Pinterest',
+      'Consent & privacy behaviour',
+      'Checkout & purchase flow',
+    ],
+  },
+  appdev: {
+    heading: 'What are we building — select all that apply',
+    options: [
+      'Web app',
+      'Mobile app (iOS / Android)',
+      'Internal tool or dashboard',
+      'Customer portal',
+      'AI feature or assistant',
+      'Not sure yet — advise me',
+    ],
+  },
+  'chatgpt-ads': {
+    heading: 'Feed & measurement — select all that apply',
+    options: [
+      'Product feed setup',
+      'Conversion measurement',
+      'ChatGPT / AI shopping surfaces',
+      'Catalogue cleanup',
+      'Ongoing feed care',
+    ],
+  },
+  assurance: {
+    heading: 'Platforms to watch — select all that apply',
+    options: ['Meta', 'TikTok', 'Google / GA4', 'Pinterest', 'Snapchat', 'Consent mode'],
+  },
+};
+
+/** The URL field adapts to the line: an app engagement may have no site
+ *  yet (optional), a Deep Test is OF a site (labelled so), everything
+ *  else keeps the store URL the CAPI flow always asked for. */
+const URL_FIELD_BY_LINE: Record<
+  string,
+  { label: string; summaryLabel: string; required: boolean; missingMsg: string }
+> = {
+  capi: { label: 'Store URL', summaryLabel: 'Store', required: true, missingMsg: 'Enter your store URL, e.g. brand.com.' },
+  analytics: { label: 'Store URL', summaryLabel: 'Store', required: true, missingMsg: 'Enter your store URL, e.g. brand.com.' },
+  'deep-test': { label: 'Site to test', summaryLabel: 'Site to test', required: true, missingMsg: 'Enter the site to test, e.g. brand.com.' },
+  appdev: { label: 'Website or app link (if one exists)', summaryLabel: 'Website / app link', required: false, missingMsg: '' },
+  'chatgpt-ads': { label: 'Store URL', summaryLabel: 'Store', required: true, missingMsg: 'Enter your store URL, e.g. brand.com.' },
+  assurance: { label: 'Store URL', summaryLabel: 'Store', required: true, missingMsg: 'Enter your store URL, e.g. brand.com.' },
+};
+
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const LINE_ICONS: Record<string, LucideIcon> = {
@@ -164,6 +233,10 @@ function HireModal({ prefill, onClose }: { prefill: HirePrefill; onClose: () => 
   const [launchDate, setLaunchDate] = useState('');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  // Guests retype their email once: a typo here orphans the order from
+  // the account they later create with the correct address. Signed-in
+  // clients skip it — their address comes from the account itself.
+  const [confirmEmail, setConfirmEmail] = useState('');
 
   // A signed-in client should never re-type who they are: prefill the
   // contact step from their account (only into fields still empty, so
@@ -187,8 +260,16 @@ function HireModal({ prefill, onClose }: { prefill: HirePrefill; onClose: () => 
   // session is a legitimate second purchase.
   const [trap, setTrap] = useState('');
   const [fakeSubmit, setFakeSubmit] = useState(false);
+  // The just-saved order's summary, kept so a guest can download the
+  // order-summary PDF from the confirmation (they have no verified
+  // inbox to receive it at, and no portal until they sign in).
+  const [summaryData, setSummaryData] = useState<OrderSummary | null>(null);
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [pdfFailed, setPdfFailed] = useState(false);
   const shownAt = useRef(Date.now());
   const line = serviceLines.find((l) => l.id === lineId) ?? serviceLines[0];
+  const scopeConfig = SCOPES_BY_LINE[lineId] ?? SCOPES_BY_LINE.capi;
+  const urlField = URL_FIELD_BY_LINE[lineId] ?? URL_FIELD_BY_LINE.capi;
 
   // Single source of truth: packages come from useServiceLines()
   // (console-editable via the Services tab), so the modal can never quote
@@ -206,6 +287,9 @@ function HireModal({ prefill, onClose }: { prefill: HirePrefill; onClose: () => 
     if (id === lineId) return;
     setLineId(id);
     setPackageId('');
+    // Scope options are per-line; selections from another line's list
+    // would ride into the order as nonsense.
+    setScope([]);
   };
 
   useEffect(() => {
@@ -228,10 +312,18 @@ function HireModal({ prefill, onClose }: { prefill: HirePrefill; onClose: () => 
     if (s === 0 && !packageId) return 'Select a package to continue.';
     if (s === 2) {
       const u = storeUrl.trim();
-      if (!u || !u.includes('.')) return 'Enter your store URL, e.g. brand.com.';
+      if (urlField.required && (!u || !u.includes('.'))) return urlField.missingMsg;
+      if (!urlField.required && u && !u.includes('.'))
+        return 'That link doesn’t look complete — paste the full address, or leave it blank.';
     }
     if (s === 3 && name.trim().length < 2) return 'Enter your name.';
     if (s === 3 && !EMAIL_RE.test(email.trim())) return 'Enter a valid email address.';
+    if (
+      s === 3 &&
+      !user &&
+      confirmEmail.trim().toLowerCase() !== email.trim().toLowerCase()
+    )
+      return 'The confirmation email doesn’t match — retype the same address.';
     return '';
   };
 
@@ -286,7 +378,11 @@ function HireModal({ prefill, onClose }: { prefill: HirePrefill; onClose: () => 
       targetLaunchDate: launchDate,
       notes: notes.trim(),
       createdAt: now,
-      deadlineAt: now + 14 * 86400000,
+      // The deadline comes from the promise the book itself makes for
+      // this package (lib/portal DELIVERY_DAYS, each entry cited to its
+      // source line) — never a flat 14 days for a 48-hour test or a
+      // six-week build.
+      deadlineAt: now + deliveryDaysForPackage(packageId) * 86400000,
       activity: [
         {
           kind: 'created',
@@ -318,6 +414,17 @@ function HireModal({ prefill, onClose }: { prefill: HirePrefill; onClose: () => 
       // the panel's own buttons close it (Back to site / Open your project portal).
       setSubmittedId(id);
       setSubmittedRef(refCode);
+      const summary: OrderSummary = {
+        ref: refCode,
+        createdAt: now,
+        clientName: payload.clientName,
+        clientEmail: payload.clientEmail,
+        packageName,
+        brandUrl: payload.brandUrl || undefined,
+        status: payload.status,
+        priceLabel: selectedPackage?.priceLabel,
+      };
+      setSummaryData(summary);
       trackEvent('order_created', {
         package_id: packageId,
         order_ref: refCode,
@@ -333,16 +440,7 @@ function HireModal({ prefill, onClose }: { prefill: HirePrefill; onClose: () => 
       pingOrderAlert(line.name, packageName, selectedPackage?.priceLabel ?? '');
       if (user) {
         void (async () => {
-          const pdf = await buildOrderSummaryPdfBase64({
-            ref: refCode,
-            createdAt: now,
-            clientName: payload.clientName,
-            clientEmail: payload.clientEmail,
-            packageName,
-            brandUrl: payload.brandUrl || undefined,
-            status: payload.status,
-            priceLabel: selectedPackage?.priceLabel,
-          });
+          const pdf = await buildOrderSummaryPdfBase64(summary);
           await sendOrderWelcome(id, pdf);
         })().catch(() => {
           /* fire-and-forget — the order itself is already saved */
@@ -483,6 +581,97 @@ function HireModal({ prefill, onClose }: { prefill: HirePrefill; onClose: () => 
                 Reference <span className="text-cyan-300">{submittedRef || submittedId}</span> — keep it for your
                 records.
               </p>
+              {!fakeSubmit && selectedPackage && (
+                <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-slate-300">
+                  Package price:{' '}
+                  <span className="font-mono font-bold text-slate-100">
+                    {selectedPackage.priceLabel}
+                  </span>{' '}
+                  — payable in your project portal, never on this page.
+                </p>
+              )}
+              <p className="mx-auto mt-3 max-w-md text-xs leading-relaxed text-slate-400">
+                {VERIFICATION_GUARANTEE}
+              </p>
+              <p className="mx-auto mt-3 max-w-md text-xs leading-relaxed text-slate-500">
+                This order is covered by the{' '}
+                <a
+                  href="/terms"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-cyan-400 underline decoration-cyan-800 underline-offset-2"
+                >
+                  Terms &amp; Refunds
+                </a>
+                .
+              </p>
+              {!fakeSubmit && (
+                <div className="mx-auto mt-8 max-w-md text-left">
+                  <p className="label-dark">To open your project</p>
+                  <ol className="space-y-3">
+                    {[
+                      {
+                        t: 'Create your account — or sign in — with this exact email',
+                        d: `Use ${email.trim().toLowerCase()} — the address this order is filed under.`,
+                      },
+                      {
+                        t: 'Verify your email',
+                        d: 'Click the link sent to your inbox. Your project stays locked until you do — that lock protects it.',
+                      },
+                      {
+                        t: 'Open your project',
+                        d: 'Milestones, files, messages and your payment ledger all live in the portal.',
+                      },
+                      {
+                        t: 'Pay the balance in the portal',
+                        d: 'The payment details live only there — never trust payment details sent by email.',
+                      },
+                      {
+                        t: 'Submit your payment claim',
+                        d: 'Enter the transaction ID with your order reference, and the studio verifies it and credits your ledger.',
+                      },
+                    ].map((s, i) => (
+                      <li key={s.t} className="flex gap-3">
+                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-slate-700 bg-slate-900/60 font-mono text-[11px] font-bold text-slate-300">
+                          {i + 1}
+                        </span>
+                        <span>
+                          <span className="block text-sm font-semibold text-slate-100">{s.t}</span>
+                          <span className="mt-0.5 block text-sm text-slate-400">{s.d}</span>
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                  {!user && summaryData && (
+                    <div className="mt-6 text-center">
+                      <button
+                        type="button"
+                        disabled={pdfBusy}
+                        onClick={async () => {
+                          setPdfBusy(true);
+                          setPdfFailed(false);
+                          const ok = await downloadOrderSummaryPdf(summaryData);
+                          setPdfBusy(false);
+                          if (!ok) setPdfFailed(true);
+                        }}
+                        className="btn-ghost !px-4 !py-2.5 disabled:opacity-50"
+                      >
+                        {pdfBusy ? 'Preparing…' : 'Download order summary (PDF)'}
+                      </button>
+                      {pdfFailed && (
+                        <p className="mt-2 text-xs leading-relaxed text-rose-300">
+                          The PDF couldn&apos;t be built in this browser — your reference
+                          above is the durable record; keep a note of it.
+                        </p>
+                      )}
+                      <p className="mt-2 text-xs leading-relaxed text-slate-500">
+                        No account yet — this PDF is your copy of the order until your
+                        portal is open.
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           ) : (
             <>
@@ -567,9 +756,9 @@ function HireModal({ prefill, onClose }: { prefill: HirePrefill; onClose: () => 
 
           {step === 1 && (
             <div>
-              <p className="label-dark">Architecture scope — select all that apply</p>
+              <p className="label-dark">{scopeConfig.heading}</p>
               <div className="grid gap-3 sm:grid-cols-2">
-                {SCOPES.map((s) => {
+                {scopeConfig.options.map((s) => {
                   const active = scope.includes(s);
                   return (
                     <button
@@ -604,14 +793,20 @@ function HireModal({ prefill, onClose }: { prefill: HirePrefill; onClose: () => 
             <div className="space-y-5">
               <div>
                 <label htmlFor="hire-url" className="label-dark">
-                  Store URL *
+                  {urlField.label}
+                  {urlField.required && (
+                    <>
+                      {' '}
+                      <span className="text-rose-300" aria-hidden="true">*</span>
+                    </>
+                  )}
                 </label>
                 <input
                   id="hire-url"
                   type="text"
                   value={storeUrl}
                   onChange={(e) => setStoreUrl(e.target.value)}
-                  placeholder="brand.com"
+                  placeholder={urlField.required ? 'brand.com' : 'Optional — leave blank if there isn’t one yet'}
                   className="input-dark font-mono"
                   autoComplete="off"
                   spellCheck={false}
@@ -675,7 +870,13 @@ function HireModal({ prefill, onClose }: { prefill: HirePrefill; onClose: () => 
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-500">Store</span>
+                    <span className="text-slate-500">Price</span>
+                    <span className="font-mono font-bold text-emerald-300">
+                      {selectedPackage ? selectedPackage.priceLabel : '—'}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-500">{urlField.summaryLabel}</span>
                     <span className="font-mono text-slate-200">{storeUrl.trim() || '—'}</span>
                   </div>
                   <div className="flex justify-between">
@@ -707,6 +908,11 @@ function HireModal({ prefill, onClose }: { prefill: HirePrefill; onClose: () => 
                 </div>
               </div>
 
+              <p className="rounded-lg border border-emerald-800/50 bg-emerald-950/30 px-4 py-3 text-xs leading-relaxed text-emerald-100/90">
+                <ShieldCheck className="mr-1.5 inline h-4 w-4 text-emerald-300" />
+                {VERIFICATION_GUARANTEE}
+              </p>
+
               <div>
                 <label htmlFor="hire-name" className="label-dark">
                   Your name <span className="text-rose-300" aria-hidden="true">*</span>
@@ -735,6 +941,26 @@ function HireModal({ prefill, onClose }: { prefill: HirePrefill; onClose: () => 
                   autoComplete="email"
                 />
               </div>
+              {!user && (
+                <div>
+                  <label htmlFor="hire-email-confirm" className="label-dark">
+                    Confirm email *
+                  </label>
+                  <input
+                    id="hire-email-confirm"
+                    type="email"
+                    value={confirmEmail}
+                    onChange={(e) => setConfirmEmail(e.target.value)}
+                    placeholder="Retype the same address"
+                    className="input-dark"
+                    autoComplete="email"
+                  />
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
+                    Your project is keyed to this address — a typo here would lock you out
+                    of the portal you open next.
+                  </p>
+                </div>
+              )}
               <div>
                 <label htmlFor="hire-notes" className="label-dark">
                   Anything we should know
@@ -777,7 +1003,18 @@ function HireModal({ prefill, onClose }: { prefill: HirePrefill; onClose: () => 
             </div>
           </div>
         ) : (
-        <div className="flex items-center justify-between gap-3 border-t border-slate-800/80 px-6 py-4">
+        <div className="border-t border-slate-800/80">
+          {step === STEPS.length - 1 && (
+            <p className="px-6 pt-4 text-center text-xs leading-relaxed text-slate-400">
+              Submitting places your project in intake — nothing is charged here. Payments are
+              made directly to the studio and verified by hand; the{' '}
+              <a href="/terms" target="_blank" rel="noreferrer" className="text-cyan-400 underline decoration-cyan-800 underline-offset-2">
+                Terms &amp; Refunds
+              </a>{' '}
+              explain exactly how that works.
+            </p>
+          )}
+          <div className="flex items-center justify-between gap-3 px-6 py-4">
           <button
             type="button"
             onClick={back}
@@ -799,25 +1036,16 @@ function HireModal({ prefill, onClose }: { prefill: HirePrefill; onClose: () => 
             >
               {submitting ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" /> Deploying…
+                  <Loader2 className="h-4 w-4 animate-spin" /> Submitting…
                 </>
               ) : (
                 <>
-                  Submit Architecture Order <Check className="h-4 w-4" />
+                  Submit order <Check className="h-4 w-4" />
                 </>
               )}
             </button>
           )}
-          {!submittedId && step === STEPS.length - 1 && (
-            <p className="px-6 pb-4 text-center text-xs leading-relaxed text-slate-400">
-              Submitting places your project in intake — nothing is charged here. Payments are
-              made directly to the studio and verified by hand; the{' '}
-              <a href="/terms" target="_blank" rel="noreferrer" className="text-cyan-400 underline decoration-cyan-800 underline-offset-2">
-                Terms &amp; Refunds
-              </a>{' '}
-              explain exactly how that works.
-            </p>
-          )}
+          </div>
         </div>
         )}
       </div>

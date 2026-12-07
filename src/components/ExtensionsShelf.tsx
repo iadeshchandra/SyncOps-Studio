@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  AlertTriangle,
   ArrowRight,
   CheckCircle2,
   Copy,
   KeyRound,
   Loader2,
   Puzzle,
+  RefreshCw,
 } from 'lucide-react';
 import { usePublicExtensions } from '../lib/extensions';
 import {
@@ -290,12 +292,14 @@ export default function ExtensionsShelf({ uid }: { uid: string }) {
   const [deviceBusy, setDeviceBusy] = useState('');
   const [deviceError, setDeviceError] = useState('');
   const [loaded, setLoaded] = useState(false);
+  const [loadError, setLoadError] = useState(false);
 
   const load = useCallback(async () => {
     if (!uid) {
       setLoaded(true);
       return;
     }
+    setLoadError(false);
     try {
       const [p, l] = await Promise.all([myPurchases(uid), myLicenses(uid)]);
       setPurchases(p);
@@ -313,7 +317,10 @@ export default function ExtensionsShelf({ uid }: { uid: string }) {
         /* devices stay an empty list — the empty state explains why */
       }
     } catch {
-      /* an unreadable shelf renders as the browse line, never a crash */
+      /* a failed read is NOT an empty shelf: a paying customer must never
+         be told they own nothing because a read failed. The error state
+         below renders instead of the browse line. */
+      setLoadError(true);
     } finally {
       setLoaded(true);
     }
@@ -349,6 +356,29 @@ export default function ExtensionsShelf({ uid }: { uid: string }) {
     extensions.find((e) => e.identity.slug === slug)?.identity.name ?? slug;
 
   if (!loaded) return null;
+
+  if (loadError && purchases.length === 0 && licenses.length === 0) {
+    return (
+      <div className="glass mt-6 rounded-lg p-6 text-center" role="alert">
+        <AlertTriangle className="mx-auto h-6 w-6 text-amber-400" />
+        <p className="mt-3 text-sm font-semibold text-slate-100">
+          Your extensions couldn&apos;t be loaded
+        </p>
+        <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-slate-400">
+          The read failed — that is not the same as owning nothing. Your purchases and
+          licenses are safe on the studio&apos;s side; this shelf just couldn&apos;t
+          reach them.
+        </p>
+        <button
+          type="button"
+          onClick={() => void load()}
+          className="btn-ghost mt-4 px-4 py-2.5 text-sm"
+        >
+          <RefreshCw className="h-4 w-4" /> Retry
+        </button>
+      </div>
+    );
+  }
 
   if (purchases.length === 0 && licenses.length === 0) {
     return (

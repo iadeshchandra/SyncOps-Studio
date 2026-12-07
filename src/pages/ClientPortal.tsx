@@ -23,6 +23,9 @@ import {
   ListChecks,
   Wallet,
   Circle,
+  Copy,
+  Check,
+  ShieldAlert,
 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { isDemoMode } from '../lib/firebase';
@@ -39,6 +42,7 @@ import {
   updateOrder,
   getIntakeForm,
   saveIntakeForm,
+  stagesForOrder,
 } from '../lib/portal';
 import { ACCESS_CHECKLIST, checklistProgress } from '../lib/checklist';
 import OrderFiles from '../components/OrderFiles';
@@ -108,10 +112,44 @@ function Skeleton() {
   );
 }
 
+/** A small copy button for a payment detail (number, account details):
+ *  manual transcription is where payment mistakes — and phishing
+ *  substitutions — happen, so every detail the client must retype gets
+ *  one of these. */
+function CopyValue({ value, label }: { value: string; label: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      type="button"
+      aria-label={`Copy ${label}`}
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(value);
+          setCopied(true);
+          setTimeout(() => setCopied(false), 1600);
+        } catch {
+          /* clipboard unavailable — the value stays on screen to copy by hand */
+        }
+      }}
+      className="ml-2 inline-flex items-center gap-1 rounded border border-slate-700/80 bg-slate-900/60 px-2 py-1 align-middle text-[11px] font-semibold text-slate-300 transition-colors hover:border-slate-500 hover:text-slate-100"
+    >
+      {copied ? (
+        <>
+          <Check className="h-3 w-3 text-emerald-400" /> Copied
+        </>
+      ) : (
+        <>
+          <Copy className="h-3 w-3" /> Copy
+        </>
+      )}
+    </button>
+  );
+}
+
 export default function ClientPortal() {
   const lines = useServiceLines();
   const { id } = useParams();
-  const { user, signOut } = useAuth();
+  const { user, signOut, resendVerification } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
@@ -160,6 +198,10 @@ export default function ClientPortal() {
   });
   const [intakeBusy, setIntakeBusy] = useState(false);
   const [intakeSaved, setIntakeSaved] = useState(false);
+  const [intakeError, setIntakeError] = useState<string | null>(null);
+  const [invoiceError, setInvoiceError] = useState(false);
+  const [verifySent, setVerifySent] = useState(false);
+  const [verifyBusy, setVerifyBusy] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -312,6 +354,27 @@ export default function ClientPortal() {
     };
   }, [activeOrderId]);
 
+  // The claim form follows the payment region the client is looking at:
+  // when the region changes (picker or geo detection), the currency
+  // defaults to the region's currency and a method from another region
+  // is replaced with one from this region — a claim filed in the wrong
+  // currency/method pair is a reconciliation problem for everyone.
+  useEffect(() => {
+    const region = PAY_REGIONS.find((r) => r.id === payRegion);
+    if (region) setCCurrency(region.currency);
+    const regionMethods = (paySettings?.methods ?? []).filter(
+      (m) => m.enabled && m.region === payRegion,
+    );
+    if (regionMethods.length > 0) {
+      setCMethod((prev) =>
+        regionMethods.some((m) => m.label === prev) ? prev : regionMethods[0].label,
+      );
+    }
+    // cMethod is intentionally not a dependency: picking "Bank transfer /
+    // Other" inside a region must not be overridden by this sync.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [payRegion, paySettings]);
+
   const toggleChecklist = async (itemId: string) => {
     if (!order) return;
     const next = { ...(order.checklist ?? {}), [itemId]: !order.checklist?.[itemId] };
@@ -327,14 +390,24 @@ export default function ClientPortal() {
     }
   };
 
+  const editIntake = (patch: Partial<typeof intake>) => {
+    setIntake((prev) => ({ ...prev, ...patch }));
+    setIntakeSaved(false);
+    setIntakeError(null);
+  };
+
   const handleSaveIntake = async () => {
     if (!order) return;
     setIntakeBusy(true);
+    setIntakeError(null);
     try {
       await saveIntakeForm(order.id, intake);
       setIntakeSaved(true);
     } catch {
       setIntakeSaved(false);
+      setIntakeError(
+        'Your requirements could not be saved — nothing was recorded. Check your connection and save again; the studio cannot see this form until it saves.',
+      );
     } finally {
       setIntakeBusy(false);
     }
@@ -438,6 +511,60 @@ export default function ClientPortal() {
   }
 
   if (!order || orderError) {
+    // The rules lock a project's reads to a VERIFIED email token. A
+    // signed-in-but-unverified client fails this read for a reason that
+    // has nothing to do with the email being wrong — telling them it is
+    // strands a paying client at the exact door the confirmation sent
+    // them to. Show the real cause and the way through it.
+    if (user && user.emailVerified === false && orderError) {
+      return (
+        <div className="flex min-h-screen items-center justify-center bg-slate-950 px-4">
+          <div className="glass max-w-md rounded-lg p-8 text-center">
+            <ShieldAlert className="mx-auto h-10 w-10 text-amber-400" />
+            <h2 className="h-display mt-4 text-xl">Verify your email to open this project</h2>
+            <p className="mt-2 text-sm leading-relaxed text-slate-400">
+              You&apos;re signed in as{' '}
+              <span className="font-semibold text-slate-200">{user.email}</span> — the right
+              address. Your projects stay locked until the verification link sent to that
+              inbox is clicked; that lock is what stops anyone who registers with your
+              address from seeing your project.
+            </p>
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+              <button
+                type="button"
+                disabled={verifyBusy || verifySent}
+                onClick={async () => {
+                  setVerifyBusy(true);
+                  try {
+                    await resendVerification();
+                    setVerifySent(true);
+                  } catch {
+                    /* the button re-enables; the copy below stays honest */
+                  } finally {
+                    setVerifyBusy(false);
+                  }
+                }}
+                className="btn-primary inline-flex disabled:opacity-50"
+              >
+                {verifySent
+                  ? 'Verification email sent'
+                  : verifyBusy
+                    ? 'Sending…'
+                    : 'Resend verification email'}
+              </button>
+              <button onClick={handleSignOut} className="btn-ghost inline-flex px-4 py-2.5 text-sm">
+                <LogOut className="h-4 w-4" />
+                Sign out
+              </button>
+            </div>
+            <p className="mt-4 text-xs leading-relaxed text-slate-500">
+              After clicking the link in your inbox, reload this page and your project will
+              open. No link? Check spam for a message from SyncOps Studio.
+            </p>
+          </div>
+        </div>
+      );
+    }
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-950 px-4">
         <div className="glass max-w-md rounded-lg p-8 text-center">
@@ -529,7 +656,7 @@ export default function ClientPortal() {
         <div className="mt-6 grid gap-6 lg:grid-cols-[380px_1fr]">
           {/* left column */}
           <div className="space-y-6">
-            <MilestoneTracker stageIndex={order.stageIndex} />
+            <MilestoneTracker stageIndex={order.stageIndex} stages={stagesForOrder(order)} />
 
             <div className="glass rounded-lg p-6">
               <p className="eyebrow mb-1">project_meta</p>
@@ -595,6 +722,12 @@ export default function ClientPortal() {
                         <p className="flex items-center gap-2 text-sm font-semibold text-slate-100">
                           <Wallet className="h-4 w-4 text-emerald-400" /> How to pay
                         </p>
+                        <p className="mt-3 text-base leading-relaxed text-slate-200">
+                          Amount due:{' '}
+                          <span className="font-mono text-xl font-black text-slate-50">
+                            {fmtUSD(agreed - paid)} USD
+                          </span>
+                        </p>
                         <div className="mt-3 flex flex-wrap gap-1.5" role="tablist" aria-label="Payment region">
                           {PAY_REGIONS.map((r) => (
                             <button
@@ -620,6 +753,14 @@ export default function ClientPortal() {
                           detected from your connection — switch any time; you pay in{' '}
                           {PAY_REGIONS.find((r) => r.id === payRegion)?.currency}
                         </p>
+                        {payRegion !== 'INTL' && (
+                          <p className="mt-2 text-xs leading-relaxed text-slate-400">
+                            Your balance is in USD — pay the equivalent in{' '}
+                            {PAY_REGIONS.find((r) => r.id === payRegion)?.currency} at your
+                            bank&apos;s rate on the day you send. No rate is quoted here on
+                            purpose: the bank&apos;s rate on the day is the honest one.
+                          </p>
+                        )}
                         <div className="mt-3 space-y-3">
                           {paySettings.methods
                             .filter((m) => m.region === payRegion && m.enabled && (m.number || m.details || m.qrDataUrl || m.link))
@@ -637,10 +778,14 @@ export default function ClientPortal() {
                                   <p className="mt-2 text-sm text-slate-300">
                                     {m.type === 'upi' ? 'UPI ID' : 'Send Money to'}{' '}
                                     <span className="font-mono font-bold text-slate-50">{m.number}</span>
+                                    <CopyValue value={m.number} label={`${m.label} number`} />
                                   </p>
                                 )}
                                 {m.details && (
-                                  <p className="mt-2 text-sm text-slate-300">{m.details}</p>
+                                  <>
+                                    <p className="mt-2 text-sm text-slate-300">{m.details}</p>
+                                    <CopyValue value={m.details} label={`${m.label} account details`} />
+                                  </>
                                 )}
                                 {m.link && (
                                   <a
@@ -671,6 +816,11 @@ export default function ClientPortal() {
                           )}
                         </div>
                         <p className="telemetry mt-3">pay first, then submit the claim below — the studio verifies it</p>
+                        <p className="mt-2 flex items-start gap-1.5 text-xs leading-relaxed text-amber-300/90">
+                          <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                          Payment details only ever come from this portal — never trust
+                          payment details sent by email.
+                        </p>
                       </div>
                     )}
 
@@ -717,7 +867,7 @@ export default function ClientPortal() {
                             aria-label="Payment method"
                           >
                             {(paySettings?.methods ?? [])
-                              .filter((m) => m.enabled)
+                              .filter((m) => m.enabled && m.region === payRegion)
                               .map((m) => (
                                 <option key={m.id} value={m.label}>
                                   {m.label}
@@ -765,11 +915,26 @@ export default function ClientPortal() {
 
                     <button
                       type="button"
-                      onClick={() => openInvoice(order, agreed, paySettings)}
+                      onClick={() => {
+                        const ok = openInvoice(
+                          order,
+                          agreed,
+                          paySettings,
+                          lines.find((l) => l.id === order.serviceLine)?.name ??
+                            lines.find((l) => l.packages.some((p) => p.id === order.packageId))?.name,
+                        );
+                        setInvoiceError(!ok);
+                      }}
                       className="btn-ghost w-fit px-3.5 py-2 text-xs"
                     >
                       Download invoice (PDF)
                     </button>
+                    {invoiceError && (
+                      <p className="text-xs leading-relaxed text-rose-300">
+                        The invoice couldn&apos;t be opened or downloaded in this browser.
+                        Email the studio and we&apos;ll send it to you.
+                      </p>
+                    )}
 
                     {claims.length > 0 && (
                       <div className="space-y-1.5">
@@ -842,7 +1007,16 @@ export default function ClientPortal() {
 
           {/* right column */}
           <div className="space-y-6">
-            <SlaTimer deadlineAt={order.deadlineAt} />
+            <SlaTimer
+              deadlineAt={order.deadlineAt}
+              gateMet={
+                order.stageIndex > 0 ||
+                order.status !== 'intake' ||
+                (checklistProgress(order).total > 0 &&
+                  checklistProgress(order).done >= checklistProgress(order).total &&
+                  paidTotal(order) > 0)
+              }
+            />
 
             {(order.status === 'intake' || checklistProgress(order).done < checklistProgress(order).total) && (
               <div className="glass rounded-lg p-6">
@@ -895,7 +1069,7 @@ export default function ClientPortal() {
                     <input
                       type="text"
                       value={intake.storePlatform}
-                      onChange={(e) => { setIntake({ ...intake, storePlatform: e.target.value }); setIntakeSaved(false); }}
+                      onChange={(e) => editIntake({ storePlatform: e.target.value })}
                       placeholder="Store platform — Shopify / WooCommerce / other + store URL"
                       className="input-dark w-full"
                       aria-label="Store platform"
@@ -903,14 +1077,14 @@ export default function ClientPortal() {
                     <input
                       type="text"
                       value={intake.adAccountIds}
-                      onChange={(e) => { setIntake({ ...intake, adAccountIds: e.target.value }); setIntakeSaved(false); }}
+                      onChange={(e) => editIntake({ adAccountIds: e.target.value })}
                       placeholder="Ad account IDs — Meta / TikTok / Google (comma separated)"
                       className="input-dark w-full"
                       aria-label="Ad account IDs"
                     />
                     <textarea
                       value={intake.goals}
-                      onChange={(e) => { setIntake({ ...intake, goals: e.target.value }); setIntakeSaved(false); }}
+                      onChange={(e) => editIntake({ goals: e.target.value })}
                       rows={2}
                       placeholder="What must this tracking prove? (e.g. every Purchase in Meta matching Shopify, within 5%)"
                       className="input-dark w-full"
@@ -919,14 +1093,14 @@ export default function ClientPortal() {
                     <input
                       type="text"
                       value={intake.assetsNote}
-                      onChange={(e) => { setIntake({ ...intake, assetsNote: e.target.value }); setIntakeSaved(false); }}
+                      onChange={(e) => editIntake({ assetsNote: e.target.value })}
                       placeholder="Brand assets — logo/product feed links, or note what you will send"
                       className="input-dark w-full"
                       aria-label="Brand assets"
                     />
                     <textarea
                       value={intake.anythingElse}
-                      onChange={(e) => { setIntake({ ...intake, anythingElse: e.target.value }); setIntakeSaved(false); }}
+                      onChange={(e) => editIntake({ anythingElse: e.target.value })}
                       rows={2}
                       placeholder="Anything else the studio should know before starting?"
                       className="input-dark w-full"
@@ -943,6 +1117,11 @@ export default function ClientPortal() {
                       {intakeBusy ? 'Saving…' : 'Save requirements'}
                     </button>
                     {intakeSaved && <span className="telemetry text-emerald-300">saved — the studio can see these</span>}
+                    {intakeError && (
+                      <span className="text-xs font-semibold leading-relaxed text-rose-300">
+                        {intakeError}
+                      </span>
+                    )}
                   </div>
                 </div>
               </div>

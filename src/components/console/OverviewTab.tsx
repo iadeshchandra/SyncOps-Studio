@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ClipboardList, Inbox, Rocket, Banknote, Loader2, TriangleAlert, BellRing, ArrowRight } from 'lucide-react';
-import { listOrders, listAttention, orderRef, STAGES, type Order, type AttentionItem } from '../../lib/portal';
+import { listOrders, listAttention, orderRef, stagesForOrder, type Order, type AttentionItem } from '../../lib/portal';
 import { agreedUsdIn } from '../../lib/pricing';
 import { useServiceLines } from '../../lib/siteConfig';
 import { firestoreSdk, getDb } from '../../lib/firebase';
@@ -286,7 +286,7 @@ export default function OverviewTab() {
                 <div className="shrink-0 text-right">
                   <p className="text-sm text-slate-300">{o.packageName || o.packageId}</p>
                   <p className="telemetry">
-                    {STAGES[o.stageIndex]?.title ?? `stage ${o.stageIndex}`} · {ageDays(o.createdAt)}
+                    {stagesForOrder(o)[o.stageIndex]?.title ?? `stage ${o.stageIndex}`} · {ageDays(o.createdAt)}
                   </p>
                 </div>
               </li>

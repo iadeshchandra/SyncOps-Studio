@@ -225,7 +225,13 @@ export const ALREADY_SENT_NOTE =
 
 /** Save a lead from a public capture form (Auditor / Tracking Checker / Quote). Never throws;
  *  resolves true only when the lead was actually persisted. */
-export async function saveLead(input: Omit<Lead, 'id' | 'createdAt'>): Promise<boolean> {
+/**
+ * Saves a lead and resolves with the created document's id (the local
+ * demo id in demo mode), or null when the save failed. Callers that show
+ * the visitor a reference (the quote flow) use this; everyone else keeps
+ * using saveLead's boolean.
+ */
+export async function saveLeadWithId(input: Omit<Lead, 'id' | 'createdAt'>): Promise<string | null> {
   try {
     // Entry-page attribution: stamped here, in the single funnel every
     // capture point passes through, and only when a valid entry page
@@ -241,22 +247,28 @@ export async function saveLead(input: Omit<Lead, 'id' | 'createdAt'>): Promise<b
       const { addDoc, collection, serverTimestamp } = await firestoreSdk();
       // The create rule binds createdAt == request.time, so the live
       // write must carry a server timestamp, never a client clock.
-      await addDoc(collection(liveDb, 'leads'), { ...stamped, createdAt: serverTimestamp() });
-    } else {
-      const leads = readJSON<Lead[]>(LOCAL_KEY, []);
-      leads.unshift({
-        ...stamped,
-        createdAt: Date.now(),
-        id: `lead_${Date.now().toString(36)}`,
-      });
-      writeJSON(LOCAL_KEY, leads);
+      const ref = await addDoc(collection(liveDb, 'leads'), { ...stamped, createdAt: serverTimestamp() });
+      await logAudit('leads.capture', `${input.email} · ${input.domain} · score ${input.score}`);
+      return ref.id;
     }
+    const localId = `lead_${Date.now().toString(36)}`;
+    const leads = readJSON<Lead[]>(LOCAL_KEY, []);
+    leads.unshift({
+      ...stamped,
+      createdAt: Date.now(),
+      id: localId,
+    });
+    writeJSON(LOCAL_KEY, leads);
     await logAudit('leads.capture', `${input.email} · ${input.domain} · score ${input.score}`);
-    return true;
+    return localId;
   } catch {
-    /* lead capture must never break the auditor — but the caller must know */
-    return false;
+    /* lead capture must never break the caller — but the caller must know */
+    return null;
   }
+}
+
+export async function saveLead(input: Omit<Lead, 'id' | 'createdAt'>): Promise<boolean> {
+  return (await saveLeadWithId(input)) !== null;
 }
 
 /** All leads, newest first. Owner-only in live mode (rules-enforced). */

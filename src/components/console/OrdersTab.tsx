@@ -14,7 +14,7 @@ import {
   createOrderByOwner,
   appendActivity,
   paidTotal,
-  STAGES,
+  stagesForOrder,
   orderRef,
   VERIFICATION_RESULT_LABELS,
   type Order,
@@ -230,7 +230,7 @@ export default function OrdersTab() {
   const handleStage = (order: Order, stageIndex: number) =>
     mutate(
       async () => {
-        const activity = appendActivity(order, 'stage', `Stage advanced to S${stageIndex + 1} · ${STAGES[stageIndex]?.title ?? ''}`, 'architect');
+        const activity = appendActivity(order, 'stage', `Stage advanced to S${stageIndex + 1} · ${stagesForOrder(order)[stageIndex]?.title ?? ''}`, 'architect');
         await updateOrder(order.id, { stageIndex, activity });
         setSelected((s) => (s && s.id === order.id ? { ...s, stageIndex, activity } : s));
       },
@@ -677,7 +677,7 @@ export default function OrdersTab() {
               <span className="telemetry">{o.brandUrl}</span>
               <span className="telemetry">{fmtUSD(o.adSpend)}</span>
               <span className="telemetry">
-                S{o.stageIndex + 1} · {STAGES[o.stageIndex]?.title ?? '?'}
+                S{o.stageIndex + 1} · {stagesForOrder(o)[o.stageIndex]?.title ?? '?'}
               </span>
               <span className="telemetry">{ageDays(o.createdAt)}</span>
             </div>
@@ -720,7 +720,7 @@ export default function OrdersTab() {
                 <td className="telemetry px-4 py-3">{fmtUSD(o.adSpend)}</td>
                 <td className="px-4 py-3">
                   <span className="telemetry rounded border border-slate-700 bg-slate-900/70 px-2 py-0.5">
-                    S{o.stageIndex + 1} · {STAGES[o.stageIndex]?.title ?? '?'}
+                    S{o.stageIndex + 1} · {stagesForOrder(o)[o.stageIndex]?.title ?? '?'}
                   </span>
                 </td>
                 <td className="px-4 py-3">
@@ -895,7 +895,7 @@ export default function OrdersTab() {
             <div className="mt-5">
               <p className="label-dark">Milestone stage</p>
               <div className="flex flex-wrap gap-2">
-                {STAGES.map((s, i) => (
+                {stagesForOrder(selected).map((s, i) => (
                   <button
                     key={s.title}
                     type="button"
@@ -1280,7 +1280,15 @@ export default function OrdersTab() {
                 </p>
                 <button
                   type="button"
-                  onClick={() => openInvoice(selected, priceOf(selected, lines), paySettings)}
+                  onClick={() =>
+                    openInvoice(
+                      selected,
+                      priceOf(selected, lines),
+                      paySettings,
+                      lines.find((l) => l.id === selected.serviceLine)?.name ??
+                        lines.find((l) => l.packages.some((p) => p.id === selected.packageId))?.name,
+                    )
+                  }
                   className="btn-ghost ml-auto px-3.5 py-2 text-xs"
                 >
                   Download invoice (PDF)

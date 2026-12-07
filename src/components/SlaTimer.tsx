@@ -4,13 +4,54 @@ import { cx } from '../lib/format';
 
 const HOUR = 3_600_000;
 
-export default function SlaTimer({ deadlineAt }: { deadlineAt: number }) {
+export default function SlaTimer({
+  deadlineAt,
+  gateMet = true,
+}: {
+  deadlineAt: number;
+  /** False while the order's start gate is unmet (payment not yet
+   *  verified, or access not yet complete): the handover clock has not
+   *  started, so the timer says exactly that instead of counting down
+   *  against a date the client cannot influence yet. */
+  gateMet?: boolean;
+}) {
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
   }, []);
+
+  if (!gateMet) {
+    return (
+      <div className="rounded-xl border border-slate-700/60 bg-slate-900/40 p-5 backdrop-blur-xl">
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5">
+            <Timer className="h-5 w-5 text-slate-400" />
+            <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-slate-400">
+              Estimated Handover
+            </p>
+          </div>
+          <p className="telemetry hidden sm:block">
+            sla_target:{' '}
+            {new Date(deadlineAt).toLocaleDateString('en-US', {
+              month: 'short',
+              day: 'numeric',
+              year: 'numeric',
+            })}
+          </p>
+        </div>
+        <p className="mt-3 font-mono text-2xl font-black tracking-tight text-slate-200 sm:text-3xl">
+          Clock not started
+        </p>
+        <p className="mt-2 text-[13px] leading-relaxed text-slate-400">
+          The handover clock starts when your payment is verified and your access is in.
+          Until then, the target date above is a planning estimate — not a countdown you
+          can fall behind on.
+        </p>
+      </div>
+    );
+  }
 
   const remaining = deadlineAt - now;
   const overdue = remaining <= 0;

@@ -1,18 +1,25 @@
 import { Check } from 'lucide-react';
-import { STAGES } from '../lib/portal';
+import { STAGES, type StageInfo } from '../lib/portal';
 import { cx } from '../lib/format';
 
-export default function MilestoneTracker({ stageIndex }: { stageIndex: number }) {
+export default function MilestoneTracker({
+  stageIndex,
+  stages = STAGES,
+}: {
+  stageIndex: number;
+  /** The order's own line stages (stagesForOrder) — CAPI set by default. */
+  stages?: StageInfo[];
+}) {
   return (
     <div className="glass rounded-xl p-6">
       <p className="eyebrow mb-1">project_milestones</p>
       <h3 className="h-display text-lg">Build Progress</h3>
 
       <ol className="mt-6">
-        {STAGES.map((stage, i) => {
+        {stages.map((stage, i) => {
           const done = i < stageIndex;
           const active = i === stageIndex;
-          const last = i === STAGES.length - 1;
+          const last = i === stages.length - 1;
           return (
             <li key={stage.title} className="relative flex gap-4 pb-8 last:pb-0">
               {!last && (

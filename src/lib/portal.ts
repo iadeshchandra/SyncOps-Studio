@@ -1,4 +1,5 @@
 import { firestoreSdk, getDb, isDemoMode } from './firebase';
+import { SERVICE_LINES } from '../data/services';
 
 export interface ActivityEvent {
   kind: string;
@@ -55,6 +56,9 @@ export interface Order {
   brandUrl: string;
   packageId: string;
   packageName: string;
+  /** Service line id (written at order creation; older orders may lack it —
+   *  stagesForOrder falls back to deriving the line from the package). */
+  serviceLine?: string;
   status: string;
   stageIndex: number;
   adSpend: number;
@@ -179,7 +183,14 @@ export interface RevisionRequest {
   status: 'pending' | 'approved' | 'declined';
 }
 
-export const STAGES: { title: string; desc: string }[] = [
+export interface StageInfo {
+  title: string;
+  desc: string;
+}
+
+/** The CAPI line's stages — also the fallback set for any order whose
+ *  line cannot be determined. */
+export const STAGES: StageInfo[] = [
   {
     title: 'Written Scoping',
     desc: 'Scoping exchange opened in writing; full tracking audit locked to your store.',
@@ -201,6 +212,199 @@ export const STAGES: { title: string; desc: string }[] = [
     desc: 'Credentials vault delivered; 99.99% SLA clock starts.',
   },
 ];
+
+/** Milestone stages per service line — every set has five stages so a
+ *  stored stageIndex means the same depth of progress on every line.
+ *  Written in each line's own vocabulary: a Deep Test client should never
+ *  watch a "Server Provisioning" stage, and an app client should never be
+ *  asked for a store URL's worth of tracking stages. */
+export const STAGES_BY_LINE: Record<string, StageInfo[]> = {
+  capi: STAGES,
+  analytics: [
+    {
+      title: 'Written Scoping',
+      desc: 'Scoping exchange opened in writing; the platforms, properties and events to be measured are locked to your funnel.',
+    },
+    {
+      title: 'Tag & Pixel Setup',
+      desc: 'GTM container structured and every pixel placed — Meta, GA4 and your ad platforms, wired in funnel order.',
+    },
+    {
+      title: 'Consent & Event Wiring',
+      desc: 'Consent Mode wired to your banner, and every standard and custom event mapped and named consistently.',
+    },
+    {
+      title: 'Event QA & Verification',
+      desc: 'Every event fired in test mode and checked in each platform\u2019s own test tools before we call it done.',
+    },
+    {
+      title: 'Handover & Support',
+      desc: 'Container exports, event map and handover doc delivered; your support window starts.',
+    },
+  ],
+  appdev: [
+    {
+      title: 'Written Scoping',
+      desc: 'Scope, screens and the definition of done agreed in writing — fixed price, no open ends.',
+    },
+    {
+      title: 'Design & Architecture',
+      desc: 'User flows, data model and the build plan mapped before code starts.',
+    },
+    {
+      title: 'Build',
+      desc: 'Your app built in working increments — real software you can click, not mock-ups.',
+    },
+    {
+      title: 'QA & Launch',
+      desc: 'Full QA pass, deployment and launch support; your app live on your own accounts.',
+    },
+    {
+      title: 'Handover & Fix Window',
+      desc: 'Code, docs and credentials handed over — you own 100% of it; the post-launch fix window starts.',
+    },
+  ],
+  'chatgpt-ads': [
+    {
+      title: 'Written Scoping',
+      desc: 'Your ChatGPT Ads account, markets and conversion events agreed in writing.',
+    },
+    {
+      title: 'Pixel & Events Setup',
+      desc: 'Measurement Pixel placed via GTM and your standard events mapped to the funnel.',
+    },
+    {
+      title: 'Conversions API & Dedup',
+      desc: 'Server-side Conversions API wired and deduplicated against the pixel on one shared event_id.',
+    },
+    {
+      title: 'Verification',
+      desc: 'Events proven in test mode and on real transactions — duplicates counted once, matches checked.',
+    },
+    {
+      title: 'Handover & Signal Health',
+      desc: 'Event map and QA evidence delivered; reporting and signal-health monitoring begin.',
+    },
+  ],
+  'deep-test': [
+    {
+      title: 'Test Scoping',
+      desc: 'Your app, test accounts and the flows that matter most are agreed in writing before testing starts.',
+    },
+    {
+      title: 'Full Walk & Probes',
+      desc: 'Every screen walked, every flow clicked; security probes run as a stranger and as a signed-in user.',
+    },
+    {
+      title: 'Findings Verified',
+      desc: 'Every issue reproduced and evidence-backed — no guesses, no padding — and ranked by danger.',
+    },
+    {
+      title: 'Report Delivered',
+      desc: 'Your plain-words report lands: what we found, why it matters, and the fix for each finding.',
+    },
+    {
+      title: 'Clarification Round',
+      desc: 'One written clarification round on the report — questions answered in plain words.',
+    },
+  ],
+  assurance: [
+    {
+      title: 'Onboarding Check',
+      desc: 'Your current setup is re-tested end to end, so the first month starts from a verified baseline.',
+    },
+    {
+      title: 'Monthly Re-test',
+      desc: 'Every live event re-tested in each platform\u2019s own test tools, every month.',
+    },
+    {
+      title: 'Drift Report',
+      desc: 'Anything broken or drifted is flagged in your portal in plain words, with the impact.',
+    },
+    {
+      title: 'Small Repairs',
+      desc: 'Small tag and pixel repairs made inside the service — no new project needed.',
+    },
+    {
+      title: 'Monthly Proof Note',
+      desc: 'A one-page note in your portal: what was checked, what was found, what was fixed.',
+    },
+  ],
+};
+
+/** The service line a package belongs to, from the published book. */
+export function lineIdForPackageId(packageId: string | undefined): string | undefined {
+  if (!packageId) return undefined;
+  return SERVICE_LINES.find((l) => l.packages.some((p) => p.id === packageId))?.id;
+}
+
+/** Stages for a service line id — CAPI set for anything unknown. */
+export function stagesForLine(lineId: string | undefined): StageInfo[] {
+  return (lineId && STAGES_BY_LINE[lineId]) || STAGES;
+}
+
+/** Stages for an order: its stored line wins; older orders without one
+ *  derive the line from their package; anything else gets the CAPI set. */
+export function stagesForOrder(order: {
+  serviceLine?: string;
+  packageId?: string;
+}): StageInfo[] {
+  return stagesForLine(order.serviceLine ?? lineIdForPackageId(order.packageId));
+}
+
+/**
+ * Delivery window per package, in days from order placement. Every number
+ * is derived ONLY from a promise the published book or the FAQ itself
+ * states — cited per entry. Packages whose copy states no delivery
+ * promise use the 14-day default and are marked as such.
+ */
+export const DELIVERY_DAYS: Record<string, number> = {
+  // FAQ timing answer: "typically ships in 7–10 days from the scoping
+  // sign-off" — the outer bound, so the portal never promises day 7.
+  'single-capi-node': 10,
+  // FAQ timing answer: "Omnichannel stacks run 2–3 weeks" — outer bound.
+  'omnichannel-stack': 21,
+  // FAQ timing answer: "Enterprise deployments are scoped individually" —
+  // 30 is a labelled placeholder estimate until scoping sets the real date.
+  'enterprise-cloud-run': 30,
+  // Book states no delivery promise (only a 7-day post-handover support
+  // window) — 14-day default.
+  'pixel-foundation': 14,
+  // Book states no delivery promise — 14-day default.
+  'full-funnel-tracking': 14,
+  // Book states no delivery promise — 14-day default.
+  'measurement-partner': 14,
+  // Book: "Scoped MVP delivered in 2 weeks."
+  'mvp-sprint': 14,
+  // Book: "Full product build, 4–6 weeks" — outer bound.
+  'product-build': 42,
+  // Ongoing partnership; book states no delivery promise — 14-day default.
+  'studio-partner': 14,
+  // Book states no delivery promise — 14-day default.
+  'chatgpt-ads-addon': 14,
+  // Book states no delivery promise — 14-day default.
+  'chatgpt-ads-setup': 14,
+  // Book states no delivery promise (its 30 days are post-setup signal
+  // monitoring, not delivery) — 14-day default.
+  'chatgpt-ads-partner': 14,
+  // Book: "Report within 48 hours."
+  'deep-test-essentials': 2,
+  // Book: "Report within 4 business days" — 4 business days span at most
+  // 6 calendar days, and the deadline is a calendar timestamp.
+  'deep-test-full': 6,
+  // Inherits Full Deep Test's report timing ("Everything in Full Deep Test").
+  'deep-test-verify': 6,
+  // Monthly service; book states no first-delivery promise — 14-day default.
+  'assurance-monthly': 14,
+};
+
+export const DEFAULT_DELIVERY_DAYS = 14;
+
+/** Delivery window (days) for a package id — 14 when the book is silent. */
+export function deliveryDaysForPackage(packageId: string | undefined): number {
+  if (!packageId) return DEFAULT_DELIVERY_DAYS;
+  return DELIVERY_DAYS[packageId] ?? DEFAULT_DELIVERY_DAYS;
+}
 
 const DAY = 86_400_000;
 const NOW = Date.now();
@@ -313,6 +517,7 @@ export async function getOrder(id: string): Promise<Order | null> {
     brandUrl: String(d.brandUrl ?? ''),
     packageId: String(d.packageId ?? ''),
     packageName: String(d.packageName ?? ''),
+    serviceLine: typeof d.serviceLine === 'string' ? d.serviceLine : undefined,
     status: String(d.status ?? 'In Progress'),
     stageIndex: Number(d.stageIndex ?? 0),
     adSpend: Number(d.adSpend ?? 0),
@@ -863,6 +1068,7 @@ function mapOrder(id: string, d: Record<string, unknown>): Order {
     brandUrl: String(d.brandUrl ?? ''),
     packageId: String(d.packageId ?? ''),
     packageName: String(d.packageName ?? ''),
+    serviceLine: typeof d.serviceLine === 'string' ? d.serviceLine : undefined,
     status: String(d.status ?? 'In Progress'),
     stageIndex: Number(d.stageIndex ?? 0),
     adSpend: Number(d.adSpend ?? 0),

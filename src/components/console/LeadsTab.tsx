@@ -494,7 +494,7 @@ export default function LeadsTab() {
                 </div>
                 <div className="mt-2 flex items-center justify-between gap-3">
                   <p className="break-all font-mono text-xs text-slate-300">{l.domain}</p>
-                  <p className="telemetry whitespace-nowrap">{formatTs(l.createdAt)}</p>
+                  <p className="telemetry whitespace-nowrap">ref {l.id.slice(0, 8)} · {formatTs(l.createdAt)}</p>
                 </div>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <span className="inline-flex items-center rounded border border-slate-700/60 bg-slate-900/60 px-2 py-0.5 font-mono text-[11px] text-slate-300">
@@ -627,7 +627,7 @@ export default function LeadsTab() {
                         {scoreLabel(l)}
                       </span>
                     </td>
-                    <td className="telemetry whitespace-nowrap px-4 py-3">{formatTs(l.createdAt)}</td>
+                    <td className="telemetry whitespace-nowrap px-4 py-3">ref {l.id.slice(0, 8)} · {formatTs(l.createdAt)}</td>
                     <td className="px-4 py-3 text-right">
                       {l.source === 'auditor' && (
                         <button

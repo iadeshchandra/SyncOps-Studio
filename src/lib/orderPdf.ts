@@ -165,3 +165,28 @@ export async function buildOrderSummaryPdfBase64(order: OrderSummary): Promise<s
     return null;
   }
 }
+
+/** Downloads the same order summary as a PDF file, in the browser.
+ *  Guests have no verified address to email and (until they sign in) no
+ *  portal to re-open — the confirmation screen is their one chance to
+ *  keep a durable copy of the order record. Resolves false when the PDF
+ *  could not be built, so the caller can say so honestly. */
+export async function downloadOrderSummaryPdf(order: OrderSummary): Promise<boolean> {
+  const base64 = await buildOrderSummaryPdfBase64(order);
+  if (!base64) return false;
+  try {
+    const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+    const blob = new Blob([bytes], { type: 'application/pdf' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `syncops-order-${order.ref}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    return true;
+  } catch {
+    return false;
+  }
+}

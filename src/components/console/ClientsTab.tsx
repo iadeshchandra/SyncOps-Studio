@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Loader2, X, Mail, StickyNote, ArrowRight } from 'lucide-react';
-import { listOrders, orderRef, STAGES, type Order } from '../../lib/portal';
+import { listOrders, orderRef, stagesForOrder, type Order } from '../../lib/portal';
 import { summarizeClients, getClientNote, saveClientNote, type ClientSummary } from '../../lib/clients';
 import { loadProfileByEmail, setPhoneVerified, type ClientProfile } from '../../lib/profile';
 import { fmtUSD, cx } from '../../lib/format';
@@ -257,7 +257,7 @@ export default function ClientsTab() {
                   <span className="font-semibold text-slate-100">{o.packageName || o.packageId}</span>
                   <span className="telemetry text-cyan-300/80">{orderRef(o)}</span>
                   <span className="telemetry">
-                    S{o.stageIndex + 1} · {STAGES[o.stageIndex]?.title ?? '?'}
+                    S{o.stageIndex + 1} · {stagesForOrder(o)[o.stageIndex]?.title ?? '?'}
                   </span>
                   <span
                     className={cx(

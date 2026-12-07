@@ -5,7 +5,7 @@ import Header from '../components/Header';
 import Footer from '../components/Footer';
 import { useConfigPageMeta } from '../lib/meta';
 import { usePublicServiceLines, useSiteConfig } from '../lib/siteConfig';
-import { saveLead, buildQuoteProblem, tooFastToBeHuman, hasLeadThrottle, setLeadThrottle, type QuoteFacts } from '../lib/leads';
+import { saveLeadWithId, buildQuoteProblem, tooFastToBeHuman, hasLeadThrottle, setLeadThrottle, type QuoteFacts } from '../lib/leads';
 import { pingQuoteAlert } from '../lib/leadAlert';
 import { postQuoteLeadToBrevo } from '../lib/brevo';
 import { trackEvent } from '../lib/measurement';
@@ -71,6 +71,7 @@ export default function Quote() {
     hasLeadThrottle('quote') ? 'sent' : 'idle',
   );
   const [alreadySent] = useState(() => hasLeadThrottle('quote'));
+  const [leadId, setLeadId] = useState<string | null>(null);
   const shownAt = useRef(Date.now());
   const [emailError, setEmailError] = useState(false);
 
@@ -114,7 +115,7 @@ export default function Quote() {
     // score 0 / grade '—': no assessment was made of this visitor — the
     // number is a record-shape placeholder, and every surface that shows
     // scores renders quote leads as "—" instead (LeadsTab, the brief).
-    const saved = await saveLead({
+    const newLeadId = await saveLeadWithId({
       email: em,
       domain: line.name,
       score: 0,
@@ -122,7 +123,9 @@ export default function Quote() {
       source: 'quote',
       quote: facts,
     });
+    const saved = newLeadId !== null;
     if (saved) {
+      setLeadId(newLeadId);
       setLeadThrottle('quote');
       trackEvent('quote_requested', { source: 'quote', service_line: line.id, ad_spend_band: adSpendBand });
       pingQuoteAlert(line.name, adSpendBand);
@@ -165,6 +168,13 @@ export default function Quote() {
               <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-400">
                 Your request was already sent from this browser — the architect has it;
                 there is no need to send it again.
+              </p>
+            )}
+            {leadId && (
+              <p className="telemetry mt-4">
+                Reference <span className="text-cyan-300">{leadId.slice(0, 8)}</span> — quote
+                it if you write to the studio about this request, and either side can find
+                the conversation again.
               </p>
             )}
             <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-400">

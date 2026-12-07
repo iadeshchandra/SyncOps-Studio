@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Loader2, Inbox, ArrowRight } from 'lucide-react';
-import { listOrders, updateOrder, STAGES, type Order } from '../../lib/portal';
+import { listOrders, updateOrder, stagesForOrder, type Order } from '../../lib/portal';
 import { logAudit } from '../../lib/admin';
 import { useAuth } from '../../lib/auth';
 import MilestoneTracker from '../MilestoneTracker';
@@ -31,7 +31,7 @@ export default function ProjectsTab() {
   }, [refresh]);
 
   const advance = async (order: Order) => {
-    const next = Math.min(4, order.stageIndex + 1);
+    const next = Math.min(stagesForOrder(order).length - 1, order.stageIndex + 1);
     if (next === order.stageIndex) return;
     setAdvancing(order.id);
     try {
@@ -106,7 +106,7 @@ export default function ProjectsTab() {
                   </>
                 ) : (
                   <>
-                    Advance to {STAGES[Math.min(4, o.stageIndex + 1)]?.title}
+                    Advance to {stagesForOrder(o)[Math.min(stagesForOrder(o).length - 1, o.stageIndex + 1)]?.title}
                     <ArrowRight className="h-4 w-4" />
                   </>
                 )}

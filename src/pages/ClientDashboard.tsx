@@ -16,7 +16,7 @@ import { useAuth } from '../lib/auth';
 import { loadProfile, profileProgress } from '../lib/profile';
 import type { ClientProfile } from '../lib/profile';
 import { useHireModal } from '../components/HireModal';
-import { listMyOrders, getOrderSignals, orderRef, STAGES } from '../lib/portal';
+import { listMyOrders, getOrderSignals, orderRef, stagesForOrder } from '../lib/portal';
 import type { Order, OrderSignals } from '../lib/portal';
 import { cx } from '../lib/format';
 
@@ -301,8 +301,8 @@ export default function ClientDashboard() {
                   <p className="telemetry mt-1">{r.order.brandUrl}</p>
                   <p className="mt-3 flex items-center gap-1.5 text-sm text-slate-400">
                     <Clock3 className="h-4 w-4 text-slate-500" />
-                    Stage {r.order.stageIndex + 1} of {STAGES.length} ·{' '}
-                    {STAGES[r.order.stageIndex]?.title ?? ''}
+                    Stage {r.order.stageIndex + 1} of {stagesForOrder(r.order).length} ·{' '}
+                    {stagesForOrder(r.order)[r.order.stageIndex]?.title ?? ''}
                     <span className="text-slate-600">·</span>
                     due{' '}
                     {new Date(r.order.deadlineAt).toLocaleDateString('en-US', {
