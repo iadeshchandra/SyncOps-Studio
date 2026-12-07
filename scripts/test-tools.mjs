@@ -758,9 +758,14 @@ console.log('Pipeline step deliverables inherit');
   const mergedSteps = withDefaultDeliverables([{ title: 'Audit', desc: 'Owner-edited desc', mono: 'owner mono' }]);
   check('pipeline: saved step without deliverables inherits the default list', JSON.stringify(mergedSteps[0].deliverables) === JSON.stringify(auditDefault.deliverables) && mergedSteps[0].deliverables.length === 3);
   check('pipeline: saved desc/mono always win over the default', mergedSteps[0].desc === 'Owner-edited desc' && mergedSteps[0].mono === 'owner mono');
-  // A step that carries its own list keeps it untouched.
+  // Deliverables are code-owned (the console step editor has no field for
+  // them): a saved step whose title matches a default renders the default's
+  // list even when a legacy saved list exists; a custom-titled step — no
+  // matching default — keeps its own list untouched.
   const own = [{ title: 'Audit', desc: 'd', mono: 'm', deliverables: ['Mine only'] }];
-  check('pipeline: saved step with its own deliverables keeps them', JSON.stringify(withDefaultDeliverables(own)[0].deliverables) === JSON.stringify(['Mine only']));
+  check('pipeline: title-matched step renders the default deliverables, not a legacy saved list', JSON.stringify(withDefaultDeliverables(own)[0].deliverables) === JSON.stringify(auditDefault.deliverables));
+  const custom = [{ title: 'Owner Custom Step', desc: 'd', mono: 'm', deliverables: ['Mine only'] }];
+  check('pipeline: custom-titled step keeps its own deliverables', JSON.stringify(withDefaultDeliverables(custom)[0].deliverables) === JSON.stringify(['Mine only']));
 }
 
 console.log('Tool visibility (console override map over code defaults)');

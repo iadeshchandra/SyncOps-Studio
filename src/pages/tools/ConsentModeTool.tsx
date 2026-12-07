@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { AlertTriangle, CheckCircle2, Copy, HelpCircle, Loader2, Mail, XCircle } from 'lucide-react';
 import Header from '../../components/Header';
 import Footer from '../../components/Footer';
@@ -229,9 +230,11 @@ export default function ConsentModeTool() {
   return (
     <div className="min-h-screen bg-slate-950">
       <Header />
-      <main id="main" className="mx-auto max-w-7xl px-4 pb-24 pt-16 sm:px-6">
-        <p className="eyebrow">Free tool · Consent Mode v2</p>
-        <h1 className="h-display mt-3 max-w-3xl text-4xl sm:text-5xl">Consent Mode v2 Checker &amp; Generator</h1>
+      <main id="main" className="mx-auto max-w-7xl px-4 pb-20 pt-12 sm:px-6">
+        <p className="eyebrow">
+          <Link to="/tools" className="hover:text-cyan-300">free studio tools</Link> · consent mode
+        </p>
+        <h1 className="h-display mt-2 text-3xl sm:text-4xl">Consent Mode v2 Checker &amp; Generator</h1>
         <p className="mt-4 max-w-2xl leading-relaxed text-slate-400">
           Since March 2024, Google requires four consent signals for ads features in the EEA — and the two new
           ones (<span className="font-mono text-slate-200">ad_user_data</span> and{' '}
@@ -253,8 +256,8 @@ export default function ConsentModeTool() {
               onClick={() => setTab(key)}
               className={
                 tab === key
-                  ? 'rounded-md bg-emerald-500 px-4 py-2.5 text-sm font-bold text-slate-950'
-                  : 'rounded-md border border-slate-700 bg-slate-900/60 px-4 py-2.5 text-sm font-semibold text-slate-200 transition-colors hover:border-slate-500'
+                  ? 'rounded-lg border border-emerald-400/70 bg-emerald-500/15 px-4 py-2 text-sm font-semibold text-emerald-200 transition-colors'
+                  : 'rounded-lg border border-slate-700 px-4 py-2 text-sm font-semibold text-slate-300 transition-colors hover:border-slate-500'
               }
             >
               {label}
@@ -275,13 +278,13 @@ export default function ConsentModeTool() {
                 rows={12}
                 spellCheck={false}
                 placeholder={"gtag('consent', 'default', {\n  ad_storage: 'denied',\n  ...\n});"}
-                className="mt-2 w-full rounded-md border border-slate-700 bg-slate-950/80 px-3.5 py-3 font-mono text-[13px] leading-relaxed text-slate-100 placeholder:text-slate-500 focus:border-emerald-600 focus:outline-none"
+                className="input-dark mt-2 font-mono leading-relaxed"
               />
               <div className="mt-4 flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={() => run(input)}
-                  className="rounded-md bg-emerald-500 px-5 py-2.5 text-sm font-bold text-slate-950 transition-colors hover:bg-emerald-400"
+                  className="btn-primary"
                 >
                   Check this snippet
                 </button>
@@ -475,7 +478,7 @@ export default function ConsentModeTool() {
                 step={100}
                 value={waitMs}
                 onChange={(e) => setWaitMs(Number(e.target.value))}
-                className="mt-2 w-40 rounded-md border border-slate-700 bg-slate-950/80 px-3.5 py-2.5 font-mono text-sm text-slate-100 focus:border-emerald-600 focus:outline-none"
+                className="mt-2 w-40 rounded-md border border-slate-700 bg-slate-950/80 px-3.5 py-2.5 font-mono text-base text-slate-100 focus:border-emerald-600 focus:outline-none"
               />
               <p className="mt-2 text-sm text-slate-400">500 is the common setting.</p>
             </div>

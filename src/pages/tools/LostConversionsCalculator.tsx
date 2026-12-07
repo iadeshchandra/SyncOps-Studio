@@ -241,12 +241,12 @@ export default function LostConversionsCalculator() {
               Conversions the platform misses: <span className="text-cyan-300">{missedPct}%</span>
             </label>
             <input
-              id="lc-missed" type="range" min="5" max="40" step="1" value={missedPct}
+              id="lc-missed" type="range" min="5" max="55" step="1" value={missedPct}
               className="w-full accent-cyan-400"
               onChange={(e) => { markStarted(); setMissedPct(Number(e.target.value)); }}
             />
             <p className="mt-1 flex justify-between text-xs text-slate-400">
-              <span>5% — light loss</span><span>40% — Safari-heavy store</span>
+              <span>5% — light loss</span><span>55% — TikTok-heavy traffic</span>
             </p>
           </div>
 

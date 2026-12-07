@@ -186,42 +186,44 @@ export default function DatalayerValidator() {
           ecommerce specification. Everything runs in your browser: nothing you paste is sent anywhere or stored.
         </p>
 
-      <div className="mt-8 flex flex-wrap gap-3">
+      <div className="glass mt-8 rounded-lg p-6">
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="button"
+            onClick={() => { setInput(GOOD_SAMPLE); run(GOOD_SAMPLE); }}
+            className="rounded-md border border-emerald-400/40 px-4 py-2 text-sm font-semibold text-emerald-200 transition hover:bg-emerald-400/10"
+          >
+            Try a correct purchase
+          </button>
+          <button
+            type="button"
+            onClick={() => { setInput(BROKEN_SAMPLE); run(BROKEN_SAMPLE); }}
+            className="rounded-md border border-rose-400/40 px-4 py-2 text-sm font-semibold text-rose-200 transition hover:bg-rose-400/10"
+          >
+            Try a broken one
+          </button>
+        </div>
+
+        <label className="mt-6 block">
+          <span className="text-sm font-medium text-slate-300">Your dataLayer event</span>
+          <textarea
+            value={input}
+            onChange={(e) => { setInput(e.target.value); markStarted(); }}
+            rows={12}
+            spellCheck={false}
+            placeholder={'dataLayer.push({ event: "purchase", ecommerce: { … } })'}
+            className="mt-2 w-full rounded-lg border border-white/10 bg-slate-900/70 p-4 font-mono text-base leading-relaxed text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-emerald-400/50"
+          />
+        </label>
         <button
           type="button"
-          onClick={() => { setInput(GOOD_SAMPLE); run(GOOD_SAMPLE); }}
-          className="rounded-md border border-emerald-400/40 px-4 py-2 text-sm font-semibold text-emerald-200 transition hover:bg-emerald-400/10"
+          onClick={() => run(input)}
+          disabled={!input.trim()}
+          className="btn-primary mt-4"
         >
-          Try a correct purchase
-        </button>
-        <button
-          type="button"
-          onClick={() => { setInput(BROKEN_SAMPLE); run(BROKEN_SAMPLE); }}
-          className="rounded-md border border-rose-400/40 px-4 py-2 text-sm font-semibold text-rose-200 transition hover:bg-rose-400/10"
-        >
-          Try a broken one
+          Validate this event
         </button>
       </div>
-
-      <label className="mt-6 block">
-        <span className="text-sm font-medium text-slate-300">Your dataLayer event</span>
-        <textarea
-          value={input}
-          onChange={(e) => { setInput(e.target.value); markStarted(); }}
-          rows={12}
-          spellCheck={false}
-          placeholder={'dataLayer.push({ event: "purchase", ecommerce: { … } })'}
-          className="mt-2 w-full rounded-lg border border-white/10 bg-slate-900/70 p-4 font-mono text-base leading-relaxed text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-emerald-400/50"
-        />
-      </label>
-      <button
-        type="button"
-        onClick={() => run(input)}
-        disabled={!input.trim()}
-        className="btn-primary mt-4"
-      >
-        Validate this event
-      </button>
 
       {result && (
         <div className="mt-10">
@@ -246,7 +248,7 @@ export default function DatalayerValidator() {
 
               <div className="mt-6 space-y-6">
                 {result.events.map((ev, i) => (
-                  <div key={i} className="rounded-lg border border-white/10 bg-white/[0.03] p-5">
+                  <div key={i} className="glass rounded-lg p-5">
                     <h2 className="font-mono text-sm font-bold text-white">{ev.name}</h2>
                     <ul className="mt-4 space-y-3">
                       {ev.findings.map((f, j) => {

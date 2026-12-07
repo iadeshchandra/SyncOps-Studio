@@ -130,7 +130,7 @@ test('OG preview generator shows previews and checks from the form', async ({ pa
   await expect(page.getByRole('heading', { name: 'Google search' })).toBeVisible();
   await expect(page.getByText('Test Product — Example Store').first()).toBeVisible();
   await expect(page.getByText('No OG image').first()).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Email me the full report' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Get the full PDF report' })).toBeVisible();
   done();
 });
 
@@ -178,7 +178,7 @@ test('robots and sitemap generator cross-checks the list against the rules', asy
     await expect(page.getByText('robots.txt blocks this page but your sitemap lists it')).toBeVisible({ timeout: 30_000 });
   }
   await expect(page.getByText('3 addresses in the sitemap')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Email me the full report' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Get the full PDF report' })).toBeVisible();
   done();
 });
 
@@ -202,7 +202,7 @@ test('drive download generator rewrites a share link into a direct link', async 
     await expect(page.getByText('https://drive.google.com/uc?export=download&id=1AbC2dEfGhIjKlMnOpQrStUvWxYz')).toBeVisible({ timeout: 30_000 });
   }
   await expect(page.getByText('“Anyone with the link” — or nobody gets in')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Email me the full report' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Get the full PDF report' })).toBeVisible();
   done();
 });
 
@@ -228,7 +228,7 @@ test('qr generator draws a code for a UTM link', async ({ page }) => {
   // The print-size line shows in two places (size picker and result),
   // so the first match is enough.
   await expect(page.getByText('Prints about 8.5 cm across at 300 DPI.').first()).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Email me the full report' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Get the full PDF report' })).toBeVisible();
   done();
 });
 

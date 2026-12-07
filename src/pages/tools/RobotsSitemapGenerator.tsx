@@ -349,7 +349,7 @@ export default function RobotsSitemapGenerator() {
             <label htmlFor="rs-urls" className="label-dark block">Page addresses, one per line</label>
             <textarea
               id="rs-urls"
-              className="input-dark mt-1 min-h-44 w-full font-mono text-sm"
+              className="input-dark mt-1 min-h-44 w-full font-mono"
               placeholder={'https://example.com/\nhttps://example.com/about\nhttps://example.com/pricing'}
               value={urlText}
               onChange={(e) => { markStarted(); setUrlText(e.target.value); }}
@@ -500,7 +500,7 @@ export default function RobotsSitemapGenerator() {
               className="btn-primary inline-flex items-center gap-2 disabled:opacity-50"
             >
               {gateState === 'saving' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
-              {gateState === 'done' ? 'Download the PDF again' : 'Email me the full report'}
+              {gateState === 'done' ? 'Download the PDF again' : 'Get the full PDF report'}
             </button>
           </div>
           <p className="mt-3 text-xs leading-relaxed text-slate-500">

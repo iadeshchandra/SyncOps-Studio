@@ -529,7 +529,7 @@ export default function OgPreviewGenerator() {
               className="btn-primary inline-flex items-center justify-center gap-2 disabled:opacity-50"
             >
               {gateState === 'saving' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
-              {gateState === 'done' ? 'Download the PDF again' : 'Email me the full report'}
+              {gateState === 'done' ? 'Download the PDF again' : 'Get the full PDF report'}
             </button>
           </div>
           <p className="mt-3 text-xs leading-relaxed text-slate-500">

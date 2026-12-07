@@ -47,7 +47,7 @@ export default function ExportButtons({
   };
 
   const cls =
-    'inline-flex items-center gap-1.5 rounded-full border border-slate-700 px-4 py-2 text-[13px] font-semibold text-slate-200 transition-colors hover:border-emerald-500/60 hover:text-emerald-200 disabled:opacity-50';
+    'inline-flex items-center gap-1.5 rounded-full border border-slate-700 px-4 py-2.5 text-[13px] font-semibold text-slate-200 transition-colors hover:border-emerald-500/60 hover:text-emerald-200 disabled:opacity-50';
 
   return (
     <div className="mt-8 border-t border-slate-800/80 pt-5">

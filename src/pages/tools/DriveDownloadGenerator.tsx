@@ -190,7 +190,7 @@ export default function DriveDownloadGenerator() {
             <label htmlFor="dd-links" className="label-dark block">Google Drive link, or many links — one per line</label>
             <textarea
               id="dd-links"
-              className="input-dark mt-1 min-h-32 w-full font-mono text-sm"
+              className="input-dark mt-1 min-h-32 w-full font-mono"
               placeholder={'https://drive.google.com/file/d/1AbC2dEfGhIjKlMnOpQrStUvWxYz/view?usp=sharing'}
               value={linkText}
               onChange={(e) => { markStarted(); setLinkText(e.target.value); }}
@@ -436,65 +436,67 @@ export default function DriveDownloadGenerator() {
           </ul>
         </section>
 
-        {/* ---- Gated PDF ---- */}
-        <section className="glass mt-6 rounded-lg p-6" aria-label="Full report">
-          <h3 className="h-display text-lg">The full list, as a PDF</h3>
-          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-400">
-            Every direct link, the sharing checklist, and the warnings — in one branded
-            document you can hand to a colleague or keep with the file. It downloads the
-            moment you give an email — the email lets the studio follow up once, personally,
-            with anything this link could not say.
-          </p>
-          {/* Honeypot — off-screen, aria-hidden, never stored. */}
-          <div aria-hidden="true" className="absolute -left-[9999px] top-0 h-px w-px overflow-hidden">
-            <label>
-              Leave this field empty
+        {/* ---- Gated PDF — only once a direct link exists: no result, no email form. ---- */}
+        {ready.length > 0 && (
+          <section className="glass mt-6 rounded-lg p-6" aria-label="Full report">
+            <h3 className="h-display text-lg">The full list, as a PDF</h3>
+            <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-400">
+              Every direct link, the sharing checklist, and the warnings — in one branded
+              document you can hand to a colleague or keep with the file. It downloads the
+              moment you give an email — the email lets the studio follow up once, personally,
+              with anything this link could not say.
+            </p>
+            {/* Honeypot — off-screen, aria-hidden, never stored. */}
+            <div aria-hidden="true" className="absolute -left-[9999px] top-0 h-px w-px overflow-hidden">
+              <label>
+                Leave this field empty
+                <input
+                  type="text"
+                  name="website"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={trap}
+                  onChange={(e) => setTrap(e.target.value)}
+                />
+              </label>
+            </div>
+            <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+              <label className="sr-only" htmlFor="dd-email">Email for the full report</label>
               <input
-                type="text"
-                name="website"
-                tabIndex={-1}
-                autoComplete="off"
-                value={trap}
-                onChange={(e) => setTrap(e.target.value)}
+                id="dd-email"
+                type="email"
+                className="input-dark flex-1"
+                placeholder="you@your-store.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter') void gatedPdf(); }}
               />
-            </label>
-          </div>
-          <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-            <label className="sr-only" htmlFor="dd-email">Email for the full report</label>
-            <input
-              id="dd-email"
-              type="email"
-              className="input-dark flex-1"
-              placeholder="you@your-store.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter') void gatedPdf(); }}
-            />
-            <button
-              type="button"
-              onClick={() => void gatedPdf()}
-              disabled={gateState === 'saving'}
-              className="btn-primary inline-flex items-center gap-2 disabled:opacity-50"
-            >
-              {gateState === 'saving' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
-              {gateState === 'done' ? 'Download the PDF again' : 'Email me the full report'}
-            </button>
-          </div>
-          <p className="mt-3 text-xs leading-relaxed text-slate-500">
-            We&apos;ll email nothing beyond this report and one personal follow-up — and
-            nothing else unless you ask. Reply &apos;stop&apos; to any email and we stop.
-          </p>
-          {gateNote && <p className="mt-3 text-sm leading-relaxed text-slate-300">{gateNote}</p>}
-          {gateState === 'done' && (
-            <ReportShareButtons
-              report={report}
-              filename={`${reportFileStem('drive-download-generator')}.pdf`}
-              summaryBullets={shareBullets}
-              shareTitle="Google Drive Direct-Download Report"
-              shareText="My Google Drive direct-download links from SyncOps Studio"
-            />
-          )}
-        </section>
+              <button
+                type="button"
+                onClick={() => void gatedPdf()}
+                disabled={gateState === 'saving'}
+                className="btn-primary inline-flex items-center gap-2 disabled:opacity-50"
+              >
+                {gateState === 'saving' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
+                {gateState === 'done' ? 'Download the PDF again' : 'Get the full PDF report'}
+              </button>
+            </div>
+            <p className="mt-3 text-xs leading-relaxed text-slate-500">
+              We&apos;ll email nothing beyond this report and one personal follow-up — and
+              nothing else unless you ask. Reply &apos;stop&apos; to any email and we stop.
+            </p>
+            {gateNote && <p className="mt-3 text-sm leading-relaxed text-slate-300">{gateNote}</p>}
+            {gateState === 'done' && (
+              <ReportShareButtons
+                report={report}
+                filename={`${reportFileStem('drive-download-generator')}.pdf`}
+                summaryBullets={shareBullets}
+                shareTitle="Google Drive Direct-Download Report"
+                shareText="My Google Drive direct-download links from SyncOps Studio"
+              />
+            )}
+          </section>
+        )}
 
         <div className="glass mt-6 rounded-lg p-6">
           <h2 className="h-display text-lg">What this tool cannot do</h2>

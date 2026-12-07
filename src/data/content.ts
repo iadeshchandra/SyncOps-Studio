@@ -413,17 +413,16 @@ export const PIPELINE_STEPS: PipelineStep[] = [
 ];
 
 /**
- * Fill missing per-stage deliverables on console-saved pipeline steps.
- * The Studio Console step editor has no deliverables field, so a saved
- * step never carries the lists defined above; when the site config is
- * merged (lib/siteConfig.ts), a saved step whose deliverables are
- * missing/empty inherits the list from the code-default step with the
- * exact same title. Steps with their own deliverables — and titles with
- * no matching default — pass through untouched.
+ * Fill per-stage deliverables from the code defaults.
+ * The Studio Console step editor has no deliverables field, so deliverables
+ * are code-owned: when the site config is merged (lib/siteConfig.ts), a saved
+ * step whose title matches a code-default step always renders the default's
+ * current deliverables — a legacy saved list (written before this rule, and
+ * not editable in any console surface) must not override them. Steps with no
+ * matching default title pass through untouched, with their own lists.
  */
 export function withDefaultDeliverables(steps: PipelineStep[]): PipelineStep[] {
   return steps.map((step) => {
-    if (step.deliverables && step.deliverables.length > 0) return step;
     const fallback = PIPELINE_STEPS.find((d) => d.title === step.title);
     return fallback?.deliverables ? { ...step, deliverables: fallback.deliverables } : step;
   });

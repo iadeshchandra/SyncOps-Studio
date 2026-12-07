@@ -17,6 +17,17 @@ import { copyText, downloadCsv as downloadCsvFile, downloadPdf, plainSummary, re
 
 const TOOL = 'utm-builder';
 
+/** The neutral preset state: as soon as the visitor hand-edits the
+ *  source, medium or campaign, the select stops claiming a channel
+ *  preset and shows this instead — the fields are the truth. */
+const CUSTOM_PRESET = {
+  id: 'custom',
+  label: 'Custom',
+  source: '',
+  medium: '',
+  hint: 'Your own source, medium and campaign — the fields below are exactly what lands in the link.',
+};
+
 export default function UtmBuilder() {
   useConfigPageMeta('toolUtmBuilder');
 
@@ -55,7 +66,10 @@ export default function UtmBuilder() {
     }
   };
 
-  const preset = UTM_PRESETS.find((p) => p.id === presetId) ?? UTM_PRESETS[0];
+  const preset =
+    presetId === CUSTOM_PRESET.id
+      ? CUSTOM_PRESET
+      : UTM_PRESETS.find((p) => p.id === presetId) ?? UTM_PRESETS[0];
 
   const pickPreset = (id: string) => {
     markStarted();
@@ -360,6 +374,7 @@ export default function UtmBuilder() {
               {UTM_PRESETS.map((p) => (
                 <option key={p.id} value={p.id}>{p.label}</option>
               ))}
+              <option value={CUSTOM_PRESET.id}>Custom — your own values</option>
             </select>
             <p className="mt-2 text-xs leading-relaxed text-slate-400">{preset.hint}</p>
 
@@ -378,16 +393,16 @@ export default function UtmBuilder() {
             <div className="mt-5 grid grid-cols-2 gap-3">
               <div>
                 <label htmlFor="utm-source" className="label-dark block">Source</label>
-                <input id="utm-source" className="input-dark" value={source} onChange={(e) => { markStarted(); setSource(e.target.value); }} />
+                <input id="utm-source" className="input-dark" value={source} onChange={(e) => { markStarted(); setPresetId(CUSTOM_PRESET.id); setSource(e.target.value); }} />
               </div>
               <div>
                 <label htmlFor="utm-medium" className="label-dark block">Medium</label>
-                <input id="utm-medium" className="input-dark" value={medium} onChange={(e) => { markStarted(); setMedium(e.target.value); }} />
+                <input id="utm-medium" className="input-dark" value={medium} onChange={(e) => { markStarted(); setPresetId(CUSTOM_PRESET.id); setMedium(e.target.value); }} />
               </div>
             </div>
 
             <label htmlFor="utm-campaign" className="label-dark mt-5 block">Campaign</label>
-            <input id="utm-campaign" className="input-dark" value={campaign} onChange={(e) => { markStarted(); setCampaign(e.target.value); }} />
+            <input id="utm-campaign" className="input-dark" value={campaign} onChange={(e) => { markStarted(); setPresetId(CUSTOM_PRESET.id); setCampaign(e.target.value); }} />
 
             {/* Term and content apply in both modes — single and bulk
                 build the same parameters, so the fields are shared. */}
@@ -481,7 +496,7 @@ export default function UtmBuilder() {
                       ) : (
                         <>
                           <p className="min-w-0 flex-1 break-all font-mono text-xs leading-relaxed text-cyan-200">{r.url}</p>
-                          <button type="button" onClick={() => copy(r.url, `row-${i}`)} className="shrink-0 rounded-md border border-slate-700 p-1.5 text-slate-300 transition-colors hover:border-cyan-600" aria-label="Copy this link">
+                          <button type="button" onClick={() => copy(r.url, `row-${i}`)} className="shrink-0 rounded-md border border-slate-700 p-2.5 text-slate-300 transition-colors hover:border-cyan-600" aria-label="Copy this link">
                             {copied === `row-${i}` ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
                           </button>
                         </>

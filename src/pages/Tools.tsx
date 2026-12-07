@@ -61,7 +61,10 @@ export default function Tools() {
           <h2 className="h-display text-2xl">How these tools treat your data</h2>
           <p className="mt-3 leading-relaxed text-slate-400">
             Everything runs in your browser. The calculators and builders send nothing to a
-            server — close the tab and the numbers are gone. Where a tool offers a full report
+            server — close the tab and the numbers are gone. Two checkers are the exception:
+            the Tracking Checker and the Pixel Auditor read the public page you name through
+            a relay, because a scan has to fetch the page to scan it — nothing else leaves
+            the tab. Where a tool offers a full report
             by email, the email is the only thing collected, and only when you ask for the
             report. Estimates are labelled as estimates, with the formula on the page; a
             checker result always shows the evidence it found, and &ldquo;not found&rdquo; is

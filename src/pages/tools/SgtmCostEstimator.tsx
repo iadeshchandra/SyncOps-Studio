@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Info, Loader2, Mail } from 'lucide-react';
 import Header from '../../components/Header';
 import Footer from '../../components/Footer';
@@ -144,9 +145,11 @@ export default function SgtmCostEstimator() {
   return (
     <div className="min-h-screen bg-slate-950">
       <Header />
-      <main id="main" className="mx-auto max-w-7xl px-4 pb-24 pt-16 sm:px-6">
-        <p className="eyebrow">Free tool · Server-side GTM</p>
-        <h1 className="h-display mt-3 max-w-3xl text-4xl sm:text-5xl">Server-Side GTM Cost Estimator</h1>
+      <main id="main" className="mx-auto max-w-7xl px-4 pb-20 pt-12 sm:px-6">
+        <p className="eyebrow">
+          <Link to="/tools" className="hover:text-cyan-300">free studio tools</Link> · sgtm estimator
+        </p>
+        <h1 className="h-display mt-2 text-3xl sm:text-4xl">Server-Side GTM Cost Estimator</h1>
         <p className="mt-4 max-w-2xl leading-relaxed text-slate-400">
           "How much does server-side tagging cost to run?" has two honest answers — a managed host that charges per
           request, or Google Cloud servers you run yourself at a mostly fixed cost. Put your traffic in and see
@@ -196,7 +199,7 @@ export default function SgtmCostEstimator() {
                     setSessions(Number(e.target.value));
                     touch();
                   }}
-                  className="mt-2 w-full rounded-md border border-slate-700 bg-slate-950/80 px-3.5 py-2.5 font-mono text-sm text-slate-100 focus:border-emerald-600 focus:outline-none"
+                  className="input-dark mt-2 font-mono"
                 />
               </div>
               <div>
@@ -237,7 +240,7 @@ export default function SgtmCostEstimator() {
                   setDirectRequests(Number(e.target.value));
                   touch();
                 }}
-                className="mt-2 w-full rounded-md border border-slate-700 bg-slate-950/80 px-3.5 py-2.5 font-mono text-sm text-slate-100 focus:border-emerald-600 focus:outline-none"
+                className="input-dark mt-2 font-mono"
               />
               <p className="mt-2 text-sm text-slate-400">
                 Count every incoming hit — including gtm.js / gtag.js loads. One hit that fans out to GA4 + Meta +
