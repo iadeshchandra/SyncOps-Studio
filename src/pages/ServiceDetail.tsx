@@ -180,7 +180,7 @@ export default function ServiceDetail() {
       : { '@context': 'https://schema.org', '@type': 'Service' },
   );
 
-  if (!line) return <Navigate to="/" replace />;
+  if (!line) return <Navigate to="/404" replace />;
   // The guarantee is a code-level promise, not book data: the console's
   // saved service book has no guarantee field and drops it on save, so the
   // strip reads it from the built-in line by id and can never be saved away.

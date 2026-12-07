@@ -117,7 +117,7 @@ const ROWS: Row[] = [
   {
     label: 'Event Match Quality',
     icon: Crosshair,
-    studio: { text: '9.0+ EMQ guarantee on CAPI packages — if it does not clear, we keep working until it does.' },
+    studio: { text: 'Tuned toward 9.0+ on CAPI packages — unlimited tuning rounds at no extra charge, and if your data cannot reach it, we show you why in writing.' },
     stape: { text: 'Your responsibility — the platform reports EMQ, improving it is on you.' },
     pixelfly: { text: 'Your responsibility — enrichment tools provided, results not guaranteed.' },
   },
@@ -356,7 +356,7 @@ export default function Compare() {
                 </li>
                 <li className="flex gap-2.5">
                   <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
-                  You want a 9.0+ EMQ guarantee and an SLA-backed handover — not another dashboard.
+                  You want EMQ tuned toward 9.0+ with the tuning rounds on us, and an SLA-backed handover — not another dashboard.
                 </li>
               </ul>
               <p className="mt-4 text-sm leading-relaxed text-slate-400">

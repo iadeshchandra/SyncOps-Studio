@@ -132,7 +132,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
    *  headline on the home page, and in the prerender snapshot. */
   studioTagline: 'Work that proves itself.',
   heroSubtitle:
-    'SyncOps Studio builds server-side tracking for growing stores and brands — the server-side setup that carries your sales past Safari, iOS and ad blockers to Meta, Google and TikTok, matched to real people at 9.0+ Event Match Quality, so your ads optimise on the truth.',
+    'SyncOps Studio builds server-side tracking for growing stores and brands — the server-side setup that carries your sales past Safari, iOS and ad blockers to Meta, Google and TikTok, matched to real people with Event Match Quality tuned toward 9.0+, so your ads optimise on the truth.',
   pipelineSteps: null,
   proofStats: null,
   faqs: null,

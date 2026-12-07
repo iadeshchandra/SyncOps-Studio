@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Mail, MessagesSquare, ShieldCheck } from 'lucide-react';
 import Header from '../components/Header';
@@ -27,7 +28,25 @@ export default function Contact() {
   const { config } = useSiteConfig();
   const { openHireModal } = useHireModal();
   const email = config.contactEmail;
+  const [chatNote, setChatNote] = useState('');
   useConfigPageMeta('contact');
+
+  /* The Live chat card is a real button: it opens the Tawk widget via
+   * its guarded global. The widget loads lazily, so if it is not there
+   * yet the card says so and points at email instead of doing nothing. */
+  const openChat = () => {
+    const api = (window as unknown as { Tawk_API?: { toggle?: () => void; maximize?: () => void } })
+      .Tawk_API;
+    if (api?.toggle) {
+      api.toggle();
+      setChatNote('');
+    } else if (api?.maximize) {
+      api.maximize();
+      setChatNote('');
+    } else {
+      setChatNote('The chat widget is still loading — give it a second, or email us and we will pick it up there.');
+    }
+  };
 
   const w = config.pageWords?.contact ?? PAGE_WORDS.contact;
 
@@ -52,14 +71,21 @@ export default function Contact() {
             </p>
           </a>
 
-          <div className="glass rounded-lg p-5">
+          <button
+            type="button"
+            onClick={openChat}
+            className="glass card-hover rounded-lg p-5 text-left"
+          >
             <MessagesSquare className="h-6 w-6 text-cyan-300" />
             <h2 className="mt-3 font-bold text-slate-100">Live chat</h2>
-            <p className="mt-1 text-sm text-slate-400">The bubble at the bottom-right of this site.</p>
+            <p className="mt-1 text-sm text-slate-400">Tap to open the chat — the bubble at the bottom-right of this site.</p>
             <p className="mt-2 text-xs leading-relaxed text-slate-400">
               Best for a quick question before you commit to an email.
             </p>
-          </div>
+            {chatNote && (
+              <p className="mt-2 text-xs font-semibold leading-relaxed text-amber-300">{chatNote}</p>
+            )}
+          </button>
 
           <a href={PROOF_URL} target="_blank" rel="noreferrer" className="glass card-hover rounded-lg p-5">
             <ShieldCheck className="h-6 w-6 text-cyan-300" />

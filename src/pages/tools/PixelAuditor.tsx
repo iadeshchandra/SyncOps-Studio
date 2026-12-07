@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowRight,
-  BellRing,
   CheckCircle2,
   Chrome,
   FileDown,
@@ -145,9 +144,9 @@ function ExtensionExitCard({ body, primary = false }: { body: string; primary?: 
         <Chrome className="h-4 w-4" /> See it live, in your browser
       </p>
       <p className={`mt-2 text-sm leading-relaxed ${primary ? 'text-slate-300' : 'text-slate-400'}`}>{body}</p>
-      <a href="#get-extension" className={`${primary ? 'btn-primary' : 'btn-ghost'} mt-4 inline-flex items-center gap-1.5`}>
+      <Link to="/extensions/pixel-auditor" className={`${primary ? 'btn-primary' : 'btn-ghost'} mt-4 inline-flex items-center gap-1.5`}>
         Get the extension <ArrowRight className="h-4 w-4" />
-      </a>
+      </Link>
     </div>
   );
 }
@@ -316,7 +315,7 @@ export default function PixelAuditor() {
   const joinLaunchList = async () => {
     const em = email.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) {
-      setJoinNote('Enter a valid email and you are on the list — one announcement when the auditor launches, nothing else.');
+      setJoinNote('Enter a valid email and you are on the list — one announcement when the auditor reaches the Chrome Web Store, nothing else.');
       return;
     }
     if (trap.trim() || tooFastToBeHuman(shownAt.current)) {
@@ -553,7 +552,7 @@ export default function PixelAuditor() {
 
               {/* ---- the two exits stay open here too, quietly ---- */}
               <div className="mt-5 grid gap-5 lg:grid-cols-2">
-                <ExtensionExitCard body="The free Pixel Auditor extension audits the rendered page in your own browser — no outside reader for a site to block, and every tag the page loads is there to be seen. It is in final testing; the launch list is the way in." />
+                <ExtensionExitCard body="The free Pixel Auditor extension audits the rendered page in your own browser — no outside reader for a site to block, and every tag the page loads is there to be seen. It is available now as a free download from the extensions page." />
                 <OrderExitCard
                   primary={false}
                   title="Have it tested for you"
@@ -587,7 +586,7 @@ export default function PixelAuditor() {
               <div className="mt-5 grid gap-5 lg:grid-cols-2">
                 <ExtensionExitCard
                   primary
-                  body="The free Pixel Auditor extension audits the rendered page — the injected tags this source read cannot see, the events that genuinely fire, and the duplicates — on any site you visit. It is in final testing; the launch list is the way in."
+                  body="The free Pixel Auditor extension audits the rendered page — the injected tags this source read cannot see, the events that genuinely fire, and the duplicates — on any site you visit. It is available now as a free download from the extensions page."
                 />
                 <OrderExitCard
                   primary={false}
@@ -674,7 +673,7 @@ export default function PixelAuditor() {
                   lineName={lineName}
                   onOpen={(id) => openHireModal({ serviceLine: id })}
                 />
-                <ExtensionExitCard body="This scan reads source. The free Pixel Auditor extension audits the rendered page — every signature above, the events that genuinely fire, and the duplicates — on any site you visit. It is in final testing; the launch list is the way in." />
+                <ExtensionExitCard body="This scan reads source. The free Pixel Auditor extension audits the rendered page — every signature above, the events that genuinely fire, and the duplicates — on any site you visit. It is available now as a free download from the extensions page." />
               </div>
 
               {/* ---- the scan summary, by email (PDF) ---- */}
@@ -948,16 +947,20 @@ export default function PixelAuditor() {
               <Chrome className="h-5 w-5" />
             </span>
             <h2 className="h-display text-lg">Get the extension</h2>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 text-xs font-semibold text-amber-200">
-              <BellRing className="h-3.5 w-3.5" /> In final testing
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 text-xs font-semibold text-emerald-200">
+              <FileDown className="h-3.5 w-3.5" /> Available now — free download
             </span>
           </div>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-400">
-            The auditor is built and in final testing — the Chrome Web Store listing is being
-            prepared, and there is deliberately no download button until the store page is live:
-            an extension you install should come from the store, with its review and its
-            permission declarations in the open. Leave an email and the studio will send one
-            announcement when it launches. The extension itself collects no data — read its{' '}
+            The auditor is available now: the current version is a free download from the{' '}
+            <Link to="/extensions/pixel-auditor" className="font-semibold text-cyan-300 hover:text-cyan-200">
+              extensions page
+            </Link>
+            , which carries the install steps and the version history. The Chrome Web Store
+            listing is being prepared — when it goes live, the store takes over updates, and
+            installing from the store will need no Developer mode. Leave an email below and
+            the studio will send one announcement when the store listing launches. The
+            extension itself collects no data — read its{' '}
             <Link to="/privacy/pixel-auditor" className="font-semibold text-cyan-300 hover:text-cyan-200">
               privacy policy
             </Link>
@@ -978,7 +981,7 @@ export default function PixelAuditor() {
             </label>
           </div>
           <div className="mt-4 flex flex-col gap-3 lg:flex-row">
-            <label className="sr-only" htmlFor="pa-email">Email for the launch announcement</label>
+            <label className="sr-only" htmlFor="pa-email">Email for the store-launch announcement</label>
             <input
               id="pa-email"
               type="email"
@@ -1004,7 +1007,7 @@ export default function PixelAuditor() {
               className="btn-primary inline-flex items-center justify-center gap-2 disabled:opacity-50"
             >
               {joinState === 'saving' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
-              {joinState === 'done' ? 'You are on the list' : 'Tell me at launch'}
+              {joinState === 'done' ? 'You are on the list' : 'Tell me when it hits the store'}
             </button>
           </div>
           <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-slate-500">

@@ -428,7 +428,7 @@ export default function TrackingAuditor() {
             </div>
 
             <button type="button" onClick={() => openHireModal()} className="btn-primary mt-8">
-              Deploy Remediation Architecture <ArrowRight className="h-4 w-4" />
+              Start the rebuild <ArrowRight className="h-4 w-4" />
             </button>
 
             {/* Lead capture — email me the full report */}

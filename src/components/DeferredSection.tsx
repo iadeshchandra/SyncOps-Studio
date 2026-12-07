@@ -9,9 +9,18 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
  */
 export default function DeferredSection({
   minHeight,
+  id,
   children,
 }: {
   minHeight: number;
+  /** Anchor id the placeholder carries from first render, so nav and
+   *  footer jumps to this section (#pricing, #pipeline, #calculator)
+   *  find a target before the section mounts — the mounted content
+   *  carries the same id on its own root, so the id never duplicates:
+   *  the placeholder unmounts in the same commit the content mounts.
+   *  Scrolling to the placeholder also brings it inside the observer's
+   *  rootMargin, which is what mounts the real section in place. */
+  id?: string;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -38,6 +47,15 @@ export default function DeferredSection({
     return () => io.disconnect();
   }, [shown]);
 
-  if (!shown) return <div ref={ref} style={{ minHeight }} aria-hidden="true" />;
+  if (!shown)
+    return (
+      <div
+        ref={ref}
+        id={id}
+        className={id ? 'scroll-mt-24' : undefined}
+        style={{ minHeight }}
+        aria-hidden="true"
+      />
+    );
   return <>{children}</>;
 }

@@ -37,8 +37,8 @@ const STEPS: { icon: LucideIcon; title: string; body: string; mono: string }[] =
   {
     icon: BadgeCheck,
     title: 'Verification on real traffic',
-    body: 'Test events first, then live traffic: events watched arriving with the right values, deduplication confirmed, match quality measured. For CAPI work the 9.0+ Event Match Quality guarantee applies — under it, we keep tuning at no extra cost.',
-    mono: 'test events · EMQ measured · 9.0+ guaranteed',
+    body: 'Test events first, then live traffic: events watched arriving with the right values, deduplication confirmed, match quality measured. For CAPI work we tune Event Match Quality toward 9.0+ — the tuning rounds keep coming at no extra cost until it clears, and if your data cannot carry it there, you get the gap explained in writing.',
+    mono: 'test events · EMQ measured · tuned toward 9.0+',
   },
   {
     icon: PackageCheck,

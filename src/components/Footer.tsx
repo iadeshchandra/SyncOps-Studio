@@ -106,14 +106,6 @@ export default function Footer() {
             <p>
               <span className="text-slate-400">response&nbsp;</span>{config.responseSla}
             </p>
-            <p>
-              <span className="text-slate-400">uptime&nbsp;&nbsp;&nbsp;</span>
-              <span className="text-emerald-400">99.99% target</span>
-            </p>
-            <p>
-              <span className="text-slate-400">edge&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
-              <span className="text-slate-300">edge dispatch design</span>
-            </p>
           </div>
           <Link
             to="/status"

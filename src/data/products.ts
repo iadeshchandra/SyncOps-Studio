@@ -332,7 +332,7 @@ export const DEFAULT_PRODUCTS: Product[] = [
     heroCtaUrl: 'mailto:iadeshchandra@gmail.com?subject=ProofList%20early%20access',
     whyTitle: 'Why lead lists rot before you use them',
     whyPoints: [
-      'Most lead tools sell volume — 40%+ of the emails bounce',
+      'Most lead tools sell volume — a large share of the emails bounce before anyone reads them',
       'You pay per seat or per month whether the data works or not',
       'No API means the data dies in a CSV on someone\u2019s laptop',
       'Filters come after extraction, so you pay for junk you never wanted',

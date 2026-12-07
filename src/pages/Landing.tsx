@@ -16,9 +16,9 @@ const FaqSection = lazy(() => import('../components/FaqSection'));
 const WorkStrip = lazy(() => import('../components/WorkStrip'));
 const ProofStrip = lazy(() => import('../components/ProofStrip'));
 
-function deferred(minHeight: number, node: React.ReactNode) {
+function deferred(minHeight: number, node: React.ReactNode, id?: string) {
   return (
-    <DeferredSection minHeight={minHeight}>
+    <DeferredSection minHeight={minHeight} id={id}>
       <Suspense fallback={<div style={{ minHeight }} aria-hidden="true" />}>{node}</Suspense>
     </DeferredSection>
   );
@@ -76,15 +76,15 @@ export default function Landing() {
         </section>
 
         <section className="border-t border-slate-800/60">
-          <Reveal>{deferred(620, <PricingGrid />)}</Reveal>
+          <Reveal>{deferred(620, <PricingGrid />, 'pricing')}</Reveal>
         </section>
 
         <section className="border-t border-slate-800/60 bg-slate-900/20">
-          <Reveal>{deferred(460, <ProtocolPipeline />)}</Reveal>
+          <Reveal>{deferred(460, <ProtocolPipeline />, 'pipeline')}</Reveal>
         </section>
 
         <section className="border-t border-slate-800/60">
-          <Reveal>{deferred(520, <RoasCalculator />)}</Reveal>
+          <Reveal>{deferred(520, <RoasCalculator />, 'calculator')}</Reveal>
         </section>
 
         <section className="border-t border-slate-800/60">

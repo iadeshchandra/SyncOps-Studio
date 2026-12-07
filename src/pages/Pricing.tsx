@@ -20,11 +20,12 @@ export default function Pricing() {
         <p className="eyebrow">pricing</p>
         <h1 className="h-display mt-2 text-3xl sm:text-4xl">Every package, every price</h1>
         <p className="mt-4 max-w-2xl leading-relaxed text-slate-400">
-          One-time engineering fees — no hourly billing, no retainers, no percentage of ad
+          One-time engineering fees — no hourly billing, no percentage of ad
           spend. You pay once for the build; the setup is yours, and its running
           cost (typically $20–100/month in cloud fees, paid by you to the cloud provider)
-          is the only recurring number. Optional care plans exist if you want us watching
-          it afterwards.
+          is the only recurring number. The one optional exception is Measurement
+          Assurance, a $99/month care service — never required, there if you want
+          us watching it afterwards.
         </p>
 
         {lines.map((line) => (

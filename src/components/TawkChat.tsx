@@ -20,6 +20,8 @@ declare global {
     Tawk_API?: {
       hideWidget?: () => void;
       showWidget?: () => void;
+      toggle?: () => void;
+      maximize?: () => void;
     };
     Tawk_LoadStart?: Date;
   }

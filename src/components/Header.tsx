@@ -47,7 +47,19 @@ function JumpLink({
         if (tries > 40) window.clearInterval(t);
       }, 100);
     } else {
-      document.querySelector(to)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      // Same-page: poll briefly (~2s) like the cross-route path — the
+      // target may sit on a DeferredSection placeholder that swaps for
+      // the mounted section a beat after the first scroll lands.
+      let tries = 0;
+      const t = window.setInterval(() => {
+        const el = document.querySelector(to);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          window.clearInterval(t);
+        }
+        tries += 1;
+        if (tries > 20) window.clearInterval(t);
+      }, 100);
     }
   };
 

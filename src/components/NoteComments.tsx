@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BadgeCheck, Loader2, LogIn, MessageSquare, Send } from 'lucide-react';
+import { BadgeCheck, Loader2, LogIn, MessageSquare, Reply, Send, X } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { isOwnerEmail } from '../lib/admin';
 import {
@@ -32,10 +32,15 @@ function CommentRow({
   comment,
   mine,
   replies,
+  canReply,
+  onReply,
 }: {
   comment: NoteComment;
   mine: boolean;
   replies: NoteComment[];
+  /** Reply action — top-level approved comments only (one level deep). */
+  canReply?: boolean;
+  onReply?: (c: NoteComment) => void;
 }) {
   return (
     <li>
@@ -61,6 +66,15 @@ function CommentRow({
       <p className="mt-1.5 whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-300">
         {comment.body}
       </p>
+      {canReply && onReply && comment.status === 'approved' && (
+        <button
+          type="button"
+          onClick={() => onReply(comment)}
+          className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 transition-colors hover:text-emerald-300"
+        >
+          <Reply className="h-3.5 w-3.5" /> Reply
+        </button>
+      )}
       {replies.length > 0 && (
         <ul className="mt-4 space-y-4 border-l border-slate-800 pl-4 sm:ml-2 sm:pl-5">
           {replies.map((r) => (
@@ -94,12 +108,17 @@ export default function NoteComments({ postId }: { postId: string }) {
   const [posting, setPosting] = useState(false);
   const [postError, setPostError] = useState('');
   const [justPosted, setJustPosted] = useState(false);
+  /* Reply mode: the one composer serves both — a reply is a comment
+   * with parentId set, born 'pending' like every other comment. */
+  const [replyTo, setReplyTo] = useState<NoteComment | null>(null);
+  const composerRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     setApproved(null);
     setMine([]);
     setLoadFailed(false);
     setJustPosted(false);
+    setReplyTo(null);
     return subscribeApproved(postId, setApproved, () => setLoadFailed(true));
   }, [postId]);
 
@@ -143,6 +162,16 @@ export default function NoteComments({ postId }: { postId: string }) {
 
   const approvedCount = approved?.length ?? 0;
 
+  const startReply = (c: NoteComment) => {
+    setReplyTo(c);
+    setJustPosted(false);
+    setPostError('');
+    window.setTimeout(() => {
+      composerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      composerRef.current?.focus({ preventScroll: true });
+    }, 0);
+  };
+
   const submit = async () => {
     if (!user || posting) return;
     if (trap.trim() || tooFastToBeHuman(shownAt.current)) {
@@ -160,11 +189,13 @@ export default function NoteComments({ postId }: { postId: string }) {
       authorUid: user.uid,
       authorName: user.name || user.email.split('@')[0] || 'Reader',
       body: text,
+      parentId: replyTo?.id ?? null,
       authorIsOwner: isOwnerEmail(user.email),
     });
     setPosting(false);
     if (created) {
       setBody('');
+      setReplyTo(null);
       setJustPosted(true);
     } else {
       setPostError('Your comment could not be posted — please check your connection and try again.');
@@ -204,6 +235,8 @@ export default function NoteComments({ postId }: { postId: string }) {
                   comment={c}
                   mine={!!user && c.authorUid === user.uid}
                   replies={repliesByParent.get(c.id) ?? []}
+                  canReply={!!user}
+                  onReply={startReply}
                 />
               ))}
             </ul>
@@ -228,11 +261,33 @@ export default function NoteComments({ postId }: { postId: string }) {
                     onChange={(e) => setTrap(e.target.value)}
                   />
                 </div>
-                <label htmlFor="note-comment-body" className="label-dark">
-                  Comment as {user.name}
-                </label>
+                {replyTo ? (
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <label htmlFor="note-comment-body" className="label-dark">
+                      Reply to {replyTo.authorName} — as {user.name}
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setReplyTo(null)}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-slate-400 transition-colors hover:text-slate-200"
+                    >
+                      <X className="h-3.5 w-3.5" /> Cancel reply
+                    </button>
+                  </div>
+                ) : (
+                  <label htmlFor="note-comment-body" className="label-dark">
+                    Comment as {user.name}
+                  </label>
+                )}
+                {replyTo && (
+                  <p className="mt-2 text-xs leading-relaxed text-slate-500">
+                    Replies are reviewed before they appear — the same quick moderation
+                    check as every comment.
+                  </p>
+                )}
                 <textarea
                   id="note-comment-body"
+                  ref={composerRef}
                   className="input-dark mt-2 min-h-24 w-full resize-y"
                   value={body}
                   maxLength={MAX_BODY}
@@ -240,7 +295,7 @@ export default function NoteComments({ postId }: { postId: string }) {
                     setBody(e.target.value);
                     if (justPosted) setJustPosted(false);
                   }}
-                  placeholder="Ask a question, share what worked for you…"
+                  placeholder={replyTo ? 'Write your reply…' : 'Ask a question, share what worked for you…'}
                 />
                 <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
                   <span
@@ -262,7 +317,7 @@ export default function NoteComments({ postId }: { postId: string }) {
                     ) : (
                       <Send className="h-4 w-4" />
                     )}
-                    Post comment
+                    {replyTo ? 'Post reply' : 'Post comment'}
                   </button>
                 </div>
                 {justPosted && (

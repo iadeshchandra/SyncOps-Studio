@@ -188,7 +188,7 @@ export const PLATFORM_PAGES: PlatformPageData[] = [
       'Server-side Conversions API in your server GTM container, on the correct trigger for every funnel event',
       'Browser and server events paired on the same event_id, so Meta deduplicates instead of double-counting',
       'Click IDs (fbc/fbp) and customer identifiers forwarded from the web container, with the full advanced-matching set sent wherever the shopper’s identity exists',
-      'Event Match Quality measured on live traffic — 9.0+ guaranteed on Server-Side Tracking & CAPI Setup work',
+      'Event Match Quality measured on live traffic and tuned toward 9.0+ on Server-Side Tracking & CAPI Setup work — unlimited tuning rounds at no extra charge',
       'Test event logs and a QA verification pass before anything is called done, with both containers handed over',
     ],
     lineId: 'capi',
@@ -211,7 +211,7 @@ export const PLATFORM_PAGES: PlatformPageData[] = [
       },
       {
         q: 'What is Event Match Quality — and what score will I get?',
-        a: 'Event Match Quality is Meta’s 0–10 grade for how well your server events carry the identifiers Meta matches on. In the documented repair it sat at 4.4 and rose to 5.0 on live traffic once click IDs and customer identifiers were forwarded properly. The Single-Platform CAPI Setup package carries a 9.0+ Event Match Quality guarantee — the score is measured on your live traffic, not promised from a screenshot.',
+        a: 'Event Match Quality is Meta’s 0–10 grade for how well your server events carry the identifiers Meta matches on. In the documented repair it sat at 4.4 and rose to 5.0 on live traffic once click IDs and customer identifiers were forwarded properly. On CAPI work the studio tunes the score toward 9.0+ — the tuning rounds are unlimited and free — and where a store\u2019s own data cannot carry it there, that gap is named in writing. The score is measured on your live traffic, not promised from a screenshot.',
       },
       {
         q: 'Will running both double-count my conversions?',

@@ -7,11 +7,12 @@ import {
   setPageMeta,
 } from '../lib/meta';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, FileQuestion, Rocket } from 'lucide-react';
+import { ArrowLeft, ArrowRight, FileQuestion, Link2, Rocket, Share2 } from 'lucide-react';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import ArticleBody, { extractHeadings, YouTubeEmbed } from '../components/ArticleBody';
 import NoteComments from '../components/NoteComments';
+import { copyText } from '../lib/report';
 import { ArticleCard } from './Notes';
 import { useHireModal } from '../components/HireModal';
 import {
@@ -23,9 +24,69 @@ import {
 } from '../lib/articles';
 
 const SITE_ORIGIN = 'https://syncopsstudio.web.app';
-/** og:image is only worth setting when the cover data URL is small
- * enough for social scrapers to bother with (~200KB of data URL). */
+/** og:image is only worth setting from the cover when the data URL is
+ * small enough for social scrapers to bother with (~200KB of data URL).
+ * Otherwise the note falls back to the studio's hosted brand image, so
+ * a shared link never renders as bare text. */
 const OG_IMAGE_MAX_LENGTH = 200_000;
+const OG_IMAGE_FALLBACK = `${SITE_ORIGIN}/og-image.png`;
+/** The byline every field note carries — the studio's pitch is that you
+ * always talk to the builder, so the builder signs the notes. */
+const NOTE_AUTHOR = 'Adesh Chandra';
+const NOTE_AUTHOR_CREDENTIAL = 'Founder & tracking architect, SyncOps Studio';
+
+/** Share row for a field note — the same pattern the tool reports use:
+ * the browser's own share sheet where it exists, a copy-link fallback
+ * everywhere else. A cancelled share is never an error. */
+function ShareNote({ title, url }: { title: string; url: string }) {
+  const [note, setNote] = useState('');
+  const share = async () => {
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+        try {
+          await navigator.share({ title, url });
+          return;
+        } catch {
+          /* cancelled or failed — fall through to the copy fallback */
+        }
+      }
+      await copyText(url);
+      setNote('Link copied — paste it anywhere.');
+    } catch {
+      setNote('Sharing is not available in this browser.');
+    }
+  };
+  const copy = async () => {
+    try {
+      await copyText(url);
+      setNote('Link copied — paste it anywhere.');
+    } catch {
+      setNote('Copying is not available in this browser.');
+    }
+  };
+  return (
+    <div className="mx-auto max-w-4xl px-4 pb-14 sm:px-6">
+      <div className="flex flex-wrap items-center gap-3 border-t border-slate-800/60 pt-6">
+        <span className="text-sm font-semibold text-slate-300">Share this note</span>
+        <button
+          type="button"
+          onClick={() => void share()}
+          className="btn-ghost inline-flex items-center gap-1.5"
+        >
+          <Share2 className="h-4 w-4" /> Share
+        </button>
+        <button
+          type="button"
+          onClick={() => void copy()}
+          className="btn-ghost inline-flex items-center gap-1.5"
+        >
+          <Link2 className="h-4 w-4" /> Copy link
+        </button>
+        {note && <span className="text-sm text-slate-400">{note}</span>}
+      </div>
+    </div>
+  );
+}
 
 export default function NoteDetail() {
   const { slug } = useParams<{ slug: string }>();
@@ -65,7 +126,7 @@ export default function NoteDetail() {
     const ogImage =
       article.coverDataUrl && article.coverDataUrl.length < OG_IMAGE_MAX_LENGTH
         ? article.coverDataUrl
-        : null;
+        : OG_IMAGE_FALLBACK;
     setMetaImage(ogImage);
     const removeJsonLd = injectJsonLd('article-jsonld', {
       '@context': 'https://schema.org',
@@ -74,10 +135,10 @@ export default function NoteDetail() {
       description,
       datePublished: article.publishedAt,
       dateModified: article.updatedAt || article.publishedAt,
-      author: { '@type': 'Organization', name: 'SyncOps Studio' },
+      author: { '@type': 'Person', name: NOTE_AUTHOR, jobTitle: 'Founder & tracking architect' },
       publisher: { '@type': 'Organization', name: 'SyncOps Studio' },
       mainEntityOfPage: canonical,
-      ...(ogImage ? { image: ogImage } : {}),
+      image: ogImage,
     });
     return () => {
       removeJsonLd();
@@ -211,6 +272,20 @@ export default function NoteDetail() {
             <p className="mt-5 max-w-2xl text-base leading-relaxed text-slate-400">
               {article.excerpt}
             </p>
+            {/* Byline — the studio's pitch is "you always talk to the
+                builder", so the builder signs the notes. */}
+            <div className="mt-7 flex items-center gap-3">
+              <span
+                aria-hidden="true"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-emerald-500/40 bg-emerald-500/10 font-mono text-xs font-bold tracking-wide text-emerald-300"
+              >
+                AC
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-slate-100">By {NOTE_AUTHOR}</p>
+                <p className="text-xs leading-relaxed text-slate-500">{NOTE_AUTHOR_CREDENTIAL}</p>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -285,6 +360,8 @@ export default function NoteDetail() {
           )}
           <ArticleBody body={article.body} />
         </article>
+
+        <ShareNote title={article.title} url={`${SITE_ORIGIN}/notes/${article.id}`} />
 
         {/* Verified in the platform — proof gallery. Screenshots from
             the live job behind the note; presentation only, rendered

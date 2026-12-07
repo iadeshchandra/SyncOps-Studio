@@ -112,7 +112,7 @@ export default function ServicesSection() {
             <p className="eyebrow mb-3 !text-[10px]">DIY SaaS · Stape / PixelFly style</p>
             <ul className="space-y-2.5 text-sm text-slate-400">
               <li className="flex gap-2.5"><span className="text-slate-600">—</span>You configure containers, tags and deduplication yourself</li>
-              <li className="flex gap-2.5"><span className="text-slate-600">—</span>$15–100/mo per seat of infrastructure, forever</li>
+              <li className="flex gap-2.5"><span className="text-slate-600">—</span>$20–100/mo per seat of infrastructure, forever</li>
               <li className="flex gap-2.5"><span className="text-slate-600">—</span>Great if you have an in-house tracking specialist</li>
             </ul>
           </div>

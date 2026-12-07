@@ -93,7 +93,7 @@ export const SERVICE_LINES: ServiceLine[] = [
           'Meta CAPI configured in your own server container (Cloud Run or Stape)',
           'Deterministic event_id deduplication core',
           'SHA-256 advanced matching for all PII fields',
-          '9.0+ Event Match Quality guarantee',
+          'Event Match Quality tuned toward 9.0+ — unlimited tuning rounds at no extra charge',
           'CNAME first-party proxy setup guide',
           'GTM server container JSON export',
           'Test event logs + QA verification pass',

@@ -13,9 +13,10 @@ export default function PricingGrid() {
   return (
     <div id="pricing" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-20 sm:px-6 lg:py-28">
       <p className="eyebrow mb-4">Transparent Pricing</p>
-      <h2 className="h-display text-3xl sm:text-4xl">Fixed Architecture Tiers</h2>
+      <h2 className="h-display text-3xl sm:text-4xl">Fixed-price packages</h2>
       <p className="mt-4 max-w-2xl text-slate-400">
-        One-time engineering fees. No retainers, no percentage-of-spend, no surprises.
+        One-time engineering fees. No percentage-of-spend, no surprises — the one
+        optional exception is a monthly care service, never required.
         Every tier ships with a live project portal and an SLA-backed handover.
       </p>
 

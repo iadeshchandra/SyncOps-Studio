@@ -22,8 +22,8 @@ export const FAQS: FaqItem[] = [
     a: 'No. You pay once for the build. The infrastructure itself (typically $20–100/month in cloud costs depending on volume) is yours — we hand over the keys, the container exports and the documentation. Optional care plans exist if you want us watching it.',
   },
   {
-    q: 'What does the 9.0+ Event Match Quality guarantee mean?',
-    a: 'After QA we measure your Meta Event Match Quality on live traffic. If it is under 9.0, we keep working — extra parameters, better hashing coverage, deduplication tuning — until it clears. You do not pay more for the extra rounds.',
+    q: 'What do you guarantee about Event Match Quality?',
+    a: 'After QA we measure your Meta Event Match Quality on live traffic, and we tune it toward 9.0+ — extra parameters, better hashing coverage, deduplication tuning. The tuning rounds are unlimited and you do not pay more for them. One honest boundary: match quality also depends on the customer data your store can lawfully send. If that data cannot carry you to 9.0, we show you exactly what is missing, in writing — instead of quietly calling the job done.',
   },
   {
     q: 'How long does an engagement take?',
@@ -31,7 +31,7 @@ export const FAQS: FaqItem[] = [
   },
   {
     q: 'I already have pixels running. Do you migrate?',
-    a: 'Yes — migration from Stape, PixelFly or plain GTM setups is free with any package. We run browser and server events in parallel with deduplication IDs during cutover, so there is zero tracking downtime.',
+    a: 'Yes — migration from Stape, PixelFly or plain GTM setups is free with any package. We run browser and server events in parallel with deduplication IDs during cutover, so the old setup keeps recording until the new one is verified live — the switch is planned to leave no gap in your tracking.',
   },
   {
     q: 'What do you need from me to start?',
@@ -39,7 +39,7 @@ export const FAQS: FaqItem[] = [
   },
   {
     q: 'Is my data private?',
-    a: 'Completely. We never see raw customer data in transit — PII is SHA-256 hashed before it leaves your server, and credentials live in your vault, never in chat or email. Nothing is resold, shared or used for any other client.',
+    a: 'Customer identifiers are SHA-256 hashed inside your own container before they are sent to the ad platforms, and the studio works inside your accounts: what we see is configuration, event names and test logs — not your customers\u2019 raw personal data. Credentials live in your vault, never in chat or email. Nothing is resold, shared or used for any other client.',
   },
 ];
 

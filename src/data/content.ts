@@ -21,7 +21,7 @@ export const PACKAGES: Package[] = [
       'Meta CAPI configured in your own server container (Cloud Run or Stape)',
       'Deterministic event_id deduplication core',
       'SHA-256 advanced matching for all PII fields',
-      '9.0+ Event Match Quality guarantee',
+      'Event Match Quality tuned toward 9.0+ — unlimited tuning rounds at no extra charge',
       'CNAME first-party proxy setup guide',
       'GTM server container JSON export',
       'Test event logs + QA verification pass',
@@ -293,8 +293,10 @@ export interface LinkItem {
 
 /** Header menu page links — the code defaults the console edits. */
 export const NAV_LINKS: LinkItem[] = [
+  { label: 'Services', to: '/services' },
   { label: 'Labs', to: '/labs' },
   { label: 'Work', to: '/work' },
+  { label: 'Pricing', to: '/pricing' },
   { label: 'Compare', to: '/compare' },
   { label: 'Field Notes', to: '/notes' },
   { label: 'About', to: '/about' },
@@ -404,7 +406,7 @@ export const PIPELINE_STEPS: PipelineStep[] = [
     mono: 'verified in the platform\u2019s test log · or we keep working free',
     deliverables: [
       'Verification pack — the recorded test-log checks for every event',
-      'Event Match Quality measured on live traffic (9.0+ guaranteed on CAPI work)',
+      'Event Match Quality measured on live traffic and tuned toward 9.0+ on CAPI work — unlimited tuning rounds at no extra charge, and any data gap named in writing',
       'Container exports, documentation and credentials handed over',
     ],
   },

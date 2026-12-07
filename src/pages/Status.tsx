@@ -1,23 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Activity, CheckCircle2, History, RefreshCw, ShieldCheck } from 'lucide-react';
+import { Activity, AlertTriangle, CheckCircle2, History, ShieldCheck } from 'lucide-react';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import TelemetryBento from '../components/TelemetryBento';
 import Terminal from '../components/Terminal';
-import { NODES, type TelemetryNode } from '../lib/telemetry';
+import { NODES } from '../lib/telemetry';
 import { useConfigPageMeta } from '../lib/meta';
-
-const POLL_SECONDS = 30;
-
-function jitterMetric(value: string): string {
-  const m = value.match(/^([\d.]+)(.*)$/);
-  if (!m) return value;
-  const num = parseFloat(m[1]);
-  if (!Number.isFinite(num)) return value;
-  const jittered = num * (1 + (Math.random() - 0.5) * 0.06);
-  const formatted = num >= 100 ? String(Math.round(jittered)) : jittered.toFixed(1);
-  return `${formatted}${m[2]}`;
-}
 
 const INCIDENTS = [
   {
@@ -44,32 +31,10 @@ const INCIDENTS = [
 ];
 
 export default function Status() {
-  const [secondsLeft, setSecondsLeft] = useState(POLL_SECONDS);
-  const [nodes, setNodes] = useState<TelemetryNode[]>(NODES);
-  const [lastRefresh, setLastRefresh] = useState<string | null>(null);
-
   useConfigPageMeta('status');
 
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          // Deferred out of the updater so StrictMode never double-applies it.
-          queueMicrotask(() => {
-            setNodes((p) => p.map((n) => ({ ...n, metricValue: jitterMetric(n.metricValue) })));
-            setLastRefresh(new Date().toISOString().slice(11, 19));
-          });
-          return POLL_SECONDS;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, []);
-
-  const operationalCount = useMemo(() => nodes.filter((n) => n.status === 'operational').length, [nodes]);
-  const ring = 2 * Math.PI * 26;
-  const ringOffset = ring * (1 - secondsLeft / POLL_SECONDS);
+  const nodes = NODES;
+  const operationalCount = nodes.filter((n) => n.status === 'operational').length;
 
   return (
     <div className="min-h-screen bg-slate-950">
@@ -80,7 +45,20 @@ export default function Status() {
         {/* SLA banner */}
         <section className="glass relative overflow-hidden rounded-lg p-6 sm:p-8">
           <div className="pointer-events-none absolute -top-24 right-0 h-64 w-64 rounded-full bg-emerald-500/10 blur-3xl" />
-          <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+          {/* The honesty notice sits at hero scale, not in a footnote:
+              this page shows the targets the studio designs to and the
+              scenarios it drills against — it is not a live feed. */}
+          <div className="relative mb-6 flex gap-3 rounded-md border border-amber-400/40 bg-amber-400/10 p-4">
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-300" />
+            <p className="text-sm leading-relaxed text-amber-100">
+              <strong className="font-bold">Demonstration page — design targets and drill data, not live telemetry.</strong>{' '}
+              Every figure below is a target the studio designs to, or a scenario it drills
+              against. Nothing on this page is a live feed from running systems, and the
+              numbers do not change while you watch — because they are not being measured
+              right now.
+            </p>
+          </div>
+          <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
             <div>
               <p className="eyebrow">Tracking telemetry — demonstration</p>
               <div className="mt-3 flex items-end gap-4">
@@ -92,38 +70,7 @@ export default function Status() {
               </div>
               <div className="mt-4 inline-flex items-center gap-2 rounded-md border border-emerald-700/80 bg-emerald-950/80 px-3 py-1.5 font-mono text-xs tracking-[0.14em] text-emerald-400">
                 <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse-dot" />
-                {operationalCount}/{nodes.length} OPERATIONAL
-              </div>
-            </div>
-
-            <div className="flex items-center gap-4">
-              <div className="relative h-16 w-16">
-                <svg viewBox="0 0 64 64" className="h-16 w-16 -rotate-90">
-                  <circle cx="32" cy="32" r="26" fill="none" stroke="#1e293b" strokeWidth="5" />
-                  <circle
-                    cx="32"
-                    cy="32"
-                    r="26"
-                    fill="none"
-                    stroke="#34d399"
-                    strokeWidth="5"
-                    strokeLinecap="round"
-                    strokeDasharray={ring}
-                    strokeDashoffset={ringOffset}
-                    className="transition-all duration-1000 ease-linear"
-                  />
-                </svg>
-                <span className="absolute inset-0 flex items-center justify-center font-mono text-sm font-bold text-slate-100">
-                  {secondsLeft}s
-                </span>
-              </div>
-              <div>
-                <p className="flex items-center gap-1.5 text-sm font-semibold text-slate-200">
-                  <RefreshCw className="h-3.5 w-3.5 text-cyan-400" /> Telemetry poll
-                </p>
-                <p className="telemetry mt-1">
-                  refreshing in {secondsLeft}s{lastRefresh ? ` · last poll ${lastRefresh} UTC` : ' · just now'}
-                </p>
+                {operationalCount}/{nodes.length} OPERATIONAL — DESIGN BOARD
               </div>
             </div>
           </div>

@@ -138,7 +138,7 @@ export default function Work() {
                 aria-selected={filter === f.id}
                 onClick={() => setFilter(f.id)}
                 className={cx(
-                  'rounded-md border px-4 py-2 font-mono text-xs tracking-[0.14em] transition-colors',
+                  'rounded-md border px-4 py-2.5 font-mono text-xs tracking-[0.14em] transition-colors',
                   filter === f.id
                     ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-300'
                     : 'border-slate-800 bg-slate-900/60 text-slate-400 hover:border-slate-700 hover:text-slate-200'

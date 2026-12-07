@@ -101,6 +101,7 @@ function TerminalVisualizer() {
 export default function Hero() {
   const { config } = useSiteConfig();
   const [auditDomain, setAuditDomain] = useState('');
+  const [auditError, setAuditError] = useState('');
 
   // The hero IS the audit form (the Trackable pattern): hand the domain
   // to the Tracking Auditor section and scroll to it. The auditor reads
@@ -117,13 +118,18 @@ export default function Hero() {
       .toLowerCase()
       .replace(/^https?:\/\//, '')
       .replace(/\/.*$/, '');
-    if (d) {
-      window.sessionStorage.setItem(
-        'syncops_audit_handoff',
-        JSON.stringify({ domain: d, nonce: Date.now().toString(36) }),
-      );
-      window.dispatchEvent(new Event('syncops:audit-request'));
+    if (!/^[^\s]+\.[^\s]{2,}$/.test(d)) {
+      // Empty or not a domain: say so here instead of silently
+      // scrolling to an auditor that then sits idle.
+      setAuditError('Enter your store\u2019s domain — like yourstore.com — and the audit runs on it.');
+      return;
     }
+    setAuditError('');
+    window.sessionStorage.setItem(
+      'syncops_audit_handoff',
+      JSON.stringify({ domain: d, nonce: Date.now().toString(36) }),
+    );
+    window.dispatchEvent(new Event('syncops:audit-request'));
     document.getElementById('auditor')?.scrollIntoView({ behavior: 'smooth' });
   };
   const tickerItems = config.tickerItems.length > 0 ? config.tickerItems : TICKER;
@@ -155,7 +161,7 @@ export default function Hero() {
             </h1>
             <p className="mt-6 max-w-xl text-base leading-relaxed text-slate-400 sm:text-lg">
               {config.heroSubtitle ??
-                'SyncOps Studio builds server-side tracking for 7–9 figure brands — server-side tagging and Conversions API setup that defeats Safari ITP, iOS 14.5+ and ad blockers with 9.0+ Event Match Quality.'}
+                'SyncOps Studio builds server-side tracking for 7–9 figure brands — server-side tagging and Conversions API setup that defeats Safari ITP, iOS 14.5+ and ad blockers with Event Match Quality tuned toward 9.0+.'}
             </p>
             <form onSubmit={startAudit} className="mt-8">
               <div className="flex flex-col gap-3 sm:flex-row">
@@ -166,7 +172,10 @@ export default function Hero() {
                   id="hero-audit-domain"
                   type="text"
                   value={auditDomain}
-                  onChange={(e) => setAuditDomain(e.target.value)}
+                  onChange={(e) => {
+                    setAuditDomain(e.target.value);
+                    if (auditError) setAuditError('');
+                  }}
                   placeholder="yourstore.com"
                   className="input-dark flex-1 font-mono"
                   autoComplete="off"
@@ -176,6 +185,11 @@ export default function Hero() {
                   Audit My Tracking
                 </button>
               </div>
+              {auditError && (
+                <p role="alert" className="mt-3 text-xs font-semibold leading-relaxed text-rose-300">
+                  {auditError}
+                </p>
+              )}
               <p className="mt-3 text-xs leading-relaxed text-slate-400">
                 Free diagnostic, no sign-up — it runs the Tracking Auditor below on your
                 domain. Prefer proof first?{' '}
