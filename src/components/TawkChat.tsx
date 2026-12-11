@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
+import { waitForPaintWindow } from '../lib/siteConfig';
 
 /**
  * Tawk.to live chat — public surface only.
@@ -36,11 +37,16 @@ function isExcluded(pathname: string): boolean {
 export default function TawkChat() {
   const { pathname } = useLocation();
 
-  // Inject the script once, shortly after the first public page paints.
+  // Inject the script once, after the first public page paints. The
+  // paint window (load + idle, capped) replaces a fixed 1.8s timer
+  // that fired mid-download on slow connections and competed with
+  // the hero's fonts.
   useEffect(() => {
     if (injected || isExcluded(pathname)) return;
     injected = true;
-    const t = setTimeout(() => {
+    let cancelled = false;
+    void waitForPaintWindow().then(() => {
+      if (cancelled) return;
       window.Tawk_API = window.Tawk_API || {};
       window.Tawk_LoadStart = new Date();
       const s1 = document.createElement('script');
@@ -50,8 +56,10 @@ export default function TawkChat() {
       s1.setAttribute('crossorigin', '*');
       const s0 = document.getElementsByTagName('script')[0];
       s0.parentNode?.insertBefore(s1, s0);
-    }, 1800);
-    return () => clearTimeout(t);
+    });
+    return () => {
+      cancelled = true;
+    };
     // Runs once on mount by design — later mounts are guarded by `injected`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

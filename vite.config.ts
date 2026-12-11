@@ -10,7 +10,9 @@ export default defineConfig({
       output: {
         manualChunks: {
           vendor: ['react', 'react-dom', 'react-router-dom'],
-          firebase: ['firebase/app', 'firebase/auth', 'firebase/firestore'],
+          // Firebase is deliberately NOT a manual chunk: app, auth and
+          // firestore must stay separately loadable so the public config
+          // fetch (app+firestore) never drags the Auth SDK with it.
         },
       },
     },

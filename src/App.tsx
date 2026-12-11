@@ -6,7 +6,10 @@ import { HireModalProvider, HireModalRoot } from './components/HireModal';
 import ErrorBoundary from './components/ErrorBoundary';
 import TawkChat from './components/TawkChat';
 import Measurement from './components/Measurement';
-import PwaNudges from './components/PwaNudges';
+// Install/update nudges are never above-the-fold critical — lazy so
+// they stay out of the entry chunk (the SW registration in main.tsx
+// still runs immediately via lib/pwa).
+const PwaNudges = lazy(() => import('./components/PwaNudges'));
 import { ClientProtectedRoute } from './components/ProtectedRoute';
 import { AdminRoute } from './components/AdminRoute';
 import ToolGate from './components/ToolGate';
@@ -226,7 +229,9 @@ export default function App() {
             </Suspense>
           </SiteGate>
           <HireModalRoot />
-          <PwaNudges />
+          <Suspense fallback={null}>
+            <PwaNudges />
+          </Suspense>
         </HireModalProvider>
       </AuthProvider>
     </BrowserRouter>

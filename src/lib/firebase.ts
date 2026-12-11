@@ -44,32 +44,52 @@ export interface FirebaseHandles {
   auth: Auth | null;
 }
 
-const DEMO_HANDLES: FirebaseHandles = { app: null, db: null, auth: null };
+/**
+ * App, Firestore and Auth initialise independently: the public config
+ * fetch needs only app+firestore, and dragging the Auth SDK along with
+ * it (~100 KB) starved the hero's fonts on slow connections. Each
+ * promise is cached, so every SDK still loads exactly once.
+ */
+let appPromise: Promise<FirebaseApp | null> | null = null;
+let dbPromise: Promise<Firestore | null> | null = null;
+let authPromise: Promise<Auth | null> | null = null;
 
-let handlesPromise: Promise<FirebaseHandles> | null = null;
+function ensureApp(): Promise<FirebaseApp | null> {
+  if (isDemoMode) return Promise.resolve(null);
+  if (!appPromise) {
+    appPromise = import('firebase/app').then(({ initializeApp }) =>
+      initializeApp(firebaseConfig),
+    );
+  }
+  return appPromise;
+}
 
 export function ensureFirebase(): Promise<FirebaseHandles> {
-  if (isDemoMode) return Promise.resolve(DEMO_HANDLES);
-  if (!handlesPromise) {
-    handlesPromise = (async () => {
-      const [{ initializeApp }, { getFirestore }, { getAuth }] = await Promise.all([
-        import('firebase/app'),
-        import('firebase/firestore'),
-        import('firebase/auth'),
-      ]);
-      const app = initializeApp(firebaseConfig);
-      return { app, db: getFirestore(app), auth: getAuth(app) };
-    })();
+  return Promise.all([ensureApp(), getDb(), getAuth()]).then(([app, db, auth]) => ({
+    app,
+    db,
+    auth,
+  }));
+}
+
+export function getDb(): Promise<Firestore | null> {
+  if (isDemoMode) return Promise.resolve(null);
+  if (!dbPromise) {
+    dbPromise = Promise.all([ensureApp(), import('firebase/firestore')]).then(
+      ([app, { getFirestore }]) => (app ? getFirestore(app) : null),
+    );
   }
-  return handlesPromise;
+  return dbPromise;
 }
 
-export async function getDb(): Promise<Firestore | null> {
-  return (await ensureFirebase()).db;
-}
-
-export async function getAuth(): Promise<Auth | null> {
-  return (await ensureFirebase()).auth;
+export function getAuth(): Promise<Auth | null> {
+  if (isDemoMode) return Promise.resolve(null);
+  if (!authPromise) {
+    authPromise = Promise.all([ensureApp(), import('firebase/auth')]).then(
+      ([app, { getAuth: loadAuth }]) => (app ? loadAuth(app) : null),
+    );
+  }
+  return authPromise;
 }
 
 /** The Firestore SDK namespace, loaded on demand (module-cached by the

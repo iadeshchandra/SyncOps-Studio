@@ -1,11 +1,40 @@
-import { useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import type { MouseEvent, ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Menu, X } from 'lucide-react';
-import { useSiteConfig } from '../lib/siteConfig';
+import { ChevronDown, Menu, Wrench, X } from 'lucide-react';
+import { useSiteConfig, waitForPaintWindow } from '../lib/siteConfig';
 import { NAV_LINKS } from '../data/content';
-import { ToolsMenuDesktop, ToolsMenuMobile } from './ToolsMenu';
 import { useHireModal } from './HireModal';
+
+/**
+ * The Tools mega menu is lazy: it drags the full tools + extensions
+ * datasets (~135 KB of source) behind it, and none of that may gate the
+ * hero's first paint. The chunk preloads in the paint window (idle), so
+ * it is resident long before a visitor reaches for the menu; until then
+ * the desktop trigger renders identically, just inert.
+ */
+const loadToolsMenu = () => import('./ToolsMenu');
+const ToolsMenuDesktop = lazy(() =>
+  loadToolsMenu().then((m) => ({ default: m.ToolsMenuDesktop })),
+);
+const ToolsMenuMobile = lazy(() =>
+  loadToolsMenu().then((m) => ({ default: m.ToolsMenuMobile })),
+);
+
+function ToolsMenuTriggerFallback() {
+  return (
+    <button
+      type="button"
+      aria-haspopup="true"
+      aria-expanded={false}
+      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md px-1 text-[13px] font-semibold text-slate-100 transition-colors hover:text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70"
+    >
+      <Wrench className="h-3.5 w-3.5 text-emerald-400" />
+      Tools
+      <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+    </button>
+  );
+}
 
 const JUMPS = [
   { label: 'Auditor', to: '#auditor' },
@@ -93,6 +122,17 @@ export default function Header() {
   const navLinks = config.navLinks ?? NAV_LINKS;
   const close = () => setOpen(false);
 
+  // Preload the lazy Tools menu chunk once the first paint is done.
+  useEffect(() => {
+    let cancelled = false;
+    void waitForPaintWindow().then(() => {
+      if (!cancelled) void loadToolsMenu();
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const navLinkCls =
     'text-[13px] font-medium text-slate-400 transition-colors hover:text-slate-100';
 
@@ -114,7 +154,9 @@ export default function Header() {
         </Link>
 
         <nav className="hidden items-center gap-6 lg:flex" aria-label="Primary">
-          <ToolsMenuDesktop />
+          <Suspense fallback={<ToolsMenuTriggerFallback />}>
+            <ToolsMenuDesktop />
+          </Suspense>
           {navLinks.map((l) => (
             <Link key={l.to} to={l.to} className={navLinkCls}>
               {l.label}
@@ -175,7 +217,9 @@ export default function Header() {
                 {j.label}
               </JumpLink>
             ))}
-            <ToolsMenuMobile onNavigate={close} />
+            <Suspense fallback={null}>
+              <ToolsMenuMobile onNavigate={close} />
+            </Suspense>
             {navLinks.map((l) => (
               <Link
                 key={l.to}
