@@ -4,6 +4,7 @@ import { logAudit } from './admin';
 import {
   DEFAULT_ARTICLES,
   MAX_PROOF_IMAGES,
+  proofImageDimensions,
   type Article,
   type ProofImage,
 } from '../data/articles';
@@ -148,10 +149,17 @@ export function normalizeArticle(raw: Partial<Article> & { id: string }): Articl
           typeof (p as ProofImage).src === 'string' &&
           (p as ProofImage).src.trim().length > 0,
       )
-      .map((p) => ({
-        src: p.src,
-        caption: typeof p.caption === 'string' ? p.caption : '',
-      }))
+      .map((p) => {
+        const dims =
+          typeof p.width === 'number' && p.width > 0 && typeof p.height === 'number' && p.height > 0
+            ? { width: p.width, height: p.height }
+            : proofImageDimensions(p.src);
+        return {
+          src: p.src,
+          caption: typeof p.caption === 'string' ? p.caption : '',
+          ...(dims ?? {}),
+        };
+      })
       .slice(0, MAX_PROOF_IMAGES);
     if (proof.length) a.proofImages = proof;
   }

@@ -25,6 +25,10 @@ function upsertMeta(
 }
 
 export function setPageMeta(title: string, description: string): void {
+  // A console-saved SEO entry with blank fields must never erase the
+  // served title/description (the homepage PSI failure): blanks mean
+  // "not set", so the existing/code-default values stay in place.
+  if (!title.trim() || !description.trim()) return;
   document.title = title;
   // Canonical + og:url follow the actual route, so shares of /work, /notes
   // or /compare no longer canonicalise to the homepage (D-6).
@@ -138,8 +142,11 @@ import { PAGE_SEO, type SeoKey } from '../data/content';
 /** Page meta from the console-managed SEO settings, with code defaults. */
 export function useConfigPageMeta(key: SeoKey): void {
   const { config } = useSiteConfig();
-  const seo = config.seo?.[key] ?? PAGE_SEO[key];
-  usePageMeta(seo.title, seo.description);
+  const seo = config.seo?.[key];
+  usePageMeta(
+    seo?.title?.trim() ? seo.title : PAGE_SEO[key].title,
+    seo?.description?.trim() ? seo.description : PAGE_SEO[key].description,
+  );
 }
 
 export function usePageMeta(title: string, description: string): void {

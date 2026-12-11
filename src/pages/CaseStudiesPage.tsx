@@ -31,7 +31,7 @@ export default function CaseStudiesPage() {
           <p className="eyebrow mb-4">Field reports</p>
           <h2 className="h-display text-2xl sm:text-3xl">From the repair bench</h2>
           {loading ? (
-            <div className="mt-8 grid gap-6 md:grid-cols-2" aria-label="Loading reports">
+            <div className="mt-8 grid gap-6 md:grid-cols-2" role="status" aria-label="Loading reports">
               {[0, 1, 2].map((i) => (
                 <div key={i} className="glass animate-pulse rounded-lg p-6 sm:p-8">
                   <div className="h-3 w-24 rounded bg-slate-800" />

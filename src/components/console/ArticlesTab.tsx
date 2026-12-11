@@ -37,7 +37,7 @@ import {
   saveArticle,
   type Article,
 } from '../../lib/articles';
-import { ARTICLE_CATEGORIES, MAX_PROOF_IMAGES } from '../../data/articles';
+import { ARTICLE_CATEGORIES, MAX_PROOF_IMAGES, proofImageDimensions } from '../../data/articles';
 import { SERVICE_LINES } from '../../data/services';
 import { useLiveTools } from '../../lib/tools';
 import { imageFileToDataUrl } from '../../lib/files';
@@ -2979,7 +2979,7 @@ export default function ArticlesTab() {
                             patch({
                               proofImages: [
                                 ...(draft.proofImages ?? []),
-                                { src: url, caption: '' },
+                                { src: url, caption: '', ...(proofImageDimensions(url) ?? {}) },
                               ],
                             });
                           } catch {

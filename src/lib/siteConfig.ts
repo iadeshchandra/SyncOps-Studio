@@ -218,7 +218,7 @@ let paintGatePassed = false;
  * the first paint starves the hero on slow connections. The local mirror /
  * code defaults render instantly in the meantime, so nothing waits on this.
  */
-function waitForPaintWindow(): Promise<void> {
+export function waitForPaintWindow(): Promise<void> {
   if (paintGatePassed) return Promise.resolve();
   return new Promise((resolve) => {
     const pass = () => {

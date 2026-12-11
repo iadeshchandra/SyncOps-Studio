@@ -1,12 +1,12 @@
 import { lazy, Suspense } from 'react';
 import Header from '../components/Header';
 import Hero from '../components/Hero';
-import CaseStudies from '../components/CaseStudies';
 import Reveal from '../components/Reveal';
 import DeferredSection from '../components/DeferredSection';
 
 // Below-the-fold sections load as separate chunks, mounted only when the
 // visitor scrolls near them — the first paint carries the hero + proof only.
+const CaseStudies = lazy(() => import('../components/CaseStudies'));
 const TrackingAuditor = lazy(() => import('../components/TrackingAuditor'));
 const ServicesSection = lazy(() => import('../components/ServicesSection'));
 const PricingGrid = lazy(() => import('../components/PricingGrid'));
@@ -38,7 +38,7 @@ export default function Landing() {
         <Hero />
 
         <section className="border-t border-slate-800/60">
-          <Reveal><CaseStudies /></Reveal>
+          <Reveal>{deferred(900, <CaseStudies />, 'cases')}</Reveal>
         </section>
 
         {/* Platform proof strip — pulls the Field Notes galleries at

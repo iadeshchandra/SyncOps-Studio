@@ -1,8 +1,10 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import type { OAuthCredential, User } from 'firebase/auth';
 import { authSdk, getAuth, isDemoMode } from './firebase';
 import { sendSignupWelcome } from './welcome';
+import { waitForPaintWindow } from './siteConfig';
 import type { FirebaseError } from 'firebase/app';
 
 export interface DemoUser {
@@ -98,42 +100,77 @@ function firebaseErrorMessage(err: unknown, fallback: string): string {
   }
 }
 
+/* Routes that need auth state to render at all: the SDK initialises
+ * immediately there. Everywhere else (public marketing) the first
+ * getAuth() waits for the paint window — the firebase chunk is
+ * ~211KB gzip and pulling it during first paint starved the hero
+ * font swap (mobile-LCP batch). Signed-in header state may appear a
+ * beat later on marketing pages; sign-in itself is unaffected
+ * because every sign-in entry point lives on an immediate route and
+ * each auth action calls getAuth() directly. */
+const AUTH_IMMEDIATE = (path: string) =>
+  path === '/login' || path.startsWith('/client') || path.startsWith('/ekanto') || path.startsWith('/auth');
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<DemoUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const { pathname } = useLocation();
+  const startedRef = useRef(false);
+  const unsubRef = useRef<(() => void) | undefined>(undefined);
+  const cancelledRef = useRef(false);
+
+  useEffect(() => () => {
+    cancelledRef.current = true;
+    unsubRef.current?.();
+  }, []);
 
   useEffect(() => {
+    if (startedRef.current) return;
     if (isDemoMode) {
+      startedRef.current = true;
       setUser(readStoredUser());
       setLoading(false);
       return;
     }
     // Lazy Firebase (Batch 4): the subscription starts once the SDK has
     // loaded on first use; a redirect sign-in's session is delivered by
-    // the first callback exactly as before.
-    let unsub: (() => void) | undefined;
-    let cancelled = false;
-    (async () => {
+    // the first callback exactly as before. On marketing routes the
+    // start is idle-gated (above); navigating into an auth route
+    // before the gate passes starts it immediately (this effect
+    // re-runs on pathname, and startedRef makes the start once-only).
+    if (!AUTH_IMMEDIATE(pathname)) {
+      let live = true;
+      void waitForPaintWindow().then(() => {
+        if (live && !startedRef.current && !AUTH_IMMEDIATE(window.location.pathname)) {
+          startAuth();
+        }
+      });
+      return () => { live = false; };
+    }
+    startAuth();
+
+    function startAuth() {
+      if (startedRef.current) return;
+      startedRef.current = true;
+      const cancelled = () => cancelledRef.current;
+      (async () => {
       const liveAuth = await getAuth();
       if (!liveAuth) {
-        if (!cancelled) {
+        if (!cancelled()) {
           setUser(readStoredUser());
           setLoading(false);
         }
         return;
       }
       const { onAuthStateChanged } = await authSdk();
-      if (cancelled) return;
-      unsub = onAuthStateChanged(liveAuth, (u) => {
+      if (cancelled()) return;
+      unsubRef.current = onAuthStateChanged(liveAuth, (u) => {
         setUser(u ? toDemoUser(u) : null);
         setLoading(false);
       });
-    })();
-    return () => {
-      cancelled = true;
-      unsub?.();
-    };
-  }, []);
+      })();
+    }
+  }, [pathname]);
 
   const value: AuthContextValue = {
     user,

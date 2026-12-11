@@ -86,7 +86,7 @@ const extensionsData = await dataImport('extensions');
 const extMonetizationData = await dataImport('extMonetization');
 rmSync(dataDir, { recursive: true, force: true });
 
-const { PAGE_WORDS, PIPELINE_STEPS, PROOF_STATS, PROOF_QUOTES } = contentData;
+const { PAGE_WORDS, PAGE_SEO, PIPELINE_STEPS, PROOF_STATS, PROOF_QUOTES } = contentData;
 const { SERVICE_LINES, VERIFICATION_GUARANTEE } = servicesData;
 const { DEFAULT_ARTICLES } = articlesData;
 const { TOOLS, PIXEL_AUDITOR_COVERAGE, PIXEL_AUDITOR_SIGNATURE_COUNT } = toolsData;
@@ -476,7 +476,7 @@ function bodyFor(route) {
 }
 
 function homeBody() {
-  return bodyBlock(HERO.title, HERO.subtitle, [
+  const sections = [
     section('The studio', pTag(HERO.tagline)),
     section('The record', listOf(HERO.stats.map((s) => `<strong>${esc(s.value)}</strong> ${esc(clean(s.label))}`))),
     serviceLinksSection('What the studio does'),
@@ -484,7 +484,40 @@ function homeBody() {
     section('Free tools', linkList(TOOLS.map((t) => [`/tools/${t.slug}`, t.name, t.blurb]))),
     section('How we work', PIPELINE_STEPS.map((s) => `<h3>${esc(clean(s.title))}</h3>${pTag(words(s.desc, 40))}`).join('')),
     guaranteeSection(),
-  ], HERO.eyebrow);
+  ];
+  /* Styled first paint (mobile-LCP batch): the snapshot hero carries
+   * the real hero's metrics — values copied from Hero.tsx classes
+   * (max-w-7xl px-4 sm:px-6, pt-20 lg:pt-28, h-display text-4xl
+   * sm:text-5xl lg:text-6xl leading-[1.05], subtitle mt-6 max-w-xl
+   * text-base sm:text-lg leading-relaxed text-slate-400, eyebrow
+   * 11px mono tracking-[0.28em] cyan) and index.html's shell — so the
+   * first paint IS the LCP element at final size instead of an
+   * unstyled block the browser re-stamps after the bundle lands.
+   * Text stays byte-identical to the code defaults; semantic
+   * structure below the hero is unchanged for crawlers. */
+  const hero = `<header style="background:#020617;color:#e2e8f0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif">`
+    + `<style>`
+    + `#prerender .snap-wrap{max-width:80rem;margin:0 auto;padding:5rem 1rem 4rem}`
+    + `@media(min-width:640px){#prerender .snap-wrap{padding-left:1.5rem;padding-right:1.5rem}}`
+    + `@media(min-width:1024px){#prerender .snap-wrap{padding-top:7rem}#prerender .snap-hero{max-width:36rem}}`
+    + `#prerender .snap-eyebrow{margin:0 0 1.25rem;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:rgba(34,211,238,.9)}`
+    + `#prerender .snap-h1{margin:0;font-size:2.25rem;line-height:1.05;font-weight:900;letter-spacing:-.025em;color:#f8fafc}`
+    + `@media(min-width:640px){#prerender .snap-h1{font-size:3rem}}`
+    + `@media(min-width:1024px){#prerender .snap-h1{font-size:3.75rem}}`
+    + `#prerender .snap-sub{margin:1.5rem 0 0;max-width:36rem;font-size:1rem;line-height:1.625;color:#94a3b8}`
+    + `@media(min-width:640px){#prerender .snap-sub{font-size:1.125rem}}`
+    + `</style>`
+    + `<div class="snap-wrap"><div class="snap-hero">`
+    + `<p class="snap-eyebrow">${esc(clean(HERO.eyebrow))}</p>`
+    + `<h1 class="snap-h1">${esc(clean(HERO.title))}</h1>`
+    + `<p class="snap-sub">${esc(clean(HERO.subtitle))}</p>`
+    + `</div></div></header>`;
+  const inner = `${hero}<main>${sections.join('')}</main>${NAV_SECTION}`;
+  const text = inner.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!clean(HERO.title) || text.length < 200) {
+    throw new Error(`prerender: body content too thin for home (${text.length} chars)`);
+  }
+  return `<div id="prerender" style="background:#020617">${inner}</div>`;
 }
 
 /* Replace the hidden homepage loading shell inside #root with the
@@ -673,6 +706,14 @@ for (const ext of DEFAULT_EXTENSIONS.filter(
 
 /* The homepage's route file is dist/index.html itself; its head meta
  * is already the homepage's own, so only the body snapshot is added. */
-writeFileSync(join(dist, 'index.html'), injectBody(shell, homeBody(), '/'));
+const homeHtml = injectBody(shell, homeBody(), '/')
+  .replace(/<title>.*?<\/title>/, `<title>${esc(PAGE_SEO.home.title)}</title>`)
+  .replace(/<meta name="description" content="[^"]*" \/>/,
+    `<meta name="description" content="${escAttr(PAGE_SEO.home.description)}" />`);
+if (!homeHtml.includes(`<title>${esc(PAGE_SEO.home.title)}</title>`)
+  || !homeHtml.includes(`content="${escAttr(PAGE_SEO.home.description)}"`)) {
+  throw new Error('prerender: homepage title/description missing from served HTML');
+}
+writeFileSync(join(dist, 'index.html'), homeHtml);
 console.log('prerendered /');
 console.log(`prerender-meta: ${routes.length} routes + home done`);

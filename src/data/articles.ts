@@ -34,6 +34,61 @@ export type ArticleCategory = (typeof ARTICLE_CATEGORIES)[number];
 export interface ProofImage {
   src: string;
   caption: string;
+  /** Intrinsic pixel size, stamped on console upload (and derived
+   * from the data-URL header for older images) so galleries reserve
+   * the right box before the image loads — no layout shift. */
+  width?: number;
+  height?: number;
+}
+
+/**
+ * Intrinsic dimensions from a data URL's header bytes (WebP/PNG/GIF —
+ * the vault pipeline emits WebP). Returns null for anything else
+ * (remote URLs, JPEG): callers then render without width/height,
+ * exactly as before. Only the first bytes are decoded.
+ */
+export function proofImageDimensions(
+  src: string,
+): { width: number; height: number } | null {
+  const m = /^data:image\/(webp|png|gif);base64,([A-Za-z0-9+/=]+)/.exec(src ?? '');
+  if (!m || typeof atob !== 'function') return null;
+  let bytes: number[];
+  try {
+    const head = m[2].slice(0, 64);
+    const bin = atob(head + '='.repeat((4 - (head.length % 4)) % 4));
+    bytes = [...bin].map((c) => c.charCodeAt(0));
+  } catch {
+    return null;
+  }
+  const u16le = (i: number) => (bytes[i] ?? 0) | ((bytes[i + 1] ?? 0) << 8);
+  const u24le = (i: number) => u16le(i) | ((bytes[i + 2] ?? 0) << 16);
+  const u32be = (i: number) =>
+    ((bytes[i] ?? 0) << 24) | ((bytes[i + 1] ?? 0) << 16) | ((bytes[i + 2] ?? 0) << 8) | (bytes[i + 3] ?? 0);
+  const tag = (i: number, n: number) =>
+    String.fromCharCode(...bytes.slice(i, i + n));
+  let width = 0;
+  let height = 0;
+  if (m[1] === 'png' && tag(12, 4) === 'IHDR') {
+    width = u32be(16);
+    height = u32be(20);
+  } else if (m[1] === 'gif') {
+    width = u16le(6);
+    height = u16le(8);
+  } else if (m[1] === 'webp' && tag(0, 4) === 'RIFF' && tag(8, 4) === 'WEBP') {
+    const chunk = tag(12, 4);
+    if (chunk === 'VP8X') {
+      width = u24le(24) + 1;
+      height = u24le(27) + 1;
+    } else if (chunk === 'VP8L' && bytes[20] === 0x2f) {
+      const bits = u16le(21) | (u16le(23) << 16);
+      width = (bits & 0x3fff) + 1;
+      height = ((bits >> 14) & 0x3fff) + 1;
+    } else if (chunk === 'VP8 ' && bytes[23] === 0x9d && bytes[24] === 0x01 && bytes[25] === 0x2a) {
+      width = u16le(26) & 0x3fff;
+      height = u16le(28) & 0x3fff;
+    }
+  }
+  return width > 0 && height > 0 ? { width, height } : null;
 }
 
 /** Hard cap on proof images per note — a gallery, not a slideshow. */

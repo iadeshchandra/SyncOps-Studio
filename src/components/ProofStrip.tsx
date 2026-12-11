@@ -1,4 +1,5 @@
 import { useArticles, type ProofImage } from '../lib/articles';
+import { proofImageDimensions } from '../data/articles';
 
 /**
  * Runtime proof strip — surfaces the Field Notes' "Verified in the
@@ -59,13 +60,18 @@ export default function ProofStrip({
         <p className="telemetry text-emerald-400">PLATFORM PROOF</p>
         <h2 className="h-display mt-2 text-2xl">{heading}</h2>
         <div className={gridClass}>
-          {shown.map((p, i) => (
+          {shown.map((p, i) => {
+            const dims =
+              p.width && p.height ? { width: p.width, height: p.height } : proofImageDimensions(p.src);
+            return (
             <figure key={`proof-${i}`} className="min-w-0">
               <img
                 src={p.src}
                 alt={p.caption}
                 loading="lazy"
-                className="w-full rounded-lg border border-slate-800 object-cover"
+                width={dims?.width}
+                height={dims?.height}
+                className="h-auto w-full rounded-lg border border-slate-800 object-cover"
               />
               {p.caption && (
                 <figcaption className="mt-2 text-xs leading-relaxed text-slate-500">
@@ -73,7 +79,8 @@ export default function ProofStrip({
                 </figcaption>
               )}
             </figure>
-          ))}
+            );
+          })}
         </div>
         <p className="mt-6 text-xs leading-relaxed text-slate-500">
           Screenshots from the live job. Client details are blurred or covered

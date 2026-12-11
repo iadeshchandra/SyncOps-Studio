@@ -58,7 +58,7 @@ export default function Reviews() {
         <div className="mt-6 grid gap-6 md:grid-cols-3">
           {quotes.map((q) => (
             <figure key={q.author + q.quote.slice(0, 12)} className="glass card-hover rounded-lg p-6">
-              <div className="flex items-center gap-1" aria-label="5 out of 5 stars">
+              <div className="flex items-center gap-1" role="img" aria-label="5 out of 5 stars">
                 {[0, 1, 2, 3, 4].map((i) => (
                   <Star key={i} className="h-4 w-4 fill-amber-400 text-amber-400" />
                 ))}
@@ -97,7 +97,7 @@ export default function Reviews() {
           <div className="mt-6 grid gap-6 md:grid-cols-3">
             {studioReviews.map((r) => (
               <figure key={r.id} className="glass card-hover rounded-lg p-6">
-                <div className="flex items-center gap-1" aria-label={`${r.rating} out of 5 stars`}>
+                <div className="flex items-center gap-1" role="img" aria-label={`${r.rating} out of 5 stars`}>
                   {[1, 2, 3, 4, 5].map((i) => (
                     <Star
                       key={i}

@@ -859,7 +859,6 @@ export default function ExtensionDetail() {
                     'telemetry inline-block rounded px-2 py-1 text-center',
                     storeChipStyle(rec),
                   )}
-                  aria-label={`Store status: ${storeChipLabel(rec)}`}
                 >
                   {storeChipLabel(rec)}
                 </span>
@@ -1020,8 +1019,7 @@ export default function ExtensionDetail() {
                               'telemetry inline-block rounded px-2 py-1',
                               storeChipStyle(rec),
                             )}
-                            aria-label={`Store status: ${storeChipLabel(rec)}`}
-                          >
+                                    >
                             {storeChipLabel(rec)}
                           </span>
                         </div>

@@ -128,9 +128,9 @@ export default function App() {
     recordEntryPage();
   }, []);
   return (
-    <AuthProvider>
-      <HireModalProvider>
-        <BrowserRouter>
+    <BrowserRouter>
+      <AuthProvider>
+        <HireModalProvider>
           <HashScroll />
           <TawkChat />
           <Measurement />
@@ -227,8 +227,8 @@ export default function App() {
           </SiteGate>
           <HireModalRoot />
           <PwaNudges />
-        </BrowserRouter>
-      </HireModalProvider>
-    </AuthProvider>
+        </HireModalProvider>
+      </AuthProvider>
+    </BrowserRouter>
   );
 }
