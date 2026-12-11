@@ -38,6 +38,11 @@ const firebaseConfig = {
 
 export const isDemoMode: boolean = !firebaseConfig.apiKey || !firebaseConfig.projectId;
 
+/** Project id for unauthenticated REST reads of public docs (marketing
+ *  routes read platformConfig/public this way — no SDK, no Listen
+ *  channel). Undefined in demo mode. */
+export const firebaseProjectId: string | undefined = firebaseConfig.projectId;
+
 export interface FirebaseHandles {
   app: FirebaseApp | null;
   db: Firestore | null;

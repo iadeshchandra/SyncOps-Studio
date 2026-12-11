@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import { firestoreSdk, getDb } from './firebase';
+import { firebaseProjectId, firestoreSdk, getDb, isDemoMode } from './firebase';
+import { isAppRoute, waitForPaintWindow } from './bootGate';
 import { logAudit } from './admin';
 import type { LinkItem, Package, PageWords, PageWordsKey, PipelineStep, ProofQuote, ProofStat, SeoKey } from '../data/content';
 import { withDefaultDeliverables } from '../data/content';
@@ -211,29 +212,64 @@ function readLocal(): Partial<SiteConfig> {
 }
 
 
-let paintGatePassed = false;
+/** Re-exported for the existing callers (auth, Header, Tawk, Measurement);
+ *  the implementation lives in lib/bootGate.ts so data layers that
+ *  siteConfig depends on can share it without an import cycle. */
+export { waitForPaintWindow } from './bootGate';
+
 /**
- * Holds the config fetch until the first paint is out of the way (page load
- * + idle, hard-capped at 4s). The Firestore SDK is ~700KB; pulling it during
- * the first paint starves the hero on slow connections. The local mirror /
- * code defaults render instantly in the meantime, so nothing waits on this.
+ * Firestore REST value → plain JS. The public config doc is plain JSON
+ * by construction (console saves are setDoc patches of JSON shapes), so
+ * the scalar/map/array cases are the whole story; timestampValue maps
+ * to its ISO string (the SDK would hand back a Timestamp object, but
+ * no config field stores one — if that ever changes, this converter
+ * must grow a marker type rather than silently changing shape).
  */
-export function waitForPaintWindow(): Promise<void> {
-  if (paintGatePassed) return Promise.resolve();
-  return new Promise((resolve) => {
-    const pass = () => {
-      paintGatePassed = true;
-      resolve();
-    };
-    const idle = () => {
-      const ric = (window as unknown as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => void }).requestIdleCallback;
-      if (ric) ric(pass, { timeout: 2500 });
-      else setTimeout(pass, 1200);
-    };
-    if (typeof document !== 'undefined' && document.readyState === 'complete') idle();
-    else if (typeof window !== 'undefined') window.addEventListener('load', idle, { once: true });
-    setTimeout(pass, 4000);
-  });
+function restValue(v: Record<string, unknown>): unknown {
+  if ('stringValue' in v) return v.stringValue;
+  if ('integerValue' in v) return Number(v.integerValue);
+  if ('doubleValue' in v) return v.doubleValue;
+  if ('booleanValue' in v) return v.booleanValue;
+  if ('nullValue' in v) return null;
+  if ('timestampValue' in v) return v.timestampValue;
+  if ('arrayValue' in v) {
+    const values = (v.arrayValue as { values?: Record<string, unknown>[] }).values ?? [];
+    return values.map(restValue);
+  }
+  if ('mapValue' in v) {
+    const fields = (v.mapValue as { fields?: Record<string, Record<string, unknown>> }).fields ?? {};
+    return restFields(fields);
+  }
+  return undefined;
+}
+
+function restFields(fields: Record<string, Record<string, unknown>>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(fields)) out[key] = restValue(value);
+  return out;
+}
+
+/**
+ * Marketing-route config read: one unauthenticated REST GET of the
+ * public doc (rules allow public read) instead of the Firestore SDK +
+ * Listen channel (~560 KB chunk + ~1.15 MB channel traffic) competing
+ * with the hero on slow connections. Returns null on any failure —
+ * the caller falls through to local mirror / defaults exactly as the
+ * SDK path does. Console/portal/login routes never take this path.
+ */
+async function fetchPublicConfigRest(): Promise<Partial<SiteConfig> | null> {
+  if (isDemoMode || !firebaseProjectId) return null;
+  try {
+    const res = await fetch(
+      `https://firestore.googleapis.com/v1/projects/${firebaseProjectId}/databases/(default)/documents/platformConfig/public`,
+    );
+    if (!res.ok) return null;
+    const doc = (await res.json()) as { fields?: Record<string, Record<string, unknown>> };
+    if (!doc.fields) return null;
+    return restFields(doc.fields) as Partial<SiteConfig>;
+  } catch {
+    return null;
+  }
 }
 
 /** Load the effective config (Firestore public doc wins, local mirror next, defaults last). */
@@ -242,6 +278,22 @@ export async function loadSiteConfig(): Promise<SiteConfig> {
   inflight = (async () => {
     const local = readLocal();
     await waitForPaintWindow();
+    // Marketing routes: REST read of the public doc, no SDK download.
+    // App routes (console/portal/login/auth) keep the SDK path below —
+    // they need realtime/auth anyway, and a console refresh() must read
+    // through the owner's session. The route is read at fetch time, so
+    // SPA navigation into the console + refresh takes the SDK path.
+    if (typeof window !== 'undefined' && !isAppRoute(window.location.pathname)) {
+      const remote = await fetchPublicConfigRest();
+      if (remote) {
+        const config = mergeConfig({ ...local, ...remote });
+        setState({ config, booted: true });
+        return config;
+      }
+      const config = mergeConfig(local);
+      setState({ config, booted: true });
+      return config;
+    }
     const liveDb = await getDb();
     if (liveDb) {
       try {

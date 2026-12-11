@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { firestoreSdk, getDb, isDemoMode } from './firebase';
+import { waitForPaintWindow } from './bootGate';
 import { logAudit } from './admin';
 import {
   DEFAULT_ARTICLES,
@@ -252,6 +253,15 @@ export async function loadAllArticles(): Promise<Article[]> {
   if (inflight) return inflight;
   inflight = (async () => {
     let firestoreDocs: Article[] = [];
+    // The homepage ProofStrip mounts useArticles() eagerly, which used
+    // to pull the Firestore SDK (~560 KB) + Listen channel into the
+    // hero's download window. On `/` only, wait for the paint window
+    // (the strip is below the fold and renders nothing while loading).
+    // Everywhere else articles ARE the page content (/notes, note
+    // pages, console ArticlesTab) and load immediately as before.
+    if (typeof window !== 'undefined' && window.location.pathname === '/') {
+      await waitForPaintWindow();
+    }
     const liveDb = await getDb();
     if (liveDb) {
       try {
