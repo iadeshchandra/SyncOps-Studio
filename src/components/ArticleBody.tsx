@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Play, Wrench } from 'lucide-react';
-import { TOOLS } from '../data/tools';
+import { useAllTools } from '../lib/tools';
 import { displayPrice, packagePriceUsd } from '../data/services';
 import { usePublicServiceLines } from '../lib/siteConfig';
 import { isValidYoutubeId } from '../lib/articles';
@@ -24,7 +24,11 @@ import { isValidYoutubeId } from '../lib/articles';
  *   - A line containing only [cta: SERVICE_LINE_ID] renders a card for
  *     that service line from the public service book; unknown id → nothing.
  *   - A line containing only [tool: TOOL_SLUG] renders a card linking to
- *     that free tool; unknown slug → nothing.
+ *     that free tool; unknown slug → nothing. Console tool visibility
+ *     applies (Tools tab): a hidden tool's card renders nothing and an
+ *     inline link to it degrades to plain label text; a coming-soon
+ *     tool's card shows unlinked with a Coming soon label, exactly as
+ *     on the tools hub, and its inline links degrade the same way.
  *
  * Backward compatibility: v1 bodies (paragraphs + ALL-CAPS headings)
  * parse into exactly the same blocks as the original renderer.
@@ -153,7 +157,11 @@ const INLINE_LINK_RE = /\[([^\]]+)\]\(([^)\s]+)\)/g;
  * Internal targets must start with '/' (but not '//'); external targets
  * must be https:. Anything else is left as literal text.
  */
-export function renderInline(text: string, keyPrefix: string): ReactNode[] {
+export function renderInline(
+  text: string,
+  keyPrefix: string,
+  unlinkedToolSlugs?: ReadonlySet<string>,
+): ReactNode[] {
   const nodes: ReactNode[] = [];
   let last = 0;
   let i = 0;
@@ -164,6 +172,16 @@ export function renderInline(text: string, keyPrefix: string): ReactNode[] {
     const isInternal = target.startsWith('/') && !target.startsWith('//');
     const isExternal = target.startsWith('https://');
     if (!isInternal && !isExternal) continue; // not a safe link — keep as text
+    // A link to a tool the owner hid (or marked coming soon) in the
+    // console must not stay a live link from an article: keep the
+    // author's label as plain text, drop the link itself.
+    const toolSlug = target.match(/^\/tools\/([A-Za-z0-9-]+)\/?(?:[?#].*)?$/)?.[1];
+    if (toolSlug && unlinkedToolSlugs?.has(toolSlug)) {
+      if (m.index > last) nodes.push(text.slice(last, m.index));
+      nodes.push(label);
+      last = m.index + full.length;
+      continue;
+    }
     if (m.index > last) nodes.push(text.slice(last, m.index));
     const key = `${keyPrefix}-link-${i++}`;
     const className =
@@ -279,25 +297,36 @@ function ServiceCtaBlock({ lineId }: { lineId: string }) {
 }
 
 function ToolCardBlock({ slug }: { slug: string }) {
-  const tool = TOOLS.find((t) => t.slug === slug);
-  if (!tool) return null;
+  const { tools } = useAllTools();
+  const tool = tools.find((t) => t.slug === slug);
+  // Unknown slug → nothing (as before). Hidden in the console → also
+  // nothing: a hidden tool is not advertised from an article. Coming
+  // soon → the hub's treatment: card shown, no link, labelled.
+  if (!tool || tool.status === 'hidden') return null;
   return (
     <aside className="glass mt-10 rounded-lg p-6 first:mt-0 sm:p-7">
       <p className="eyebrow inline-flex items-center gap-2">
         <Wrench className="h-3.5 w-3.5 text-emerald-400" />
         Free tool — no sign-up
+        {tool.status === 'soon' && (
+          <span className="rounded-full border border-slate-700 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-slate-400">
+            Coming soon
+          </span>
+        )}
       </p>
       <h3 className="h-display mt-2 text-xl sm:text-2xl">{tool.name}</h3>
       <p className="mt-2 max-w-xl text-sm leading-relaxed text-slate-400">
         {tool.benefit}
       </p>
-      <Link
-        to={`/tools/${tool.slug}`}
-        className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-slate-200 transition-colors hover:text-white"
-      >
-        Open the tool
-        <ArrowRight className="h-4 w-4" />
-      </Link>
+      {tool.status === 'live' && (
+        <Link
+          to={`/tools/${tool.slug}`}
+          className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-slate-200 transition-colors hover:text-white"
+        >
+          Open the tool
+          <ArrowRight className="h-4 w-4" />
+        </Link>
+      )}
     </aside>
   );
 }
@@ -306,6 +335,11 @@ function ToolCardBlock({ slug }: { slug: string }) {
 
 export default function ArticleBody({ body }: { body: string }) {
   const blocks = useMemo(() => parseArticleBody(body), [body]);
+  const { tools } = useAllTools();
+  const unlinkedToolSlugs = useMemo(
+    () => new Set(tools.filter((t) => t.status !== 'live').map((t) => t.slug)),
+    [tools],
+  );
   return (
     <div>
       {blocks.map((block, i) => {
@@ -332,7 +366,7 @@ export default function ArticleBody({ body }: { body: string }) {
                       aria-hidden="true"
                       className="mt-[0.72em] h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400/80"
                     />
-                    <span className="break-words">{renderInline(item, `li-${i}-${j}`)}</span>
+                    <span className="break-words">{renderInline(item, `li-${i}-${j}`, unlinkedToolSlugs)}</span>
                   </li>
                 ))}
               </ul>
@@ -351,7 +385,7 @@ export default function ArticleBody({ body }: { body: string }) {
           default:
             return (
               <p key={i} className="mt-5 break-words leading-[1.85] text-slate-300 first:mt-0">
-                {renderInline(block.text, `p-${i}`)}
+                {renderInline(block.text, `p-${i}`, unlinkedToolSlugs)}
               </p>
             );
         }

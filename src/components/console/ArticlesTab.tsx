@@ -39,7 +39,7 @@ import {
 } from '../../lib/articles';
 import { ARTICLE_CATEGORIES, MAX_PROOF_IMAGES } from '../../data/articles';
 import { SERVICE_LINES } from '../../data/services';
-import { TOOLS } from '../../data/tools';
+import { useLiveTools } from '../../lib/tools';
 import { imageFileToDataUrl } from '../../lib/files';
 import {
   analysePost,
@@ -169,6 +169,11 @@ type StatusFilter = 'all' | 'published' | 'draft';
 type ToolbarMenu = 'link' | 'cta' | 'tool' | null;
 
 export default function ArticlesTab() {
+  // Only live tools are offered for new links/cards (and to the AI
+  // drafter): a tool hidden or marked coming soon in the Tools tab
+  // must not gain fresh article links. Existing links in saved
+  // articles are untouched here — ArticleBody de-links them at render.
+  const { tools: liveTools } = useLiveTools();
   const [articles, setArticles] = useState<Article[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -1082,7 +1087,7 @@ export default function ArticlesTab() {
                 .filter(Boolean),
         links,
         serviceLines: SERVICE_LINES.map((l) => ({ id: l.id, name: l.name })),
-        tools: TOOLS.map((t) => ({ slug: t.slug, name: t.name })),
+        tools: liveTools.map((t) => ({ slug: t.slug, name: t.name })),
         experienceNotes: expNotes,
       });
       const res = await complete('drafting', prompt, {
@@ -1576,7 +1581,7 @@ export default function ArticlesTab() {
                               </button>
                             ))}
                             <p className={menuGroupClass}>Free tools</p>
-                            {TOOLS.map((t) => (
+                            {liveTools.map((t) => (
                               <button
                                 key={t.slug}
                                 type="button"
@@ -1661,7 +1666,7 @@ export default function ArticlesTab() {
                         </button>
                         {openMenu === 'tool' && (
                           <div className="absolute left-0 top-full z-20 mt-1 max-h-72 w-64 overflow-auto rounded-md border border-slate-700 bg-slate-900 py-1 shadow-2xl">
-                            {TOOLS.map((t) => (
+                            {liveTools.map((t) => (
                               <button
                                 key={t.slug}
                                 type="button"

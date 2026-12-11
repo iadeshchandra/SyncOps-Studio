@@ -1,6 +1,6 @@
 import { TOOLS } from '../data/tools';
 import { useSiteConfig } from './siteConfig';
-import { applyToolVisibility, publicTools } from './toolVisibility';
+import { applyToolVisibility, liveTools, publicTools } from './toolVisibility';
 import type { PublicTool } from './toolVisibility';
 
 /**
@@ -41,6 +41,20 @@ export function useAllTools(): {
   const { config, loading, refresh } = useSiteConfig();
   return {
     tools: applyToolVisibility(TOOLS, config.toolVisibility),
+    loading,
+    refresh,
+  };
+}
+
+/** Live only. Used where a link must work (menus, article pickers). */
+export function useLiveTools(): {
+  tools: PublicTool[];
+  loading: boolean;
+  refresh: () => Promise<unknown>;
+} {
+  const { config, loading, refresh } = useSiteConfig();
+  return {
+    tools: liveTools(TOOLS, config.toolVisibility),
     loading,
     refresh,
   };

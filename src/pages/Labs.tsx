@@ -147,10 +147,10 @@ export default function Labs() {
 
         {/* Sandbox grid */}
         <section className="mt-8 grid gap-6 lg:grid-cols-3">
-          <div className="lg:col-span-2">
+          <div id="payload-builder" className="scroll-mt-24 lg:col-span-2">
             <PayloadBuilder />
           </div>
-          <div>
+          <div id="cname-generator" className="scroll-mt-24">
             <DnsGenerator />
           </div>
         </section>

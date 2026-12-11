@@ -83,10 +83,10 @@ export default function Footer() {
 
         <div>
           <p className="eyebrow mb-4">Resources</p>
-          <Link to="/labs" className="block py-1.5 text-sm text-slate-400 transition-colors hover:text-slate-100">
+          <Link to="/labs#payload-builder" className="block py-1.5 text-sm text-slate-400 transition-colors hover:text-slate-100">
             Payload builder
           </Link>
-          <Link to="/labs" className="block py-1.5 text-sm text-slate-400 transition-colors hover:text-slate-100">
+          <Link to="/labs#cname-generator" className="block py-1.5 text-sm text-slate-400 transition-colors hover:text-slate-100">
             CNAME record generator
           </Link>
           <Link to="/client/login" className="block py-1.5 text-sm text-slate-400 transition-colors hover:text-slate-100">
