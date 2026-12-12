@@ -9,6 +9,9 @@ import { defineConfig } from '@playwright/test';
  */
 export default defineConfig({
   testDir: './tests',
+  // Wait for the live version stamp to match the deployed commit
+  // before testing (CDN propagation settle-gate; see the file).
+  globalSetup: './tests/global-setup.ts',
   timeout: 60_000,
   expect: { timeout: 15_000 },
   retries: 1,

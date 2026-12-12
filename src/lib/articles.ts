@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import { firestoreSdk, getDb, isDemoMode } from './firebase';
-import { waitForPaintWindow } from './bootGate';
+import { firebaseProjectId, firestoreSdk, getDb, isDemoMode } from './firebase';
+import { isAppRoute, waitForPaintWindow } from './bootGate';
+import { restDocument } from './firestoreRest';
 import { logAudit } from './admin';
 import {
   DEFAULT_ARTICLES,
@@ -248,20 +249,86 @@ function mergeAll(firestoreDocs: Article[]): Article[] {
   return sortArticles([...byId.values()]);
 }
 
+/**
+ * Marketing-route articles read: one unauthenticated REST runQuery for
+ * published docs instead of the Firestore SDK (~560 KB chunk + Listen
+ * channel) competing with the hero on slow connections. The rules
+ * limit non-owner reads to published docs — an unfiltered REST list
+ * is denied (403, verified live), so the query carries the same
+ * published==true filter the SDK fallback below uses. Returns null
+ * on any failure; the caller falls through to mirror/defaults
+ * exactly as the SDK path does. App routes never take this path.
+ */
+async function fetchPublishedArticlesRest(): Promise<Article[] | null> {
+  if (isDemoMode || !firebaseProjectId) return null;
+  try {
+    const res = await fetch(
+      `https://firestore.googleapis.com/v1/projects/${firebaseProjectId}/databases/(default)/documents/platformConfig/articles:runQuery`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          structuredQuery: {
+            from: [{ collectionId: 'items' }],
+            where: {
+              fieldFilter: {
+                field: { fieldPath: 'published' },
+                op: 'EQUAL',
+                value: { booleanValue: true },
+              },
+            },
+            limit: 100,
+          },
+        }),
+      },
+    );
+    if (!res.ok) return null;
+    const rows = (await res.json()) as Array<{
+      document?: { name?: string; fields?: Record<string, Record<string, unknown>> };
+    }>;
+    if (!Array.isArray(rows)) return null;
+    return rows
+      .filter((r) => r.document)
+      .map((r) => restDocument(r.document!) as unknown as Article);
+  } catch {
+    return null;
+  }
+}
+
+/** True when the cached load came from the published-only REST read. */
+let loadedViaRest = false;
+
 /** Load every article (published + drafts). Public components filter via loadArticles(). */
 export async function loadAllArticles(): Promise<Article[]> {
-  if (inflight) return inflight;
+  const onAppRoute =
+    typeof window !== 'undefined' && isAppRoute(window.location.pathname);
+  // A marketing-route REST load holds published docs only; if the
+  // owner then SPA-navigates into the console, its ArticlesTab must
+  // reload through the SDK or drafts would be missing from the shelf.
+  if (inflight && !(onAppRoute && loadedViaRest)) return inflight;
+  if (onAppRoute && loadedViaRest) inflight = null;
   inflight = (async () => {
     let firestoreDocs: Article[] = [];
-    // The homepage ProofStrip mounts useArticles() eagerly, which used
-    // to pull the Firestore SDK (~560 KB) + Listen channel into the
-    // hero's download window. On `/` only, wait for the paint window
-    // (the strip is below the fold and renders nothing while loading).
-    // Everywhere else articles ARE the page content (/notes, note
-    // pages, console ArticlesTab) and load immediately as before.
+    // The homepage ProofStrip mounts useArticles() eagerly. On `/`
+    // only, wait for the paint window (the strip is below the fold
+    // and renders nothing while loading) so even the REST response
+    // stays out of the hero's download window. Everywhere else
+    // articles ARE the page content (/notes, note pages, console
+    // ArticlesTab) and load immediately as before.
     if (typeof window !== 'undefined' && window.location.pathname === '/') {
       await waitForPaintWindow();
     }
+    if (!onAppRoute) {
+      const remote = await fetchPublishedArticlesRest();
+      if (remote) {
+        firestoreDocs = remote;
+        loadedViaRest = true;
+      }
+      const articles = mergeAll(firestoreDocs);
+      setState({ articles, booted: true });
+      return articles;
+    }
+    loadedViaRest = false;
     const liveDb = await getDb();
     if (liveDb) {
       try {
@@ -521,6 +588,34 @@ export async function getArticle(id: string): Promise<Article | null> {
 
 /** Warm a single Firestore doc without listing the collection (detail pages). */
 export async function getArticleDoc(id: string): Promise<Article | null> {
+  // Marketing routes: single-doc REST GET (rules allow public read of
+  // published docs; a draft id is denied and falls through to the
+  // merged state, same as the SDK catch below) — no SDK download on
+  // note pages. App routes keep the SDK path.
+  if (
+    typeof window !== 'undefined' &&
+    !isAppRoute(window.location.pathname) &&
+    !isDemoMode &&
+    firebaseProjectId
+  ) {
+    try {
+      const res = await fetch(
+        `https://firestore.googleapis.com/v1/projects/${firebaseProjectId}/databases/(default)/documents/${COLLECTION}/${encodeURIComponent(id)}`,
+      );
+      if (res.ok) {
+        const doc = (await res.json()) as {
+          name?: string;
+          fields?: Record<string, Record<string, unknown>>;
+        };
+        if (doc.fields) {
+          return normalizeArticle(restDocument(doc) as Partial<Article> & { id: string });
+        }
+      }
+    } catch {
+      /* fall through to merged state */
+    }
+    return getArticle(id);
+  }
   const liveDb = await getDb();
   if (liveDb) {
     try {
