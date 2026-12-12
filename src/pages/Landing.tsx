@@ -44,16 +44,21 @@ export default function Landing() {
         {/* Platform proof strip — pulls the Field Notes galleries at
             runtime; ProofStrip renders nothing when no proof loads, and
             its classes ride on the component itself so an empty strip
-            leaves no band behind. */}
+            leaves no band behind. Deferred like every other below-fold
+            section: its chunk imports the articles library (259 KB with
+            the compiled-in galleries), which must not download in the
+            hero's window; the gallery fetch itself is approach-gated
+            inside the component. */}
         <Reveal>
-          <Suspense fallback={null}>
+          {deferred(
+            640,
             <ProofStrip
               slugs={['meta-capi-events-manager-proof', 'tiktok-purchase-that-never-fired']}
               max={3}
               className="border-t border-slate-800/60"
               innerClassName="mx-auto max-w-7xl px-4 py-20 sm:px-6"
-            />
-          </Suspense>
+            />,
+          )}
         </Reveal>
 
         <section id="auditor" className="scroll-mt-24 border-t border-slate-800/60 bg-slate-900/20">
