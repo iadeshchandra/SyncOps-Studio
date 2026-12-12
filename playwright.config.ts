@@ -22,7 +22,11 @@ export default defineConfig({
   expect: { timeout: 30_000 },
   retries: 2,
   workers: 1,
-  reporter: 'line',
+  // In CI also emit GitHub annotations: failing test names land on
+  // the run's checks, readable without repo-admin log access
+  // (2026-12-12 — intermittent cold-CI failures were undiagnosable
+  // from outside because job logs need admin rights).
+  reporter: process.env.CI ? [['github'], ['line']] : 'line',
   use: {
     baseURL: process.env.SMOKE_BASE_URL ?? 'https://syncopsstudio.web.app',
     viewport: { width: 1280, height: 900 },
