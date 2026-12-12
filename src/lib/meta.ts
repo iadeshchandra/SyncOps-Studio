@@ -139,7 +139,15 @@ export function useJsonLd(id: string, data: unknown): void {
 import { useSiteConfig } from './siteConfig';
 import { PAGE_SEO, type SeoKey } from '../data/content';
 
-/** Page meta from the console-managed SEO settings, with code defaults. */
+/** Site-wide default share image (also baked into index.html). */
+export const DEFAULT_OG_IMAGE = 'https://syncopsstudio.web.app/og-image.png';
+
+/**
+ * Page meta from the console-managed SEO settings, with code
+ * defaults. Blank saved title/description/ogImage mean "not set"
+ * and never erase the defaults (the 2026-12-11 homepage lesson,
+ * extended to the share image 2026-12-12).
+ */
 export function useConfigPageMeta(key: SeoKey): void {
   const { config } = useSiteConfig();
   const seo = config.seo?.[key];
@@ -147,6 +155,10 @@ export function useConfigPageMeta(key: SeoKey): void {
     seo?.title?.trim() ? seo.title : PAGE_SEO[key].title,
     seo?.description?.trim() ? seo.description : PAGE_SEO[key].description,
   );
+  const ogImage = seo?.ogImage?.trim() ? seo.ogImage.trim() : DEFAULT_OG_IMAGE;
+  useEffect(() => {
+    setMetaImage(ogImage);
+  }, [ogImage]);
 }
 
 export function usePageMeta(title: string, description: string): void {

@@ -3,9 +3,8 @@ import { Link } from 'react-router-dom';
 import { ArrowUpRight, Mail, MessagesSquare, ShieldCheck } from 'lucide-react';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
-import { PAGE_WORDS } from '../data/content';
 import { useConfigPageMeta } from '../lib/meta';
-import { useSiteConfig } from '../lib/siteConfig';
+import { usePageWords, useSiteConfig } from '../lib/siteConfig';
 import { PROOF_URL } from '../data/content';
 import { useHireModal } from '../components/HireModal';
 
@@ -48,7 +47,7 @@ export default function Contact() {
     }
   };
 
-  const w = config.pageWords?.contact ?? PAGE_WORDS.contact;
+  const w = usePageWords('contact');
 
   return (
     <div className="min-h-screen bg-slate-950">

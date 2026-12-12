@@ -5,12 +5,13 @@ import Footer from '../components/Footer';
 import { useConfigPageMeta } from '../lib/meta';
 import { PROOF_STATS, PROOF_URL } from '../data/content';
 import { PROOF_QUOTES } from '../data/content';
-import { useSiteConfig } from '../lib/siteConfig';
+import { usePageWords, useSiteConfig } from '../lib/siteConfig';
 import { listPublishedReviews, type Review } from '../lib/reviews';
 import { cx } from '../lib/format';
 
 export default function Reviews() {
   const { config } = useSiteConfig();
+  const w = usePageWords('reviews');
   const quotes = config.proofQuotes ?? PROOF_QUOTES;
   const stats = config.proofStats ?? PROOF_STATS;
   const [studioReviews, setStudioReviews] = useState<Review[]>([]);
@@ -35,13 +36,9 @@ export default function Reviews() {
     <div className="min-h-screen bg-slate-950">
       <Header />
       <main id="main" className="mx-auto max-w-7xl px-4 pb-20 pt-12 sm:px-6">
-        <p className="eyebrow">reviews</p>
-        <h1 className="h-display mt-2 text-3xl sm:text-4xl">Rated by the people who paid</h1>
-        <p className="mt-4 max-w-2xl leading-relaxed text-slate-400">
-          Two sources, both checkable. The Fiverr record is public — six years of it, and
-          we cannot edit a word. Studio reviews come from completed engagements here and
-          are published only after the work is delivered and accepted.
-        </p>
+        <p className="eyebrow">{w.eyebrow}</p>
+        <h1 className="h-display mt-2 text-3xl sm:text-4xl">{w.title}</h1>
+        <p className="mt-4 max-w-2xl leading-relaxed text-slate-400">{w.intro}</p>
 
         <div className="mt-10 grid grid-cols-2 gap-4 lg:grid-cols-4">
           {stats.map((s) => (

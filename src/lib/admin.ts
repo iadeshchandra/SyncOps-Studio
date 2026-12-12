@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { firestoreSdk, getDb, isDemoMode } from './firebase';
+import { firestoreSdk, getAuth, getDb, isDemoMode } from './firebase';
 import { useAuth } from './auth';
 
 /**
@@ -89,12 +89,28 @@ function readAuditLS(): AuditEntry[] {
   }
 }
 
-/** Records a console action. Never throws. */
+/**
+ * Records a console action. Never throws. The actor is the explicit
+ * actor when a caller names one (system flows), otherwise the
+ * signed-in user's email — the old literal 'console' made every
+ * entry unattributable when more than one owner exists
+ * (2026-12-12 safety batch). Anonymous flows (lead capture) keep
+ * the 'console' fallback only when nobody is signed in.
+ */
 export async function logAudit(action: string, details?: string, actor?: string): Promise<void> {
+  let resolvedActor = actor;
+  if (!resolvedActor) {
+    try {
+      const liveAuth = await getAuth();
+      resolvedActor = liveAuth?.currentUser?.email ?? undefined;
+    } catch {
+      /* auth unavailable — fall through to the generic actor */
+    }
+  }
   const entry = {
     action,
     details: details ?? '',
-    actor: actor ?? 'console',
+    actor: resolvedActor ?? 'console',
     createdAt: Date.now(),
   };
   try {

@@ -75,15 +75,31 @@ export const PACKAGES: Package[] = [
 
 export const PROOF_URL = 'https://www.fiverr.com/adesh_chandra';
 
+/**
+ * Opening words for a page/section. Fields are optional: a default
+ * only carries the fields that are actually wired on that surface
+ * (e.g. a headline with a line-break or a live count stays in code,
+ * and the console editor only offers the fields present here — no
+ * false-editable traps). Blank saved values mean "not set" and fall
+ * back to these defaults (see usePageWords in lib/siteConfig.ts).
+ */
 export interface PageWords {
-  eyebrow: string;
-  title: string;
-  intro: string;
+  eyebrow?: string;
+  title?: string;
+  intro?: string;
 }
 
-export type PageWordsKey = 'about' | 'process' | 'agencies' | 'contact';
+export type PageWordsKey =
+  | 'about' | 'process' | 'agencies' | 'contact'
+  | 'pricing' | 'compare' | 'quote' | 'reviews' | 'caseStudies' | 'labs'
+  | 'tools' | 'extensions' | 'notes' | 'faq' | 'status' | 'work' | 'services'
+  | 'homeProof' | 'homeAuditor' | 'homeServices' | 'homePricing' | 'homePipeline' | 'homeFaq';
 
-/** The opening words of the four story pages — the code defaults the console edits. */
+/**
+ * The opening words of every marketing page and home section — the
+ * code defaults the console edits. Every default is byte-identical
+ * to the copy the site rendered before it became editable.
+ */
 export const PAGE_WORDS: Record<PageWordsKey, PageWords> = {
   about: {
     eyebrow: 'about_the_studio',
@@ -109,21 +125,136 @@ export const PAGE_WORDS: Record<PageWordsKey, PageWords> = {
     intro:
       'No ticket queue, no sales team, no contact form that vanishes into a CRM. Every channel below reaches the architect personally.',
   },
+  pricing: {
+    eyebrow: 'pricing',
+    title: 'Every package, every price',
+    intro:
+      'One-time engineering fees — no hourly billing, no percentage of ad spend. You pay once for the build; the setup is yours, and its running cost (typically $20–100/month in cloud fees, paid by you to the cloud provider) is the only recurring number. The one optional exception is Measurement Assurance, a $99/month care service — never required, there if you want us watching it afterwards.',
+  },
+  compare: {
+    eyebrow: 'Compare',
+    title: 'Done-for-you vs DIY server-side tracking',
+    intro:
+      'Stape and PixelFly sell hosting and platforms — infrastructure you configure, run and maintain yourself. SyncOps Studio sells none of that: no servers, no hosting, no subscription to a platform. We are a done-for-you service — you hire the architect, and we design, build and verify your measurement on whatever stack fits, then hand you the keys. Here is the honest side-by-side — including where the DIY platforms genuinely win.',
+  },
+  quote: {
+    eyebrow: 'get a quote',
+    title: 'A fixed quote for a shape the packages don’t describe',
+  },
+  reviews: {
+    eyebrow: 'reviews',
+    title: 'Rated by the people who paid',
+    intro:
+      'Two sources, both checkable. The Fiverr record is public — six years of it, and we cannot edit a word. Studio reviews come from completed engagements here and are published only after the work is delivered and accepted.',
+  },
+  caseStudies: {
+    eyebrow: 'Case Studies',
+    title: 'Documented repairs, not testimonials with charts',
+    intro:
+      'Each report below is a real engagement with the client\'s details removed: what was broken, how it was found, what fixed it, and the proof it worked. The numbers we claim anywhere are the ones you can check.',
+  },
+  labs: {
+    eyebrow: 'SyncOps Labs — engineering sandbox',
+    intro:
+      'The same tooling our Lead Architects use on client engagements: a live Conversions API payload workbench and a first-party DNS generator. Everything runs in your browser — no data leaves this page until you dispatch it yourself.',
+  },
+  tools: {
+    eyebrow: 'free studio tools',
+    title: 'Tools that show their working',
+    intro:
+      'The same instruments the studio uses in paid audits, published free. No sign-up, no email wall before a result, and every estimate prints its formula and assumptions — a number you cannot inspect is a number you should not trust.',
+  },
+  extensions: {
+    eyebrow: 'extensions',
+    title: 'SyncOps Extensions',
+    intro:
+      'Free Chrome extensions from SyncOps Studio — small, honest tools that show you what your tracking is actually doing.',
+  },
+  notes: {
+    eyebrow: 'Field Notes',
+    intro:
+      'What we learn auditing and rebuilding tracking stacks for a living — signal loss, match quality, consent, and the plumbing in between. No growth hacks, no invented numbers: just how the platforms actually work.',
+  },
+  faq: {
+    eyebrow: 'faq',
+    title: 'Questions, answered straight',
+    intro:
+      'The questions buyers actually ask before trusting someone with their measurement — including the ones whose honest answer is sometimes “use the cheaper tool instead”.',
+  },
+  status: {
+    eyebrow: 'Tracking telemetry — demonstration',
+    title: 'System Status — SyncOps Studio',
+  },
+  work: {
+    eyebrow: 'The Studio Portfolio',
+    title: 'Work',
+    intro:
+      'Real software, shipped. Every product below was engineered by the studio — this is what we can build for you.',
+  },
+  services: {
+    eyebrow: 'services',
+    title: 'Every service, one page',
+    intro:
+      'Six ways to work with the studio — each one a fixed-scope service with published prices, delivered by the architect personally and verified before it is called done. No servers for sale, no hosting, no platform subscription: you hire the work, and everything is built inside your own accounts.',
+  },
+  homeProof: {
+    eyebrow: 'Verified Proof',
+    title: 'Trusted where it counts',
+    intro:
+      'Before the studio, six years of hands-on tracking work — every review below is public and verifiable on Fiverr.',
+  },
+  homeAuditor: {
+    eyebrow: 'Diagnostic Suite',
+    title: 'The Tracking Auditor',
+    intro:
+      'Enter your store domain. The auditor simulates the five failure modes that silently drain attribution — CNAME cloaking gaps, ITP decay, dedup breaks, hashing gaps and consent defaults.',
+  },
+  homeServices: {
+    eyebrow: 'Studio Services',
+    intro:
+      'Build it, measure it, or recover the signal you are losing — every engagement ships with a live project portal and an SLA-backed handover.',
+  },
+  homePricing: {
+    eyebrow: 'Transparent Pricing',
+    title: 'Fixed-price packages',
+    intro:
+      'One-time engineering fees. No percentage-of-spend, no surprises — the one optional exception is a monthly care service, never required. Every tier ships with a live project portal and an SLA-backed handover.',
+  },
+  homePipeline: {
+    eyebrow: 'Protocol Architecture',
+    title: 'The SyncOps Pipeline',
+    intro:
+      'Four stages, run inside your accounts and containers — audited first, verified last, in each platform\'s own test log.',
+  },
+  homeFaq: {
+    eyebrow: 'Questions',
+    title: 'Asked before you ask',
+    intro:
+      'Straight answers — including the ones that send some buyers to cheaper tools. That is fine; the right fit matters more than the sale.',
+  },
 };
 
 export type SeoKey =
   | 'home' | 'about' | 'process' | 'agencies' | 'contact' | 'faq' | 'pricing' | 'quote'
   | 'reviews' | 'case-studies' | 'notes' | 'work' | 'compare' | 'labs'
-  | 'status' | 'terms' | 'privacy'
+  | 'status' | 'terms' | 'privacy' | 'services' | 'extensions'
   | 'tools' | 'toolLostConversions' | 'toolUtmBuilder' | 'toolDatalayerValidator' | 'toolTrackingChecker' | 'toolConsentChecker' | 'toolSgtmEstimator' | 'toolSignalLeakage' | 'toolPixelAuditor' | 'toolOgPreviewGenerator' | 'toolImageCompressor' | 'toolRobotsSitemapGenerator' | 'toolDriveDownloadGenerator' | 'toolQrGenerator' | 'pixelAuditorPrivacy' | 'servicePinterest'
   | 'serviceMeta' | 'serviceTiktok' | 'serviceSnapchat' | 'serviceGoogle' | 'serviceMicrosoft' | 'serviceX' | 'serviceReddit';
+
+/** One page's console-editable SEO entry. ogImage is optional: blank
+ *  or absent means the site-wide default share image. */
+export interface SeoEntry {
+  title: string;
+  description: string;
+  ogImage?: string;
+}
 
 /**
  * Each public page's Google title + description — the code defaults the
  * console edits. Keep scripts/prerender-meta.mjs in step: it bakes these
  * defaults into the static HTML for crawlers.
  */
-export const PAGE_SEO: Record<SeoKey, { title: string; description: string }> = {
+export const PAGE_SEO: Record<SeoKey, SeoEntry> = {
   home: {
     title: 'SyncOps Studio — Server-Side Tracking & CAPI Setup, Done For You',
     description: 'SyncOps Studio — elite server-side tracking and Conversions API setup for 7-to-9 figure e-commerce brands, built and verified for you.',
@@ -191,6 +322,14 @@ export const PAGE_SEO: Record<SeoKey, { title: string; description: string }> = 
   privacy: {
     title: 'Privacy Policy — SyncOps Studio',
     description: 'What data SyncOps Studio collects and why, cookies and Google AdSense advertising, who processes data, and your export and deletion rights.',
+  },
+  services: {
+    title: 'Services — SyncOps Studio',
+    description: 'Every SyncOps Studio service on one page: server-side tracking and CAPI setup, analytics and pixel setup, AI app builds, ChatGPT Ads measurement, Deep Test and Measurement Assurance — fixed scope, published prices.',
+  },
+  extensions: {
+    title: 'Chrome Extensions — SyncOps Studio',
+    description: 'Free Chrome extensions from SyncOps Studio. Honest, local-first tools that show you what your tracking is actually doing — no data collected, ever.',
   },
   tools: {
     title: 'Free Tracking Tools — SyncOps Studio',
@@ -321,6 +460,31 @@ export const FOOTER_LINKS: LinkItem[] = [
   { label: 'FAQ', to: '/faq' },
   { label: 'Live status', to: '/status' },
   { label: 'SyncOps Labs', to: '/labs' },
+];
+
+/**
+ * Footer "Services" column links — the code defaults the console
+ * edits. Entries whose `to` starts with '#' are homepage section
+ * jumps (rendered with the smooth-scroll jump behaviour).
+ */
+export const FOOTER_SERVICE_LINKS: LinkItem[] = [
+  { label: 'Server-Side Tracking & CAPI Setup', to: '/services/capi' },
+  { label: 'Analytics & Pixel Setup', to: '/services/analytics' },
+  { label: 'AI-Accelerated App Builds', to: '/services/appdev' },
+  { label: 'ChatGPT Ads Measurement', to: '/services/chatgpt-ads' },
+  { label: 'Deep Test for AI-Built Apps', to: '/services/deep-test' },
+  { label: 'Measurement Assurance', to: '/services/assurance' },
+  { label: 'Get a Quote', to: '/quote' },
+  { label: 'Single-Platform CAPI Setup', to: '#pricing' },
+  { label: 'Tracking audit', to: '#auditor' },
+  { label: 'ROAS hemorrhage calculator', to: '#calculator' },
+];
+
+/** Footer "Resources" column links — the code defaults the console edits. */
+export const FOOTER_RESOURCE_LINKS: LinkItem[] = [
+  { label: 'Payload builder', to: '/labs#payload-builder' },
+  { label: 'CNAME record generator', to: '/labs#cname-generator' },
+  { label: 'Client login', to: '/client/login' },
 ];
 
 export interface ProofStat {

@@ -399,6 +399,9 @@ function AiProvidersCard() {
   >({});
   const [saving, setSaving] = useState<string | null>(null);
   const [note, setNote] = useState('');
+  // Two-step key removal (2026-12-12 safety batch): deleting a saved
+  // provider key was one click; the key itself is unrecoverable.
+  const [armedRemoveProvider, setArmedRemoveProvider] = useState<AiProviderId | null>(null);
 
   const refresh = useCallback(async () => {
     const c = await loadAiConfig();
@@ -604,15 +607,37 @@ function AiProvidersCard() {
                 >
                   {testing === id ? 'Testing…' : 'Test'}
                 </button>
-                {saved && (
-                  <button
-                    className="btn-ghost !px-3 !py-1.5 text-xs"
-                    disabled={saving === id}
-                    onClick={() => void removeProvider(id)}
-                  >
-                    Remove key
-                  </button>
-                )}
+                {saved &&
+                  (armedRemoveProvider === id ? (
+                    <>
+                      <span className="text-xs text-amber-200">Remove this key for good?</span>
+                      <button
+                        className="btn-ghost !px-3 !py-1.5 text-xs !text-rose-300"
+                        disabled={saving === id}
+                        onClick={() => {
+                          setArmedRemoveProvider(null);
+                          void removeProvider(id);
+                        }}
+                      >
+                        Yes — remove
+                      </button>
+                      <button
+                        className="btn-ghost !px-3 !py-1.5 text-xs"
+                        disabled={saving === id}
+                        onClick={() => setArmedRemoveProvider(null)}
+                      >
+                        Keep
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      className="btn-ghost !px-3 !py-1.5 text-xs"
+                      disabled={saving === id}
+                      onClick={() => setArmedRemoveProvider(id)}
+                    >
+                      Remove key
+                    </button>
+                  ))}
                 {result && (
                   <span className={cx('text-xs', result.ok ? 'text-emerald-400' : 'text-rose-400')}>
                     {result.message}

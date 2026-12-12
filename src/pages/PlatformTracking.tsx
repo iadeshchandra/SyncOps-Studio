@@ -7,6 +7,7 @@ import PackageCard from '../components/PackageCard';
 import ProofStrip from '../components/ProofStrip';
 import { useHireModal } from '../components/HireModal';
 import { useConfigPageMeta, useJsonLd } from '../lib/meta';
+import { usePublicServiceLines } from '../lib/siteConfig';
 import { displayPrice, getServiceLine, packagePriceUsd, VERIFICATION_GUARANTEE } from '../data/services';
 import { getPlatformPage } from '../data/platforms';
 
@@ -29,9 +30,14 @@ export default function PlatformTracking({ platformId }: { platformId: string })
   useConfigPageMeta(platform.seoKey);
 
   // The book line this page is delivered under — packages, prices and
-  // blurb all read from it, never retyped here.
-  const line = getServiceLine(platform.lineId);
-  const otherLine = getServiceLine(platform.lineId === 'capi' ? 'analytics' : 'capi');
+  // blurb all read from it, never retyped here. Console-saved lines
+  // win (same source as /pricing); the code book is the fallback, so
+  // a price edited in the console reaches this page too
+  // (truth-in-editing, 2026-12-12).
+  const lines = usePublicServiceLines();
+  const line = lines.find((l) => l.id === platform.lineId) ?? getServiceLine(platform.lineId);
+  const otherId = platform.lineId === 'capi' ? 'analytics' : 'capi';
+  const otherLine = lines.find((l) => l.id === otherId) ?? getServiceLine(otherId);
 
   useJsonLd(`${platform.schemaKey}-service-schema`, {
     '@context': 'https://schema.org',

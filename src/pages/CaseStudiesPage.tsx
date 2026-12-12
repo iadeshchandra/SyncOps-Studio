@@ -5,26 +5,22 @@ import ArticleCover from '../components/ArticleCover';
 import Footer from '../components/Footer';
 import { useConfigPageMeta } from '../lib/meta';
 import { formatArticleDate, useArticles } from '../lib/articles';
+import { usePageWords } from '../lib/siteConfig';
 
 export default function CaseStudiesPage() {
   const { articles, loading } = useArticles();
   const cases = articles.filter((a) => a.tags.some((t) => t.toLowerCase() === 'case study'));
   useConfigPageMeta('case-studies');
+  const w = usePageWords('caseStudies');
 
   return (
     <div className="min-h-screen bg-slate-950">
       <Header />
       <main id="main">
         <div className="mx-auto max-w-7xl px-4 pt-12 sm:px-6">
-          <p className="eyebrow mb-4">Case Studies</p>
-          <h1 className="h-display max-w-3xl text-3xl sm:text-4xl">
-            Documented repairs, not testimonials with charts
-          </h1>
-          <p className="mt-5 max-w-2xl text-base leading-relaxed text-slate-400">
-            Each report below is a real engagement with the client&apos;s details removed:
-            what was broken, how it was found, what fixed it, and the proof it worked.
-            The numbers we claim anywhere are the ones you can check.
-          </p>
+          <p className="eyebrow mb-4">{w.eyebrow}</p>
+          <h1 className="h-display max-w-3xl text-3xl sm:text-4xl">{w.title}</h1>
+          <p className="mt-5 max-w-2xl text-base leading-relaxed text-slate-400">{w.intro}</p>
         </div>
 
         <div className="mx-auto mt-14 max-w-7xl px-4 pb-20 sm:px-6">

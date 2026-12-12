@@ -55,6 +55,11 @@ export default function LicensesManager({
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [deviceBusy, setDeviceBusy] = useState('');
   const [resetArmed, setResetArmed] = useState<string | null>(null);
+  // Two-step revoke (2026-12-12 safety batch): revoking cuts a
+  // paying buyer's extension off — it was one click. Restore stays
+  // one click; only the destructive direction arms.
+  const [revokeArmed, setRevokeArmed] = useState<string | null>(null);
+  const [deactivateArmed, setDeactivateArmed] = useState<string | null>(null);
 
   const refreshDevices = useCallback(
     async (licenses: ExtensionLicense[]) => {
@@ -469,18 +474,43 @@ export default function LicensesManager({
                           >
                             Lifetime
                           </button>
-                          <button
-                            type="button"
-                            className="btn-ghost !px-2 !py-1 text-xs"
-                            disabled={busy}
-                            onClick={() =>
-                              void act(licenseDocId(r), () =>
-                                setLicenseStatus(r, r.status === 'revoked' ? 'active' : 'revoked'),
-                              )
-                            }
-                          >
-                            {r.status === 'revoked' ? 'Restore' : 'Revoke'}
-                          </button>
+                          {r.status !== 'revoked' && revokeArmed === licenseDocId(r) ? (
+                            <>
+                              <span className="text-xs text-amber-200">Revoke this license?</span>
+                              <button
+                                type="button"
+                                className="btn-ghost !px-2 !py-1 text-xs !text-rose-300"
+                                disabled={busy}
+                                onClick={() => {
+                                  setRevokeArmed(null);
+                                  void act(licenseDocId(r), () => setLicenseStatus(r, 'revoked'));
+                                }}
+                              >
+                                Yes — revoke
+                              </button>
+                              <button
+                                type="button"
+                                className="btn-ghost !px-2 !py-1 text-xs"
+                                disabled={busy}
+                                onClick={() => setRevokeArmed(null)}
+                              >
+                                Keep
+                              </button>
+                            </>
+                          ) : (
+                            <button
+                              type="button"
+                              className="btn-ghost !px-2 !py-1 text-xs"
+                              disabled={busy}
+                              onClick={() =>
+                                r.status === 'revoked'
+                                  ? void act(licenseDocId(r), () => setLicenseStatus(r, 'active'))
+                                  : setRevokeArmed(licenseDocId(r))
+                              }
+                            >
+                              {r.status === 'revoked' ? 'Restore' : 'Revoke'}
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -570,15 +600,40 @@ export default function LicensesManager({
                                       </td>
                                       <td className="py-1.5">
                                         {d.status === 'active' && (
-                                          <div className="flex justify-end">
-                                            <button
-                                              type="button"
-                                              className="btn-ghost !px-2 !py-1 text-xs"
-                                              disabled={deviceBusy === dId}
-                                              onClick={() => void onDeactivateDevice(r, d)}
-                                            >
-                                              {deviceBusy === dId ? 'Deactivating…' : 'Deactivate'}
-                                            </button>
+                                          <div className="flex justify-end gap-2">
+                                            {deactivateArmed === dId ? (
+                                              <>
+                                                <span className="text-xs text-amber-200">Deactivate?</span>
+                                                <button
+                                                  type="button"
+                                                  className="btn-ghost !px-2 !py-1 text-xs !text-rose-300"
+                                                  disabled={deviceBusy === dId}
+                                                  onClick={() => {
+                                                    setDeactivateArmed(null);
+                                                    void onDeactivateDevice(r, d);
+                                                  }}
+                                                >
+                                                  {deviceBusy === dId ? 'Deactivating…' : 'Yes'}
+                                                </button>
+                                                <button
+                                                  type="button"
+                                                  className="btn-ghost !px-2 !py-1 text-xs"
+                                                  disabled={deviceBusy === dId}
+                                                  onClick={() => setDeactivateArmed(null)}
+                                                >
+                                                  Keep
+                                                </button>
+                                              </>
+                                            ) : (
+                                              <button
+                                                type="button"
+                                                className="btn-ghost !px-2 !py-1 text-xs"
+                                                disabled={deviceBusy === dId}
+                                                onClick={() => setDeactivateArmed(dId)}
+                                              >
+                                                Deactivate
+                                              </button>
+                                            )}
                                           </div>
                                         )}
                                       </td>

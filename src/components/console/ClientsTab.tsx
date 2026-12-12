@@ -14,7 +14,8 @@ export default function ClientsTab() {
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<ClientSummary | null>(null);
   const [note, setNote] = useState('');
-  const [noteState, setNoteState] = useState<'idle' | 'saving' | 'saved'>('idle');
+  const [noteState, setNoteState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [verifyError, setVerifyError] = useState<string | null>(null);
   const [clientProfile, setClientProfile] = useState<{ uid: string; profile: ClientProfile } | null>(null);
   const [verifyBusy, setVerifyBusy] = useState(false);
 
@@ -49,6 +50,7 @@ export default function ClientsTab() {
   const handleToggleVerified = async () => {
     if (!clientProfile) return;
     setVerifyBusy(true);
+    setVerifyError(null);
     try {
       const next = !clientProfile.profile.phoneVerified;
       await setPhoneVerified(clientProfile.uid, next);
@@ -56,6 +58,9 @@ export default function ClientsTab() {
         ...clientProfile,
         profile: { ...clientProfile.profile, phoneVerified: next },
       });
+    } catch (e) {
+      // Save-error honesty (2026-12-12): this used to reject silently.
+      setVerifyError(e instanceof Error ? e.message : 'Could not save — nothing was changed.');
     } finally {
       setVerifyBusy(false);
     }
@@ -68,7 +73,9 @@ export default function ClientsTab() {
       await saveClientNote(selected.email, note);
       setNoteState('saved');
     } catch {
-      setNoteState('idle');
+      // Save-error honesty (2026-12-12): a failed note save used to
+      // fall back to idle, indistinguishable from never saving.
+      setNoteState('error');
     }
   };
 
@@ -239,6 +246,7 @@ export default function ClientsTab() {
                         : 'Mark phone verified (confirmed with the client)'}
                   </button>
                 )}
+                {verifyError && <p className="mt-2 text-sm text-rose-300">{verifyError}</p>}
               </div>
             ) : (
               <p className="text-sm text-slate-400">
@@ -295,6 +303,9 @@ export default function ClientsTab() {
                 {noteState === 'saving' ? 'Saving…' : 'Save note'}
               </button>
               {noteState === 'saved' && <span className="telemetry text-emerald-300">saved</span>}
+              {noteState === 'error' && (
+                <span className="telemetry text-rose-300">not saved — check the connection and try again</span>
+              )}
             </div>
           </div>
         </div>

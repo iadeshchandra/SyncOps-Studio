@@ -212,6 +212,10 @@ function gradeStyle(grade: string): string {
 export default function LeadsTab() {
   const [leads, setLeads] = useState<Lead[]>([]);
   const [loadError, setLoadError] = useState(false);
+  // Save-error honesty (2026-12-12): stage/report/delete writes used
+  // to reject silently — the row simply didn't change, with no word
+  // why. Failures now surface here and local state stays truthful.
+  const [actionError, setActionError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   const refresh = useCallback(async () => {
@@ -320,20 +324,36 @@ export default function LeadsTab() {
   // browsers, which silently vetoed the delete there).
   const [armedDeleteId, setArmedDeleteId] = useState<string | null>(null);
   const changeStage = async (l: Lead, stage: LeadStage) => {
-    await setLeadStage(l.id, stage);
-    setLeads((prev) => prev.map((x) => (x.id === l.id ? { ...x, stage } : x)));
+    try {
+      await setLeadStage(l.id, stage);
+      setActionError(null);
+      setLeads((prev) => prev.map((x) => (x.id === l.id ? { ...x, stage } : x)));
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : 'Could not save the stage change — nothing was changed.');
+    }
   };
 
   const toggleReportSent = async (l: Lead) => {
     const next = !l.reportSent;
-    await setLeadReportSent(l.id, next);
-    setLeads((prev) => prev.map((x) => (x.id === l.id ? { ...x, reportSent: next } : x)));
+    try {
+      await setLeadReportSent(l.id, next);
+      setActionError(null);
+      setLeads((prev) => prev.map((x) => (x.id === l.id ? { ...x, reportSent: next } : x)));
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : 'Could not save that change — nothing was changed.');
+    }
   };
 
   const remove = async (id: string) => {
-    await deleteLead(id);
-    setArmedDeleteId(null);
-    setLeads((prev) => prev.filter((l) => l.id !== id));
+    try {
+      await deleteLead(id);
+      setActionError(null);
+      setArmedDeleteId(null);
+      setLeads((prev) => prev.filter((l) => l.id !== id));
+    } catch (e) {
+      setArmedDeleteId(null);
+      setActionError(e instanceof Error ? e.message : 'Could not delete that lead — it is still there.');
+    }
   };
 
   return (
@@ -436,6 +456,12 @@ export default function LeadsTab() {
             </button>
           </div>
         </section>
+      )}
+
+      {actionError && (
+        <div className="glass rounded-lg border-rose-800/60 p-4 text-sm text-rose-300" role="alert">
+          {actionError}
+        </div>
       )}
 
       <section className="glass overflow-hidden rounded-lg">

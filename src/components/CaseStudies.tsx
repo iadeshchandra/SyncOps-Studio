@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ArrowUpRight, BadgeCheck, Star } from 'lucide-react';
 import { PROOF_QUOTES, PROOF_STATS, PROOF_URL } from '../data/content';
-import { useSiteConfig } from '../lib/siteConfig';
+import { usePageWords, useSiteConfig } from '../lib/siteConfig';
 import { listPublishedReviews, type Review } from '../lib/reviews';
 import { cx } from '../lib/format';
 
@@ -13,6 +13,7 @@ import { cx } from '../lib/format';
  */
 export default function CaseStudies() {
   const { config } = useSiteConfig();
+  const w = usePageWords('homeProof');
   const quotes = config.proofQuotes ?? PROOF_QUOTES;
   const [studioReviews, setStudioReviews] = useState<Review[]>([]);
 
@@ -31,12 +32,9 @@ export default function CaseStudies() {
   }, []);
   return (
     <div id="cases" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-20 sm:px-6 lg:py-28">
-      <p className="eyebrow mb-4">Verified Proof</p>
-      <h2 className="h-display text-3xl sm:text-4xl">Trusted where it counts</h2>
-      <p className="mt-4 max-w-2xl text-slate-400">
-        Before the studio, six years of hands-on tracking work — every review below is
-        public and verifiable on Fiverr.
-      </p>
+      <p className="eyebrow mb-4">{w.eyebrow}</p>
+      <h2 className="h-display text-3xl sm:text-4xl">{w.title}</h2>
+      <p className="mt-4 max-w-2xl text-slate-400">{w.intro}</p>
 
       <div className="mt-10 grid grid-cols-2 gap-4 lg:grid-cols-4">
         {(config.proofStats ?? PROOF_STATS).map((s) => (

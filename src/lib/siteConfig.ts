@@ -3,8 +3,8 @@ import { firebaseProjectId, firestoreSdk, getDb, isDemoMode } from './firebase';
 import { isAppRoute, waitForPaintWindow } from './bootGate';
 import { restFields } from './firestoreRest';
 import { logAudit } from './admin';
-import type { LinkItem, Package, PageWords, PageWordsKey, PipelineStep, ProofQuote, ProofStat, SeoKey } from '../data/content';
-import { withDefaultDeliverables } from '../data/content';
+import type { LinkItem, Package, PageWords, PageWordsKey, PipelineStep, ProofQuote, ProofStat, SeoEntry, SeoKey } from '../data/content';
+import { PAGE_WORDS, withDefaultDeliverables } from '../data/content';
 import { SERVICE_LINES, type ServiceLine } from '../data/services';
 import type { ToolVisibilityMap } from '../data/tools';
 
@@ -69,9 +69,15 @@ export interface SiteConfig {
   faqs?: { q: string; a: string }[] | null;
   faqsExtra?: { q: string; a: string }[] | null;
   pageWords?: Partial<Record<PageWordsKey, PageWords>> | null;
-  seo?: Partial<Record<SeoKey, { title: string; description: string }>> | null;
+  seo?: Partial<Record<SeoKey, SeoEntry>> | null;
   navLinks?: LinkItem[] | null;
   footerLinks?: LinkItem[] | null;
+  /** Footer "Services" / "Resources" columns (console Content tab).
+   *  Absent/null = code defaults; entries starting with '#' are
+   *  homepage section jumps. Added 2026-12-12 — older saved docs
+   *  simply lack the keys and keep rendering the defaults. */
+  footerServiceLinks?: LinkItem[] | null;
+  footerResourceLinks?: LinkItem[] | null;
   /** Retired in Batch 6: prices live on the service lines now. Kept only for the one-time bridge in useServiceLines. */
   pricing: PackageConfig[] | null;
   proofQuotes: ProofQuote[] | null;
@@ -143,6 +149,8 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   seo: null,
   navLinks: null,
   footerLinks: null,
+  footerServiceLinks: null,
+  footerResourceLinks: null,
   pricing: null,
   proofQuotes: null,
   testimonials: null,
@@ -285,11 +293,21 @@ export async function loadSiteConfig(): Promise<SiteConfig> {
 }
 
 /**
- * Persist a config patch. Always mirrors to localStorage; writes to
- * Firestore `platformConfig/public` when a live backend is configured
- * (owner-gated by rules).
+ * Persist a config patch to Firestore `platformConfig/public`
+ * (owner-gated by rules), THEN mirror to localStorage and apply
+ * in-session. Write-first (2026-12-12 safety batch): the old order
+ * applied the edit locally before the write confirmed, so a failed
+ * save still looked live in the console and poisoned the local
+ * mirror. Now a rejected write throws to the caller with nothing
+ * applied — every console save surface shows its error state.
+ * Demo mode (no live backend) keeps the local-only behaviour.
  */
 export async function saveSiteConfig(patch: Partial<SiteConfig>, actor?: string): Promise<void> {
+  const liveDb = await getDb();
+  if (liveDb) {
+    const { doc, setDoc } = await firestoreSdk();
+    await setDoc(doc(liveDb, 'platformConfig', 'public'), patch, { merge: true });
+  }
   const config = mergeConfig({ ...state.config, ...patch });
   try {
     localStorage.setItem(LOCAL_KEY, JSON.stringify(config));
@@ -297,12 +315,27 @@ export async function saveSiteConfig(patch: Partial<SiteConfig>, actor?: string)
     /* storage unavailable — Firestore remains the source of truth */
   }
   setState({ config, booted: true });
-  const liveDb = await getDb();
-  if (liveDb) {
-    const { doc, setDoc } = await firestoreSdk();
-    await setDoc(doc(liveDb, 'platformConfig', 'public'), patch, { merge: true });
-  }
   await logAudit('site-config.update', Object.keys(patch).sort().join(','), actor);
+}
+
+/**
+ * Effective opening words for a page/section: console-saved fields
+ * win per-field, blank saved values mean "not set" and fall back to
+ * the code defaults in data/content.ts. Only fields present in the
+ * default are ever returned as editable surface — a saved extra
+ * field for a headline that stays in code is ignored, never
+ * half-applied.
+ */
+export function usePageWords(key: PageWordsKey): PageWords {
+  const { config } = useSiteConfig();
+  const saved = config.pageWords?.[key];
+  const defaults = PAGE_WORDS[key];
+  const pick = (field: keyof PageWords): string | undefined => {
+    if (defaults[field] === undefined) return undefined;
+    const v = saved?.[field];
+    return v && v.trim() ? v : defaults[field];
+  };
+  return { eyebrow: pick('eyebrow'), title: pick('title'), intro: pick('intro') };
 }
 
 /**

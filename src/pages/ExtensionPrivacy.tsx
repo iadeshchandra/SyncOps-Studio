@@ -4,8 +4,11 @@ import { ArrowLeft, ArrowRight, Puzzle, ShieldCheck } from 'lucide-react';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import { ExtensionIcon } from '../components/ExtensionCard';
-import { usePageMeta } from '../lib/meta';
+import { DEFAULT_OG_IMAGE, setMetaImage, usePageMeta } from '../lib/meta';
 import { usePublicExtensions } from '../lib/extensions';
+import { useSiteConfig } from '../lib/siteConfig';
+import { PAGE_SEO } from '../data/content';
+import { useEffect } from 'react';
 
 /**
  * One extension's privacy policy — /privacy/<slug> — rendered entirely
@@ -102,14 +105,36 @@ export default function ExtensionPrivacy() {
   const policy = rec?.privacyPolicy;
   const live = !!rec && !!policy && policy.enabled;
 
+  // The Pixel Auditor policy has a console SEO entry
+  // (pixelAuditorPrivacy). It was an orphan key — editable in the
+  // console, read by nothing — until 2026-12-12. A saved entry that
+  // still equals the code default counts as "not edited" (the
+  // Content tab re-saves every key on publish), so today's rendered
+  // title/description stay byte-identical until the owner actually
+  // changes them; an edited entry wins, ogImage included.
+  const { config } = useSiteConfig();
+  const savedSeo = slug === 'pixel-auditor' ? config.seo?.pixelAuditorPrivacy : undefined;
+  const seoEdited =
+    !!savedSeo &&
+    (savedSeo.title.trim() !== PAGE_SEO.pixelAuditorPrivacy.title ||
+      savedSeo.description.trim() !== PAGE_SEO.pixelAuditorPrivacy.description ||
+      !!savedSeo.ogImage?.trim());
   usePageMeta(
-    live
-      ? `Privacy Policy — ${rec.identity.name} — SyncOps Studio`
-      : 'Extension Privacy Policy — SyncOps Studio',
-    live
-      ? policy.summary
-      : 'Privacy policies for SyncOps Studio Chrome extensions — what each one reads, what it stores, and what it never does.',
+    live && seoEdited && savedSeo.title.trim()
+      ? savedSeo.title
+      : live
+        ? `Privacy Policy — ${rec.identity.name} — SyncOps Studio`
+        : 'Extension Privacy Policy — SyncOps Studio',
+    live && seoEdited && savedSeo.description.trim()
+      ? savedSeo.description
+      : live
+        ? policy.summary
+        : 'Privacy policies for SyncOps Studio Chrome extensions — what each one reads, what it stores, and what it never does.',
   );
+  const ogImage = seoEdited && savedSeo.ogImage?.trim() ? savedSeo.ogImage.trim() : DEFAULT_OG_IMAGE;
+  useEffect(() => {
+    setMetaImage(ogImage);
+  }, [ogImage]);
 
   if (!live) {
     return (

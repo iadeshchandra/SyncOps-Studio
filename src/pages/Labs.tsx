@@ -6,6 +6,7 @@ import PayloadBuilder from '../components/PayloadBuilder';
 import DnsGenerator from '../components/DnsGenerator';
 import { cx } from '../lib/format';
 import { useConfigPageMeta } from '../lib/meta';
+import { usePageWords } from '../lib/siteConfig';
 
 const MASTERCLASSES = [
   {
@@ -120,6 +121,7 @@ function MasterclassCard({ mc }: { mc: (typeof MASTERCLASSES)[number] }) {
 
 export default function Labs() {
   useConfigPageMeta('labs');
+  const w = usePageWords('labs');
 
   return (
     <div className="min-h-screen bg-slate-950">
@@ -132,16 +134,12 @@ export default function Labs() {
           <div className="pointer-events-none absolute -bottom-32 right-1/4 h-72 w-72 rounded-full bg-cyan-400/10 blur-3xl" />
           <div className="relative">
             <p className="eyebrow inline-flex items-center gap-2">
-              <FlaskConical className="h-3.5 w-3.5" /> SyncOps Labs — engineering sandbox
+              <FlaskConical className="h-3.5 w-3.5" /> {w.eyebrow}
             </p>
             <h1 className="h-display mt-4 text-4xl sm:text-5xl">
               Build the payload.<br className="hidden sm:block" /> Own the signal.
             </h1>
-            <p className="mt-4 max-w-2xl text-sm leading-relaxed text-slate-400 sm:text-base">
-              The same tooling our Lead Architects use on client engagements: a live Conversions API
-              payload workbench and a first-party DNS generator. Everything runs in your browser —
-              no data leaves this page until you dispatch it yourself.
-            </p>
+            <p className="mt-4 max-w-2xl text-sm leading-relaxed text-slate-400 sm:text-base">{w.intro}</p>
           </div>
         </section>
 

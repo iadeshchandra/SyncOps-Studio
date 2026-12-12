@@ -8,6 +8,7 @@ import Footer from '../components/Footer';
 import { cx } from '../lib/format';
 import { formatArticleDate, useArticles, type Article } from '../lib/articles';
 import { ARTICLE_CATEGORIES } from '../data/articles';
+import { usePageWords } from '../lib/siteConfig';
 
 export function ArticleCard({ article }: { article: Article }) {
   return (
@@ -70,6 +71,7 @@ export default function Notes() {
   const [query, setQuery] = useState('');
 
   useConfigPageMeta('notes');
+  const w = usePageWords('notes');
 
   /** Category chips only for shelves that actually hold a note. */
   const presentCategories = useMemo(
@@ -94,7 +96,7 @@ export default function Notes() {
       <Header />
       <main id="main">
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:py-24">
-          <p className="eyebrow mb-4">Field Notes</p>
+          <p className="eyebrow mb-4">{w.eyebrow}</p>
           <div className="flex flex-wrap items-end justify-between gap-6">
             <div className="max-w-2xl">
               <h1 className="h-display text-3xl sm:text-4xl">
@@ -102,12 +104,7 @@ export default function Notes() {
                 <br />
                 measurement layer.
               </h1>
-              <p className="mt-5 text-base leading-relaxed text-slate-400">
-                What we learn auditing and rebuilding tracking stacks for a living —
-                signal loss, match quality, consent, and the plumbing in between.
-                No growth hacks, no invented numbers: just how the platforms
-                actually work.
-              </p>
+              <p className="mt-5 text-base leading-relaxed text-slate-400">{w.intro}</p>
             </div>
             <span className="telemetry hidden items-center gap-2 lg:inline-flex">
               <NotebookPen className="h-4 w-4 text-emerald-400" />

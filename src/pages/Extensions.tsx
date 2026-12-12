@@ -3,7 +3,8 @@ import { ArrowRight, Puzzle } from 'lucide-react';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import ExtensionCard from '../components/ExtensionCard';
-import { usePageMeta } from '../lib/meta';
+import { useConfigPageMeta } from '../lib/meta';
+import { usePageWords } from '../lib/siteConfig';
 import { usePublicExtensions } from '../lib/extensions';
 
 /**
@@ -16,21 +17,16 @@ import { usePublicExtensions } from '../lib/extensions';
  */
 export default function Extensions() {
   const { extensions } = usePublicExtensions();
-  usePageMeta(
-    'Chrome Extensions — SyncOps Studio',
-    'Free Chrome extensions from SyncOps Studio. Honest, local-first tools that show you what your tracking is actually doing — no data collected, ever.',
-  );
+  useConfigPageMeta('extensions');
+  const w = usePageWords('extensions');
 
   return (
     <div className="min-h-screen bg-slate-950">
       <Header />
       <main id="main" className="mx-auto max-w-7xl px-4 pb-20 pt-12 sm:px-6">
-        <p className="eyebrow">extensions</p>
-        <h1 className="h-display mt-3 text-3xl sm:text-4xl">SyncOps Extensions</h1>
-        <p className="mt-4 max-w-3xl leading-relaxed text-slate-400">
-          Free Chrome extensions from SyncOps Studio — small, honest tools that show you
-          what your tracking is actually doing.
-        </p>
+        <p className="eyebrow">{w.eyebrow}</p>
+        <h1 className="h-display mt-3 text-3xl sm:text-4xl">{w.title}</h1>
+        <p className="mt-4 max-w-3xl leading-relaxed text-slate-400">{w.intro}</p>
         <p className="mt-3 max-w-3xl leading-relaxed text-slate-400">
           Every SyncOps extension runs locally in your browser, collects no data, and
           says plainly what it can and cannot see. No account, no sign-up, nothing sent

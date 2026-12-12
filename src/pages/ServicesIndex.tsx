@@ -3,8 +3,8 @@ import { ArrowRight, ArrowUpRight, Satellite, Radar, AppWindow, Bot, ScanSearch,
 import type { LucideIcon } from 'lucide-react';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
-import { usePageMeta } from '../lib/meta';
-import { usePublicServiceLines } from '../lib/siteConfig';
+import { useConfigPageMeta } from '../lib/meta';
+import { usePageWords, usePublicServiceLines } from '../lib/siteConfig';
 import { displayPrice, packagePriceUsd, VERIFICATION_GUARANTEE } from '../data/services';
 import type { ServiceLine } from '../data/services';
 import { PLATFORM_PAGES } from '../data/platforms';
@@ -28,23 +28,16 @@ function startingPrice(line: ServiceLine): string {
  */
 export default function ServicesIndex() {
   const lines = usePublicServiceLines();
-  usePageMeta(
-    'Services — SyncOps Studio',
-    'Every SyncOps Studio service on one page: server-side tracking and CAPI setup, analytics and pixel setup, AI app builds, ChatGPT Ads measurement, Deep Test and Measurement Assurance — fixed scope, published prices.',
-  );
+  useConfigPageMeta('services');
+  const w = usePageWords('services');
 
   return (
     <div className="min-h-screen bg-slate-950">
       <Header />
       <main id="main" className="mx-auto max-w-7xl px-4 pb-20 pt-12 sm:px-6">
-        <p className="eyebrow">services</p>
-        <h1 className="h-display mt-3 text-3xl sm:text-4xl">Every service, one page</h1>
-        <p className="mt-4 max-w-3xl leading-relaxed text-slate-400">
-          Six ways to work with the studio — each one a fixed-scope service with published
-          prices, delivered by the architect personally and verified before it is called done.
-          No servers for sale, no hosting, no platform subscription: you hire the work, and
-          everything is built inside your own accounts.
-        </p>
+        <p className="eyebrow">{w.eyebrow}</p>
+        <h1 className="h-display mt-3 text-3xl sm:text-4xl">{w.title}</h1>
+        <p className="mt-4 max-w-3xl leading-relaxed text-slate-400">{w.intro}</p>
 
         <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {lines.map((line) => {

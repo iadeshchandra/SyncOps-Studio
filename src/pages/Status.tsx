@@ -5,6 +5,7 @@ import TelemetryBento from '../components/TelemetryBento';
 import Terminal from '../components/Terminal';
 import { NODES } from '../lib/telemetry';
 import { useConfigPageMeta } from '../lib/meta';
+import { usePageWords } from '../lib/siteConfig';
 
 const INCIDENTS = [
   {
@@ -32,13 +33,14 @@ const INCIDENTS = [
 
 export default function Status() {
   useConfigPageMeta('status');
+  const w = usePageWords('status');
 
   const nodes = NODES;
   const operationalCount = nodes.filter((n) => n.status === 'operational').length;
 
   return (
     <div className="min-h-screen bg-slate-950">
-      <h1 className="sr-only">System Status — SyncOps Studio</h1>
+      <h1 className="sr-only">{w.title}</h1>
       <Header />
 
       <main id="main" className="mx-auto max-w-7xl px-4 pb-20 pt-12 sm:px-6">
@@ -60,7 +62,7 @@ export default function Status() {
           </div>
           <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
             <div>
-              <p className="eyebrow">Tracking telemetry — demonstration</p>
+              <p className="eyebrow">{w.eyebrow}</p>
               <div className="mt-3 flex items-end gap-4">
                 <span className="h-display text-5xl sm:text-6xl">99.99%</span>
                 <div className="pb-1.5">

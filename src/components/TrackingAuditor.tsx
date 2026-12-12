@@ -8,6 +8,7 @@ import { pingLeadAlert } from '../lib/leadAlert';
 import { postLeadToBrevo } from '../lib/brevo';
 import { cx } from '../lib/format';
 import { useHireModal } from './HireModal';
+import { usePageWords } from '../lib/siteConfig';
 
 const SCAN_STAGES = [
   'Simulating DNS & CNAME checks…',
@@ -116,6 +117,7 @@ function SampleReport() {
 }
 
 export default function TrackingAuditor() {
+  const w = usePageWords('homeAuditor');
   const [domain, setDomain] = useState('');
   const [platform, setPlatform] = useState<Platform>('shopify');
   const [phase, setPhase] = useState<'idle' | 'scanning' | 'done'>('idle');
@@ -229,13 +231,9 @@ export default function TrackingAuditor() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:py-28">
-      <p className="eyebrow mb-4">Diagnostic Suite</p>
-      <h2 className="h-display text-3xl sm:text-4xl">The Tracking Auditor</h2>
-      <p className="mt-4 max-w-2xl text-slate-400">
-        Enter your store domain. The auditor simulates the five failure modes that silently
-        drain attribution — CNAME cloaking gaps, ITP decay, dedup breaks, hashing gaps and
-        consent defaults.
-      </p>
+      <p className="eyebrow mb-4">{w.eyebrow}</p>
+      <h2 className="h-display text-3xl sm:text-4xl">{w.title}</h2>
+      <p className="mt-4 max-w-2xl text-slate-400">{w.intro}</p>
 
       <div className="glass mt-8 rounded-lg p-6 sm:p-8">
         <div className="flex flex-col gap-4 lg:flex-row">

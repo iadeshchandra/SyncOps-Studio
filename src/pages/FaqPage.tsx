@@ -3,12 +3,13 @@ import Header from '../components/Header';
 import Footer from '../components/Footer';
 import FaqList, { EXTRA_FAQS, FAQS } from '../components/FaqList';
 import { useConfigPageMeta, useJsonLd } from '../lib/meta';
-import { useSiteConfig } from '../lib/siteConfig';
+import { usePageWords, useSiteConfig } from '../lib/siteConfig';
 import { useHireModal } from '../components/HireModal';
 
 export default function FaqPage() {
   const { openHireModal } = useHireModal();
   const { config } = useSiteConfig();
+  const w = usePageWords('faq');
   const allFaqs = [...(config.faqs ?? FAQS), ...(config.faqsExtra ?? EXTRA_FAQS)];
   useConfigPageMeta('faq');
 
@@ -26,13 +27,9 @@ export default function FaqPage() {
     <div className="min-h-screen bg-slate-950">
       <Header />
       <main id="main" className="mx-auto max-w-4xl px-4 pb-20 pt-12 sm:px-6">
-        <p className="eyebrow">faq</p>
-        <h1 className="h-display mt-2 text-3xl sm:text-4xl">Questions, answered straight</h1>
-        <p className="mt-4 max-w-2xl leading-relaxed text-slate-400">
-          The questions buyers actually ask before trusting someone with their measurement —
-          including the ones whose honest answer is sometimes &ldquo;use the cheaper tool
-          instead&rdquo;.
-        </p>
+        <p className="eyebrow">{w.eyebrow}</p>
+        <h1 className="h-display mt-2 text-3xl sm:text-4xl">{w.title}</h1>
+        <p className="mt-4 max-w-2xl leading-relaxed text-slate-400">{w.intro}</p>
 
         <div className="mt-10">
           <FaqList items={allFaqs} />

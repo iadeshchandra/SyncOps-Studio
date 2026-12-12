@@ -2,8 +2,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, KeyRound, Scale, FileCheck2, FlaskConical, UserCheck } from 'lucide-react';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
-import { useSiteConfig } from '../lib/siteConfig';
-import { PAGE_WORDS } from '../data/content';
+import { usePageWords, useSiteConfig } from '../lib/siteConfig';
 import { useConfigPageMeta } from '../lib/meta';
 import { PROOF_STATS, PROOF_URL } from '../data/content';
 import { useHireModal } from '../components/HireModal';
@@ -41,7 +40,7 @@ export default function About() {
   useConfigPageMeta('about');
 
   const { config } = useSiteConfig();
-  const w = config.pageWords?.about ?? PAGE_WORDS.about;
+  const w = usePageWords('about');
 
   return (
     <div className="min-h-screen bg-slate-950">
@@ -52,7 +51,7 @@ export default function About() {
         <p className="mt-4 leading-relaxed text-slate-400">{w.intro}</p>
 
         <div className="mt-10 grid grid-cols-2 gap-4 lg:grid-cols-4">
-          {PROOF_STATS.map((s) => (
+          {(config.proofStats ?? PROOF_STATS).map((s) => (
             <div key={s.label} className="glass rounded-lg p-5">
               <p className="font-mono text-2xl font-black text-slate-50">{s.value}</p>
               <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">

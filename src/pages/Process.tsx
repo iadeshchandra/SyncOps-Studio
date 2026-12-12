@@ -4,8 +4,7 @@ import type { LucideIcon } from 'lucide-react';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import ProtocolPipeline from '../components/ProtocolPipeline';
-import { useSiteConfig } from '../lib/siteConfig';
-import { PAGE_WORDS } from '../data/content';
+import { usePageWords } from '../lib/siteConfig';
 import { useConfigPageMeta } from '../lib/meta';
 import { useHireModal } from '../components/HireModal';
 
@@ -60,8 +59,7 @@ export default function Process() {
   const { openHireModal } = useHireModal();
   useConfigPageMeta('process');
 
-  const { config } = useSiteConfig();
-  const w = config.pageWords?.process ?? PAGE_WORDS.process;
+  const w = usePageWords('process');
 
   return (
     <div className="min-h-screen bg-slate-950">

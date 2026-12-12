@@ -6,6 +6,7 @@ import Footer from '../components/Footer';
 import { useHireModal } from '../components/HireModal';
 import { useProducts } from '../lib/products';
 import { useConfigPageMeta } from '../lib/meta';
+import { usePageWords } from '../lib/siteConfig';
 import {
   ACCENT_STYLES,
   STATUS_LABELS,
@@ -108,6 +109,7 @@ function SkeletonGrid() {
 
 export default function Work() {
   useConfigPageMeta('work');
+  const w = usePageWords('work');
   const { products, loading } = useProducts();
   const { openHireModal } = useHireModal();
   const [filter, setFilter] = useState<Filter>('all');
@@ -122,12 +124,9 @@ export default function Work() {
       <Header />
       <main id="main">
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:py-24">
-          <p className="eyebrow mb-4">The Studio Portfolio</p>
-          <h1 className="h-display text-4xl sm:text-5xl">Work</h1>
-          <p className="mt-4 max-w-2xl text-slate-400">
-            Real software, shipped. Every product below was engineered by the studio —
-            this is what we can build for you.
-          </p>
+          <p className="eyebrow mb-4">{w.eyebrow}</p>
+          <h1 className="h-display text-4xl sm:text-5xl">{w.title}</h1>
+          <p className="mt-4 max-w-2xl text-slate-400">{w.intro}</p>
 
           <div className="mt-8 flex flex-wrap gap-2" role="tablist" aria-label="Filter products">
             {FILTERS.map((f) => (

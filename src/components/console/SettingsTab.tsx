@@ -105,6 +105,10 @@ export default function SettingsTab() {
   const [ownersLoading, setOwnersLoading] = useState(true);
   const [newOwner, setNewOwner] = useState('');
   const [ownerError, setOwnerError] = useState<string | null>(null);
+  // Two-step owner removal (2026-12-12 safety batch): removing an
+  // owner revokes console access — it was one click with no confirm
+  // and no error surface if the write failed.
+  const [armedRemoveOwner, setArmedRemoveOwner] = useState<string | null>(null);
 
   const [timingInputs, setTimingInputs] = useState({ firstTouch: '1', nudgeA: '3', nudgeB: '5' });
   const [timingEffective, setTimingEffective] = useState<FollowUpTiming | null>(null);
@@ -298,7 +302,12 @@ export default function SettingsTab() {
       return;
     }
     const next = [...owners, email];
-    await saveManagedOwners(next);
+    try {
+      await saveManagedOwners(next);
+    } catch (e) {
+      setOwnerError(e instanceof Error ? e.message : 'Could not save the owner list — nothing was changed.');
+      return;
+    }
     setOwners(next);
     setNewOwner('');
     await logAudit('settings.owner.add', email);
@@ -306,8 +315,15 @@ export default function SettingsTab() {
 
   const removeOwner = async (email: string) => {
     const next = owners.filter((o) => o !== email);
-    await saveManagedOwners(next);
+    try {
+      await saveManagedOwners(next);
+    } catch (e) {
+      setOwnerError(e instanceof Error ? e.message : 'Could not save the owner list — nothing was changed.');
+      setArmedRemoveOwner(null);
+      return;
+    }
     setOwners(next);
+    setArmedRemoveOwner(null);
     await logAudit('settings.owner.remove', email);
   };
 
@@ -426,13 +442,31 @@ export default function SettingsTab() {
                   className="flex items-center justify-between rounded border border-slate-800 bg-slate-950/60 px-3 py-2"
                 >
                   <span className="font-mono text-xs text-slate-300">{o}</span>
-                  <button
-                    className="text-rose-400/80 transition-colors hover:text-rose-300"
-                    onClick={() => void removeOwner(o)}
-                    aria-label={`Remove ${o}`}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                  {armedRemoveOwner === o ? (
+                    <span className="inline-flex items-center gap-2">
+                      <span className="text-xs text-amber-200">Remove owner access?</span>
+                      <button
+                        className="text-xs font-semibold text-rose-300 transition-colors hover:text-rose-200"
+                        onClick={() => void removeOwner(o)}
+                      >
+                        Yes — remove
+                      </button>
+                      <button
+                        className="text-xs text-slate-400 transition-colors hover:text-slate-200"
+                        onClick={() => setArmedRemoveOwner(null)}
+                      >
+                        Keep
+                      </button>
+                    </span>
+                  ) : (
+                    <button
+                      className="text-rose-400/80 transition-colors hover:text-rose-300"
+                      onClick={() => setArmedRemoveOwner(o)}
+                      aria-label={`Remove ${o}`}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>

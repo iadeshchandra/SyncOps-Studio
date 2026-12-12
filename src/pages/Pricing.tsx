@@ -3,13 +3,14 @@ import { ArrowRight, Check, ShieldCheck } from 'lucide-react';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import { useConfigPageMeta } from '../lib/meta';
-import { usePublicServiceLines } from '../lib/siteConfig';
+import { usePageWords, usePublicServiceLines } from '../lib/siteConfig';
 import { displayPrice, VERIFICATION_GUARANTEE } from '../data/services';
 import { useHireModal } from '../components/HireModal';
 import PackageCard from '../components/PackageCard';
 
 export default function Pricing() {
   const lines = usePublicServiceLines();
+  const w = usePageWords('pricing');
   const { openHireModal } = useHireModal();
   useConfigPageMeta('pricing');
 
@@ -17,16 +18,9 @@ export default function Pricing() {
     <div className="min-h-screen bg-slate-950">
       <Header />
       <main id="main" className="mx-auto max-w-7xl px-4 pb-20 pt-12 sm:px-6">
-        <p className="eyebrow">pricing</p>
-        <h1 className="h-display mt-2 text-3xl sm:text-4xl">Every package, every price</h1>
-        <p className="mt-4 max-w-2xl leading-relaxed text-slate-400">
-          One-time engineering fees — no hourly billing, no percentage of ad
-          spend. You pay once for the build; the setup is yours, and its running
-          cost (typically $20–100/month in cloud fees, paid by you to the cloud provider)
-          is the only recurring number. The one optional exception is Measurement
-          Assurance, a $99/month care service — never required, there if you want
-          us watching it afterwards.
-        </p>
+        <p className="eyebrow">{w.eyebrow}</p>
+        <h1 className="h-display mt-2 text-3xl sm:text-4xl">{w.title}</h1>
+        <p className="mt-4 max-w-2xl leading-relaxed text-slate-400">{w.intro}</p>
 
         {lines.map((line) => (
           <section key={line.id} className="mt-14">

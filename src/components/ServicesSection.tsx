@@ -1,7 +1,7 @@
 import { ArrowRight, ArrowUpRight, Check, Satellite, Radar, AppWindow, Bot, ScanSearch, ShieldCheck, Star } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { LucideIcon } from 'lucide-react';
-import { usePublicServiceLines } from '../lib/siteConfig';
+import { usePageWords, usePublicServiceLines } from '../lib/siteConfig';
 import { displayPrice } from '../data/services';
 import { useHireModal } from './HireModal';
 
@@ -17,15 +17,13 @@ const ICONS: Record<string, LucideIcon> = {
 export default function ServicesSection() {
   const { openHireModal } = useHireModal();
   const serviceLines = usePublicServiceLines();
+  const w = usePageWords('homeServices');
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:py-28">
-      <p className="eyebrow mb-4">Studio Services</p>
+      <p className="eyebrow mb-4">{w.eyebrow}</p>
       <h2 className="h-display text-3xl sm:text-4xl">{serviceLines.length} ways to work with us</h2>
-      <p className="mt-4 max-w-2xl text-slate-400">
-        Build it, measure it, or recover the signal you are losing — every engagement ships
-        with a live project portal and an SLA-backed handover.
-      </p>
+      <p className="mt-4 max-w-2xl text-slate-400">{w.intro}</p>
 
       <div className="mt-12 grid gap-6 md:grid-cols-2 xl:grid-cols-4">
         {serviceLines.map((line) => {

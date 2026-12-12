@@ -1,37 +1,43 @@
 import { PACKAGES } from '../data/content';
-import { fmtUSD } from '../lib/format';
-import { usePublicServiceLines, type PackageConfig } from '../lib/siteConfig';
-import { priceForPackageIn } from '../lib/pricing';
+import { displayPrice, getServiceLine } from '../data/services';
+import { usePageWords, usePublicServiceLines } from '../lib/siteConfig';
 import { useHireModal } from './HireModal';
 import PackageCard from './PackageCard';
 
+/**
+ * Homepage pricing preview. Packages render from the console-managed
+ * CAPI service line — the same source as /pricing — so a name,
+ * blurb, feature list or price edited in the console reaches the
+ * homepage too (truth-in-editing, 2026-12-12). The code book is the
+ * fallback. Price-note and CTA wording are presentation details the
+ * console shape does not carry; they keep their per-package code
+ * defaults, matched by package id.
+ */
 export default function PricingGrid() {
   const { openHireModal } = useHireModal();
   const lines = usePublicServiceLines();
-  const packages: PackageConfig[] = PACKAGES;
+  const w = usePageWords('homePricing');
+  const capi = lines.find((l) => l.id === 'capi') ?? getServiceLine('capi');
+  const presentation = new Map(PACKAGES.map((p) => [p.id, p]));
 
   return (
     <div id="pricing" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-20 sm:px-6 lg:py-28">
-      <p className="eyebrow mb-4">Transparent Pricing</p>
-      <h2 className="h-display text-3xl sm:text-4xl">Fixed-price packages</h2>
-      <p className="mt-4 max-w-2xl text-slate-400">
-        One-time engineering fees. No percentage-of-spend, no surprises — the one
-        optional exception is a monthly care service, never required.
-        Every tier ships with a live project portal and an SLA-backed handover.
-      </p>
+      <p className="eyebrow mb-4">{w.eyebrow}</p>
+      <h2 className="h-display text-3xl sm:text-4xl">{w.title}</h2>
+      <p className="mt-4 max-w-2xl text-slate-400">{w.intro}</p>
 
       <div className="mt-12 grid gap-6 lg:grid-cols-3">
-        {packages.map((pkg, i) => (
+        {capi.packages.map((pkg, i) => (
           <PackageCard
             key={pkg.id}
             name={pkg.name}
-            blurb={pkg.tagline}
-            price={fmtUSD(priceForPackageIn(lines, pkg.id))}
-            priceNote={pkg.priceNote}
+            blurb={pkg.blurb}
+            price={displayPrice(pkg)}
+            priceNote={presentation.get(pkg.id)?.priceNote}
             features={pkg.features}
-            ctaLabel={pkg.cta}
+            ctaLabel={presentation.get(pkg.id)?.cta ?? `Start with ${pkg.name}`}
             onStart={() => openHireModal({ packageId: pkg.id })}
-            featured={pkg.highlighted ?? i === 1}
+            featured={i === 1}
           />
         ))}
       </div>

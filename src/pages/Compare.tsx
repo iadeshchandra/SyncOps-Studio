@@ -21,20 +21,20 @@ import Header from '../components/Header';
 import Footer from '../components/Footer';
 import { useHireModal } from '../components/HireModal';
 import { useConfigPageMeta } from '../lib/meta';
+import { usePageWords, usePublicServiceLines } from '../lib/siteConfig';
 import { cx } from '../lib/format';
-import { displayPrice, getServiceLine, packagePriceUsd } from '../data/services';
+import { displayPrice, getServiceLine, packagePriceUsd, type ServiceLine } from '../data/services';
 
 /** The cheapest priced package on a book line, for "from" figures —
- *  read from the book so this page can never drift from the prices
- *  the service pages themselves publish. */
-function bookFloor(id: string): { name: string; price: string } {
-  const line = getServiceLine(id);
+ *  read from the console-managed lines (code book as fallback) so
+ *  this page can never drift from the prices the service pages
+ *  themselves publish, console edits included. */
+function bookFloor(lines: ServiceLine[], id: string): { name: string; price: string } {
+  const line = lines.find((l) => l.id === id) ?? getServiceLine(id);
   const priced = line.packages.filter((p) => packagePriceUsd(p) > 0);
   const cheapest = priced.reduce((a, b) => (packagePriceUsd(a) <= packagePriceUsd(b) ? a : b));
   return { name: line.name, price: displayPrice(cheapest) };
 }
-const ANALYTICS_FLOOR = bookFloor('analytics');
-const CAPI_FLOOR = bookFloor('capi');
 
 /* ------------------------------------------------------------------ */
 /* Data — honest, sourced from public pages (Oct 2026). Studio        */
@@ -77,7 +77,11 @@ const PROVIDERS = [
   },
 ] as const;
 
-const ROWS: Row[] = [
+function buildRows(
+  analyticsFloor: { name: string; price: string },
+  capiFloor: { name: string; price: string },
+): Row[] {
+  return [
   {
     label: 'Model',
     icon: Layers,
@@ -95,7 +99,7 @@ const ROWS: Row[] = [
   {
     label: 'Starting price',
     icon: Tag,
-    studio: { text: `Project packages from ${ANALYTICS_FLOOR.price} (${ANALYTICS_FLOOR.name}) and ${CAPI_FLOOR.price} (${CAPI_FLOOR.name}). One-time — no platform subscription after handover.` },
+    studio: { text: `Project packages from ${analyticsFloor.price} (${analyticsFloor.name}) and ${capiFloor.price} (${capiFloor.name}). One-time — no platform subscription after handover.` },
     stape: {
       text: 'Monthly per-container subscription, priced by event volume.',
       linkLabel: 'Check current pricing',
@@ -156,7 +160,8 @@ const ROWS: Row[] = [
     stape: { text: 'Teams with in-house tracking skills who want hosting only.' },
     pixelfly: { text: 'BD stores that want an affordable DIY stack with local support.' },
   },
-];
+  ];
+}
 
 function CellBody({ cell }: { cell: Cell }) {
   return (
@@ -179,6 +184,9 @@ function CellBody({ cell }: { cell: Cell }) {
 
 export default function Compare() {
   const { openHireModal } = useHireModal();
+  const lines = usePublicServiceLines();
+  const w = usePageWords('compare');
+  const ROWS = buildRows(bookFloor(lines, 'analytics'), bookFloor(lines, 'capi'));
 
   useConfigPageMeta('compare');
 
@@ -189,17 +197,9 @@ export default function Compare() {
       <main id="main" className="mx-auto max-w-7xl px-4 pb-20 pt-12 sm:px-6">
         {/* Hero */}
         <section>
-          <p className="eyebrow">Compare</p>
-          <h1 className="h-display mt-3 max-w-3xl text-3xl sm:text-4xl">
-            Done-for-you vs DIY server-side tracking
-          </h1>
-          <p className="mt-4 max-w-2xl text-base leading-relaxed text-slate-400">
-            Stape and PixelFly sell hosting and platforms — infrastructure you configure, run and
-            maintain yourself. SyncOps Studio sells none of that: no servers, no hosting, no
-            subscription to a platform. We are a done-for-you service — you hire the architect, and
-            we design, build and verify your measurement on whatever stack fits, then hand you the
-            keys. Here is the honest side-by-side — including where the DIY platforms genuinely win.
-          </p>
+          <p className="eyebrow">{w.eyebrow}</p>
+          <h1 className="h-display mt-3 max-w-3xl text-3xl sm:text-4xl">{w.title}</h1>
+          <p className="mt-4 max-w-2xl text-base leading-relaxed text-slate-400">{w.intro}</p>
           <a
             href="https://www.fiverr.com/adesh_chandra"
             target="_blank"

@@ -1,7 +1,21 @@
 import type { MouseEvent, ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useSiteConfig } from '../lib/siteConfig';
-import { FOOTER_LINKS } from '../data/content';
+import { FOOTER_LINKS, FOOTER_RESOURCE_LINKS, FOOTER_SERVICE_LINKS, type LinkItem } from '../data/content';
+
+const FOOTER_LINK_CLASS =
+  'block py-1.5 text-sm text-slate-400 transition-colors hover:text-slate-100';
+
+/** One footer column link: '#section' entries keep the homepage
+ *  smooth-scroll jump behaviour; everything else is a route link. */
+function FooterLink({ link }: { link: LinkItem }) {
+  if (link.to.startsWith('#')) return <JumpLink to={link.to}>{link.label}</JumpLink>;
+  return (
+    <Link to={link.to} className={FOOTER_LINK_CLASS}>
+      {link.label}
+    </Link>
+  );
+}
 
 function JumpLink({ to, children }: { to: string; children: ReactNode }) {
   const navigate = useNavigate();
@@ -43,55 +57,22 @@ export default function Footer() {
         <div>
           <p className="eyebrow mb-4">Studio</p>
           {(config.footerLinks ?? FOOTER_LINKS).map((l) => (
-            <Link
-              key={l.to}
-              to={l.to}
-              className="block py-1.5 text-sm text-slate-400 transition-colors hover:text-slate-100"
-            >
-              {l.label}
-            </Link>
+            <FooterLink key={l.to + l.label} link={l} />
           ))}
         </div>
 
         <div>
           <p className="eyebrow mb-4">Services</p>
-          <Link to="/services/capi" className="block py-1.5 text-sm text-slate-400 transition-colors hover:text-slate-100">
-            Server-Side Tracking & CAPI Setup
-          </Link>
-          <Link to="/services/analytics" className="block py-1.5 text-sm text-slate-400 transition-colors hover:text-slate-100">
-            Analytics &amp; Pixel Setup
-          </Link>
-          <Link to="/services/appdev" className="block py-1.5 text-sm text-slate-400 transition-colors hover:text-slate-100">
-            AI-Accelerated App Builds
-          </Link>
-          <Link to="/services/chatgpt-ads" className="block py-1.5 text-sm text-slate-400 transition-colors hover:text-slate-100">
-            ChatGPT Ads Measurement
-          </Link>
-          <Link to="/services/deep-test" className="block py-1.5 text-sm text-slate-400 transition-colors hover:text-slate-100">
-            Deep Test for AI-Built Apps
-          </Link>
-          <Link to="/services/assurance" className="block py-1.5 text-sm text-slate-400 transition-colors hover:text-slate-100">
-            Measurement Assurance
-          </Link>
-          <Link to="/quote" className="block py-1.5 text-sm text-slate-400 transition-colors hover:text-slate-100">
-            Get a Quote
-          </Link>
-          <JumpLink to="#pricing">Single-Platform CAPI Setup</JumpLink>
-          <JumpLink to="#auditor">Tracking audit</JumpLink>
-          <JumpLink to="#calculator">ROAS hemorrhage calculator</JumpLink>
+          {(config.footerServiceLinks ?? FOOTER_SERVICE_LINKS).map((l) => (
+            <FooterLink key={l.to + l.label} link={l} />
+          ))}
         </div>
 
         <div>
           <p className="eyebrow mb-4">Resources</p>
-          <Link to="/labs#payload-builder" className="block py-1.5 text-sm text-slate-400 transition-colors hover:text-slate-100">
-            Payload builder
-          </Link>
-          <Link to="/labs#cname-generator" className="block py-1.5 text-sm text-slate-400 transition-colors hover:text-slate-100">
-            CNAME record generator
-          </Link>
-          <Link to="/client/login" className="block py-1.5 text-sm text-slate-400 transition-colors hover:text-slate-100">
-            Client login
-          </Link>
+          {(config.footerResourceLinks ?? FOOTER_RESOURCE_LINKS).map((l) => (
+            <FooterLink key={l.to + l.label} link={l} />
+          ))}
         </div>
 
         <div>
@@ -143,10 +124,10 @@ export default function Footer() {
               WhatsApp — +880 1608-533529
             </a>
             <a
-              href="mailto:iadeshchandra@gmail.com"
+              href={`mailto:${config.contactEmail}`}
               className="rounded-md border border-slate-800 bg-slate-900/40 px-4 py-2 text-sm font-semibold text-slate-200 transition-colors hover:border-slate-600 hover:text-white"
             >
-              Email — iadeshchandra@gmail.com
+              Email — {config.contactEmail}
             </a>
           </div>
         </div>

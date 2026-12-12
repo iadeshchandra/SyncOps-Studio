@@ -4,7 +4,7 @@ import { ArrowRight, CheckCircle2, Loader2 } from 'lucide-react';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import { useConfigPageMeta } from '../lib/meta';
-import { usePublicServiceLines, useSiteConfig } from '../lib/siteConfig';
+import { usePageWords, usePublicServiceLines, useSiteConfig } from '../lib/siteConfig';
 import { saveLeadWithId, buildQuoteProblem, tooFastToBeHuman, hasLeadThrottle, setLeadThrottle, type QuoteFacts } from '../lib/leads';
 import { pingQuoteAlert } from '../lib/leadAlert';
 import { postQuoteLeadToBrevo } from '../lib/brevo';
@@ -46,6 +46,7 @@ export default function Quote() {
   const { config } = useSiteConfig();
   const [searchParams] = useSearchParams();
   useConfigPageMeta('quote');
+  const w = usePageWords('quote');
 
   const initialLine = useMemo(() => {
     const wanted = searchParams.get('line');
@@ -140,8 +141,8 @@ export default function Quote() {
     <div className="min-h-screen bg-slate-950">
       <Header />
       <main id="main" className="mx-auto max-w-4xl px-4 pb-20 pt-12 sm:px-6">
-        <p className="eyebrow">get a quote</p>
-        <h1 className="h-display mt-2 text-3xl sm:text-4xl">A fixed quote for a shape the packages don’t describe</h1>
+        <p className="eyebrow">{w.eyebrow}</p>
+        <h1 className="h-display mt-2 text-3xl sm:text-4xl">{w.title}</h1>
         <p className="mt-4 max-w-2xl leading-relaxed text-slate-400">
           Multiple stores, an agency roster, a stack that mixes platforms — if none of the{' '}
           <Link to="/pricing" className="font-semibold text-cyan-300 transition-colors hover:text-cyan-200">

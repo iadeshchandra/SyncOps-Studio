@@ -1,20 +1,18 @@
 import { Search, Server, GitCompareArrows, BadgeCheck, Check } from 'lucide-react';
 import { PIPELINE_STEPS } from '../data/content';
-import { useSiteConfig } from '../lib/siteConfig';
+import { usePageWords, useSiteConfig } from '../lib/siteConfig';
 
 const ICONS = [Search, Server, GitCompareArrows, BadgeCheck];
 
 export default function ProtocolPipeline() {
   const { config } = useSiteConfig();
+  const w = usePageWords('homePipeline');
   const steps = config.pipelineSteps ?? PIPELINE_STEPS;
   return (
     <div id="pipeline" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-20 sm:px-6 lg:py-28">
-      <p className="eyebrow mb-4">Protocol Architecture</p>
-      <h2 className="h-display text-3xl sm:text-4xl">The SyncOps Pipeline</h2>
-      <p className="mt-4 max-w-2xl text-slate-400">
-        Four stages, run inside your accounts and containers — audited first,
-        verified last, in each platform&apos;s own test log.
-      </p>
+      <p className="eyebrow mb-4">{w.eyebrow}</p>
+      <h2 className="h-display text-3xl sm:text-4xl">{w.title}</h2>
+      <p className="mt-4 max-w-2xl text-slate-400">{w.intro}</p>
 
       <div className="relative mt-12">
         <div

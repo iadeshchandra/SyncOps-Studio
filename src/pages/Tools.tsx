@@ -4,6 +4,7 @@ import Header from '../components/Header';
 import Footer from '../components/Footer';
 import { useConfigPageMeta } from '../lib/meta';
 import { usePublicTools } from '../lib/tools';
+import { usePageWords } from '../lib/siteConfig';
 
 export default function Tools() {
   useConfigPageMeta('tools');
@@ -11,18 +12,15 @@ export default function Tools() {
   // tools never reach this list. The hub is the one place a 'soon' tool
   // is shown at all — as a card with no link, labelled coming soon.
   const { tools } = usePublicTools();
+  const w = usePageWords('tools');
 
   return (
     <div className="min-h-screen bg-slate-950">
       <Header />
       <main id="main" className="mx-auto max-w-7xl px-4 pb-20 pt-12 sm:px-6">
-        <p className="eyebrow">free studio tools</p>
-        <h1 className="h-display mt-2 text-3xl sm:text-4xl">Tools that show their working</h1>
-        <p className="mt-4 max-w-2xl leading-relaxed text-slate-400">
-          The same instruments the studio uses in paid audits, published free. No sign-up, no
-          email wall before a result, and every estimate prints its formula and assumptions —
-          a number you cannot inspect is a number you should not trust.
-        </p>
+        <p className="eyebrow">{w.eyebrow}</p>
+        <h1 className="h-display mt-2 text-3xl sm:text-4xl">{w.title}</h1>
+        <p className="mt-4 max-w-2xl leading-relaxed text-slate-400">{w.intro}</p>
 
         <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {tools.map((tool) =>
