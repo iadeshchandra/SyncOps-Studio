@@ -250,13 +250,45 @@ function mergeAll(firestoreDocs: Article[]): Article[] {
 }
 
 /**
+ * Card fields for the list read — everything the list consumers
+ * render (Notes cards + search, CaseStudiesPage, RelatedNotes, the
+ * NoteDetail related rail) and nothing they don't. Excluded on
+ * purpose: `body` and the SEO/video fields (detail-only, fetched
+ * whole by getArticleDoc) and `proofImages` (1.26 MB of base64
+ * across the shelf; ProofStrip fetches its named notes masked, see
+ * loadProofImages). `coverDataUrl` stays: ArticleCover renders it
+ * on every card, so dropping it would silently replace the owner's
+ * uploaded covers with generated ones. Measured live 2026-12-12:
+ * full list 1,651,563 B → masked ≈314 KB.
+ */
+const LIST_FIELDS = [
+  'title',
+  'excerpt',
+  'tags',
+  'published',
+  'publishedAt',
+  'order',
+  'category',
+  'cornerstone',
+  'client',
+  'problem',
+  'fix',
+  'result',
+  'coverDataUrl',
+  'previousSlugs',
+  'updatedAt',
+] as const;
+
+/**
  * Marketing-route articles read: one unauthenticated REST runQuery for
  * published docs instead of the Firestore SDK (~560 KB chunk + Listen
  * channel) competing with the hero on slow connections. The rules
  * limit non-owner reads to published docs — an unfiltered REST list
  * is denied (403, verified live), so the query carries the same
- * published==true filter the SDK fallback below uses. Returns null
- * on any failure; the caller falls through to mirror/defaults
+ * published==true filter the SDK fallback below uses. The select
+ * mask keeps the response to card fields (LIST_FIELDS); a note's
+ * full body arrives via getArticleDoc on the detail page. Returns
+ * null on any failure; the caller falls through to mirror/defaults
  * exactly as the SDK path does. App routes never take this path.
  */
 async function fetchPublishedArticlesRest(): Promise<Article[] | null> {
@@ -269,6 +301,7 @@ async function fetchPublishedArticlesRest(): Promise<Article[] | null> {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           structuredQuery: {
+            select: { fields: LIST_FIELDS.map((fieldPath) => ({ fieldPath })) },
             from: [{ collectionId: 'items' }],
             where: {
               fieldFilter: {
@@ -628,6 +661,61 @@ export async function getArticleDoc(id: string): Promise<Article | null> {
     }
   }
   return getArticle(id);
+}
+
+const proofCache = new Map<string, Promise<ProofImage[]>>();
+
+/**
+ * Proof gallery for ONE named note (ProofStrip on selling pages).
+ * The list read no longer carries proofImages (1.26 MB of base64
+ * across the shelf), so the strip fetches only its named notes,
+ * masked to the gallery field. Marketing routes: single-doc REST
+ * GET with a field mask. A server answer that is not a published
+ * doc (403 draft/missing, or a doc with no gallery) yields [] —
+ * the owner's console state wins, exactly as the old merged-shelf
+ * read behaved. Only a network failure falls back to the compiled
+ * default's gallery, the same offline philosophy as the shelf.
+ * App routes / demo mode read through getArticleDoc.
+ */
+export function loadProofImages(slug: string): Promise<ProofImage[]> {
+  const cached = proofCache.get(slug);
+  if (cached) return cached;
+  const promise = (async (): Promise<ProofImage[]> => {
+    const fallback = (): ProofImage[] =>
+      DEFAULT_ARTICLES.find((a) => a.id === slug)?.proofImages ?? [];
+    if (
+      typeof window !== 'undefined' &&
+      !isAppRoute(window.location.pathname) &&
+      !isDemoMode &&
+      firebaseProjectId
+    ) {
+      let res: Response;
+      try {
+        res = await fetch(
+          `https://firestore.googleapis.com/v1/projects/${firebaseProjectId}/databases/(default)/documents/${COLLECTION}/${encodeURIComponent(slug)}?mask.fieldPaths=proofImages&mask.fieldPaths=published`,
+        );
+      } catch {
+        return fallback();
+      }
+      if (!res.ok) return [];
+      try {
+        const doc = (await res.json()) as {
+          name?: string;
+          fields?: Record<string, Record<string, unknown>>;
+        };
+        const raw = restDocument(doc) as Partial<Article> & { id: string };
+        if (raw.published !== true) return [];
+        return normalizeArticle(raw).proofImages ?? [];
+      } catch {
+        return fallback();
+      }
+    }
+    const article = await getArticleDoc(slug);
+    if (article) return article.published ? article.proofImages ?? [] : [];
+    return fallback();
+  })();
+  proofCache.set(slug, promise);
+  return promise;
 }
 
 /** Reactive published-article list for public pages. Safe to call anywhere — no provider needed. */

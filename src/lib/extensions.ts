@@ -1,5 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import { firestoreSdk, getDb, isDemoMode } from './firebase';
+import { firebaseProjectId, firestoreSdk, getDb, isDemoMode } from './firebase';
+import { isAppRoute } from './bootGate';
+import { restDocument } from './firestoreRest';
 import { logAudit } from './admin';
 import {
   DEFAULT_EXTENSIONS,
@@ -165,12 +167,94 @@ function mergeAll(firestoreDocs: ExtensionRecord[]): ExtensionRecord[] {
   return sortExtensions([...bySlug.values()]);
 }
 
+/**
+ * Marketing-route extensions read: one unauthenticated REST runQuery
+ * for live records instead of the Firestore SDK (~560 KB chunk +
+ * Listen channel) on the hub, detail and privacy pages. The rules
+ * limit non-owner reads to live records (visible && !archived) — an
+ * unfiltered REST list and a single-doc GET of a non-live record are
+ * denied (403, verified live 2026-12-12), so the query carries both
+ * filters, the same pair the SDK fallback below uses. Returns null
+ * on any failure; the caller falls through to mirror/defaults
+ * exactly as the SDK path does. App routes never take this path.
+ */
+async function fetchLiveExtensionsRest(): Promise<ExtensionRecord[] | null> {
+  if (isDemoMode || !firebaseProjectId) return null;
+  try {
+    const res = await fetch(
+      `https://firestore.googleapis.com/v1/projects/${firebaseProjectId}/databases/(default)/documents:runQuery`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          structuredQuery: {
+            from: [{ collectionId: COLLECTION }],
+            where: {
+              compositeFilter: {
+                op: 'AND',
+                filters: [
+                  {
+                    fieldFilter: {
+                      field: { fieldPath: 'visibility.visible' },
+                      op: 'EQUAL',
+                      value: { booleanValue: true },
+                    },
+                  },
+                  {
+                    fieldFilter: {
+                      field: { fieldPath: 'visibility.archived' },
+                      op: 'EQUAL',
+                      value: { booleanValue: false },
+                    },
+                  },
+                ],
+              },
+            },
+            limit: 100,
+          },
+        }),
+      },
+    );
+    if (!res.ok) return null;
+    const rows = (await res.json()) as Array<{
+      document?: { name?: string; fields?: Record<string, Record<string, unknown>> };
+    }>;
+    if (!Array.isArray(rows)) return null;
+    return rows
+      .filter((r) => r.document)
+      .map((r) => restDocument(r.document!) as unknown as ExtensionRecord);
+  } catch {
+    return null;
+  }
+}
+
+/** True when the cached load came from the live-only REST read. */
+let loadedViaRest = false;
+
 /** Load every extension record (live + hidden + archived). Public
  *  components filter via loadExtensions(). */
 export async function loadAllExtensions(): Promise<ExtensionRecord[]> {
-  if (inflight) return inflight;
+  const onAppRoute =
+    typeof window !== 'undefined' && isAppRoute(window.location.pathname);
+  // A marketing-route REST load holds live records only; if the
+  // owner then SPA-navigates into the console, its Extensions tab
+  // must reload through the SDK or hidden/archived records would be
+  // missing from the shelf (same guard as articles).
+  if (inflight && !(onAppRoute && loadedViaRest)) return inflight;
+  if (onAppRoute && loadedViaRest) inflight = null;
   inflight = (async () => {
     let firestoreDocs: ExtensionRecord[] = [];
+    if (!onAppRoute) {
+      const remote = await fetchLiveExtensionsRest();
+      if (remote) {
+        firestoreDocs = remote;
+        loadedViaRest = true;
+      }
+      const extensions = mergeAll(firestoreDocs);
+      setState({ extensions, booted: true });
+      return extensions;
+    }
+    loadedViaRest = false;
     const liveDb = await getDb();
     if (liveDb) {
       try {

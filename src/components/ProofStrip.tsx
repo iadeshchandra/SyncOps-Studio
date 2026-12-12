@@ -1,21 +1,25 @@
-import { useArticles, type ProofImage } from '../lib/articles';
+import { useEffect, useState } from 'react';
+import { loadProofImages, type ProofImage } from '../lib/articles';
+import { waitForPaintWindow } from '../lib/bootGate';
 import { proofImageDimensions } from '../data/articles';
 
 /**
  * Runtime proof strip — surfaces the Field Notes' "Verified in the
  * platform" galleries on the selling pages (service lines, homepage).
  *
- * The images are NOT copied here: they are pulled at runtime from the
- * published articles through the same articles library NoteDetail uses
- * (Firestore first, local mirror, compiled-in defaults), so a gallery
- * the owner edits or removes in the console changes everywhere at once
- * and no screenshot is ever stored twice.
+ * The images are NOT copied here: each named note's gallery is
+ * fetched at runtime through the articles library (masked REST read
+ * on marketing routes, compiled-in defaults offline), so a gallery
+ * the owner edits or removes in the console changes everywhere at
+ * once and no screenshot is ever stored twice. Only the named notes
+ * are fetched — the articles list read no longer carries the
+ * galleries (1.26 MB of base64 across the shelf).
  *
  * Presentation mirrors the NoteDetail gallery exactly — telemetry
  * eyebrow, display heading, captioned figures, and the standing
- * redaction line. Renders nothing while the shelf is loading and
- * nothing when none of the named notes carries proof images, so a
- * page never shows an empty proof frame.
+ * redaction line. Renders nothing while loading and nothing when
+ * none of the named notes carries proof images, so a page never
+ * shows an empty proof frame.
  */
 export default function ProofStrip({
   slugs,
@@ -34,16 +38,29 @@ export default function ProofStrip({
   /** Classes for the inner container div. */
   innerClassName?: string;
 }) {
-  const { articles, loading } = useArticles();
-  if (loading) return null;
+  const [images, setImages] = useState<ProofImage[] | null>(null);
+  const slugKey = slugs.join(',');
 
-  const byId = new Map(articles.map((a) => [a.id, a]));
-  const images: ProofImage[] = [];
-  for (const slug of slugs) {
-    const proof = byId.get(slug)?.proofImages;
-    if (proof) images.push(...proof);
-    if (images.length >= max) break;
-  }
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      // On the homepage the strip is below the fold: keep its
+      // downloads out of the hero's window, as the old list load
+      // was paint-gated there. Selling pages load immediately.
+      if (typeof window !== 'undefined' && window.location.pathname === '/') {
+        await waitForPaintWindow();
+      }
+      const galleries = await Promise.all(
+        slugKey.split(',').filter(Boolean).map((slug) => loadProofImages(slug)),
+      );
+      if (!cancelled) setImages(galleries.flat());
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [slugKey]);
+
+  if (!images) return null;
   const shown = images.slice(0, Math.max(0, max));
   if (shown.length === 0) return null;
 
