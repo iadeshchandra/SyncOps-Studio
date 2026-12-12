@@ -56,8 +56,11 @@ test('homepage renders: hero, proof, and the deferred auditor on scroll', async 
   await page.locator('#services').scrollIntoViewIfNeeded();
   await expect(page.locator('#services').getByText('Work that proves itself.')).toBeVisible();
   // The auditor is a below-the-fold deferred section: it must mount on approach.
+  // Assert the heading role, not bare text: another paragraph on the page
+  // also contains the words "The Tracking Auditor", and getByText strict
+  // mode fails on the duplicate (proven by CI annotation, 2026-12-12).
   await page.locator('#auditor').scrollIntoViewIfNeeded();
-  await expect(page.getByText('The Tracking Auditor')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'The Tracking Auditor' })).toBeVisible();
   done();
 });
 
@@ -124,11 +127,23 @@ test('OG preview generator shows previews and checks from the form', async ({ pa
   // hide behind a default that happens to match. The image is left
   // empty on purpose: the missing-image check is the deterministic
   // assertion (a real image URL would depend on the network).
-  await page.locator('#og-title').fill('Test Product — Example Store');
-  await page.locator('#og-description').fill('A test description for the preview, long enough to say what the page offers.');
-  await page.locator('#og-url').fill('https://example.com/test-product');
+  // Judged on output with one refill, like every form journey here:
+  // on a cold CI browser the fills can land before hydration and
+  // never reach React state (proven by CI annotation, 2026-12-12 —
+  // this test lacked the refill pattern and timed out 3 attempts).
+  const fillAll = async () => {
+    await page.locator('#og-title').fill('Test Product — Example Store');
+    await page.locator('#og-description').fill('A test description for the preview, long enough to say what the page offers.');
+    await page.locator('#og-url').fill('https://example.com/test-product');
+  };
+  await fillAll();
+  try {
+    await expect(page.getByText('Test Product — Example Store').first()).toBeVisible({ timeout: 5_000 });
+  } catch {
+    await fillAll();
+    await expect(page.getByText('Test Product — Example Store').first()).toBeVisible({ timeout: 30_000 });
+  }
   await expect(page.getByRole('heading', { name: 'Google search' })).toBeVisible();
-  await expect(page.getByText('Test Product — Example Store').first()).toBeVisible();
   await expect(page.getByText('No OG image').first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Get the full PDF report' })).toBeVisible();
   done();
